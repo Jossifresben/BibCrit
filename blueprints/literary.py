@@ -5,7 +5,7 @@ import time
 import threading
 from queue import Queue, Empty
 from flask import Blueprint, render_template, request, Response, stream_with_context
-from biblical_core.claude_pipeline import CHIASM_MODEL, SOURCE_MODEL, CACHE_META_KEYS
+from biblical_core.claude_pipeline import CHIASM_MODEL, SOURCE_MODEL, CACHE_META_KEYS, PROMPT_VERSIONS
 from biblical_core.ref_utils import estimate_verse_count, TOOL_VERSE_LIMITS
 from biblical_core.api_auth import require_api_key
 from biblical_core.rate_limit import limiter, api_key_or_ip
@@ -27,11 +27,8 @@ def _check_ref_length(reference: str, tool: str) -> str | None:
 
 literary_bp = Blueprint('literary', __name__)
 
-# IMPORTANT: These must stay in sync with the prompt_version set inside the
-# corresponding pipeline.analyze_*() methods (see claude_pipeline.py).
-# A mismatch causes cache-key divergence and cache misses on every request.
-_CHIASM_PROMPT = 'v1'   # keep in sync with analyze_chiasm() prompt_version
-_SOURCE_PROMPT = 'v1'   # keep in sync with analyze_source() prompt_version
+_CHIASM_PROMPT = PROMPT_VERSIONS['chiasm']
+_SOURCE_PROMPT = PROMPT_VERSIONS['source']
 
 _STEPS = {
     'en': {

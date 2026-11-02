@@ -843,6 +843,15 @@
   font-size: 1.05rem; color: rgba(245,240,232,0.7);
   line-height: 1.7; margin: 0 0 1.5rem;
 }
+.disc-ai-notice {
+  max-width: 640px; margin: -0.75rem auto 1.5rem; padding: 0.6rem 0.9rem;
+  font-size: 0.85rem; line-height: 1.6; color: rgba(245,240,232,0.85);
+  border: 1px solid rgba(245,240,232,0.25); border-radius: 8px;
+}
+.disc-provenance {
+  font-size: 11px; color: var(--muted); margin: 0 0 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
 
 /* Stats bar */
 .disc-stats-bar {

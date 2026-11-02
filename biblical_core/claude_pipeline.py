@@ -30,6 +30,50 @@ NT_TEXT_MODEL     = 'claude-opus-4-7'
 STL_MODEL         = 'claude-opus-4-7'
 LXX_MS_MODEL      = 'claude-opus-4-7'
 
+# Single source of truth for each tool's current prompt version and model.
+# Cache keys, the blueprints and the Discovery filter all read from here, so
+# bumping a prompt means editing this table only.
+PROMPT_VERSIONS = {
+    'divergence':      'v2',
+    'backtranslation': 'v1',
+    'scribal':         'v1',
+    'numerical':       'v3',
+    'dss':             'v11',
+    'theological':     'v2',
+    'patristic':       'v3',
+    'genealogy':       'v3',
+    'targum':          'v1',
+    'nt_text':         'v1',
+    'lxx_ms_variants': 'v1',
+    'stl':             'v1',
+    'nt_ot':           'v1',
+    'chiasm':          'v1',
+    'source':          'v1',
+}
+
+TOOL_MODELS = {
+    'divergence':      DIVERGENCE_MODEL,
+    'backtranslation': DIVERGENCE_MODEL,
+    'scribal':         SCRIBAL_MODEL,
+    'numerical':       NUMERICAL_MODEL,
+    'dss':             DSS_MODEL,
+    'theological':     THEOLOGICAL_MODEL,
+    'patristic':       PATRISTIC_MODEL,
+    'genealogy':       GENEALOGY_MODEL,
+    'targum':          TARGUM_MODEL,
+    'nt_text':         NT_TEXT_MODEL,
+    'lxx_ms_variants': LXX_MS_MODEL,
+    'stl':             STL_MODEL,
+    'nt_ot':           NT_OT_MODEL,
+    'chiasm':          CHIASM_MODEL,
+    'source':          SOURCE_MODEL,
+}
+
+# Tools whose current output is under revision after the DHQ review
+# (Caesarean text-type, Hexapla-descent stemma, single-framework source
+# criticism). Kept off Discovery until the revised prompts are live.
+DISCOVERY_SUSPENDED = frozenset({'genealogy', 'nt_text', 'source'})
+
 _SONNET_COST_IN  = 5.0  / 1_000_000   # $5 per MTok input (claude-opus-4-7)
 _SONNET_COST_OUT = 25.0 / 1_000_000   # $25 per MTok output (claude-opus-4-7)
 
@@ -589,9 +633,51 @@ class ClaudePipeline:
                 return
             start += self._PAGE
 
-    def get_discovery_cards(self, min_confidence: float = 0.6, limit: int = 12, lang: str = 'en') -> list:
-        """Return high-confidence discovery-ready divergence records.
+    def _current_rows(self, discovery_ready: bool | None = None) -> list:
+        """Supabase cache rows produced by the configuration the tools run today."""
+        return [
+            r for r in self._cache_pages(
+                'reference, tool, data, prompt_version, model_version',
+                discovery_ready=discovery_ready)
+            if _is_current(r.get('tool'), r.get('prompt_version'), r.get('model_version'))
+        ]
 
+    def _cards_from_rows(self, rows: list, min_confidence: float, lang: str) -> list:
+        """Extract cards from cache rows, in Spanish where a translation exists.
+
+        A translation is used only if it was made from the same prompt version
+        and model as the row; otherwise the card stays in English rather than
+        showing Spanish text from an older analysis.
+        """
+        es_by_key: dict = {}
+        if lang == 'es' and rows:
+            refs = sorted({r['reference'] for r in rows if r.get('reference')})
+            for i in range(0, len(refs), 80):
+                try:
+                    esr = (self._supabase.table('analysis_cache_es')
+                           .select('reference, tool, data, prompt_version, model_version')
+                           .in_('reference', refs[i:i + 80]).execute())
+                    for er in (esr.data or []):
+                        es_by_key[(er.get('reference'), er.get('tool'),
+                                   er.get('prompt_version'), er.get('model_version'))] = er['data']
+                except Exception:
+                    pass
+        cards = []
+        for row in rows:
+            key = (row.get('reference'), row.get('tool'),
+                   row.get('prompt_version'), row.get('model_version'))
+            data = es_by_key.get(key) or row['data']
+            cards.extend(_extract_cards(row['reference'], data, min_confidence,
+                                        tool=row.get('tool', 'divergence'),
+                                        prompt_version=row.get('prompt_version', ''),
+                                        model_version=row.get('model_version', '')))
+        return cards
+
+    def get_discovery_cards(self, min_confidence: float = 0.6, limit: int = 12, lang: str = 'en') -> list:
+        """Return high-confidence discovery-ready records from current analyses.
+
+        Only rows whose (prompt_version, model) match the tool's current
+        configuration are used, so a prompt bump retires its old cards.
         When lang == 'es', the translated payload (analysis_cache_es) is used per
         finding where available, so the card text renders in Spanish.
         """
@@ -599,27 +685,8 @@ class ClaudePipeline:
 
         if self._supabase:
             try:
-                rows = list(self._cache_pages('reference, tool, data, cache_key', discovery_ready=True))
-                # Spanish: swap in the translated payload where available, matched by
-                # (reference, tool). Version-independent on purpose — a finding's prompt
-                # version may have moved past the version its translation was made for,
-                # and the plain-language card text is stable enough across versions.
-                es_by_ref: dict = {}
-                if lang == 'es' and rows:
-                    refs = sorted({r['reference'] for r in rows if r.get('reference')})
-                    for i in range(0, len(refs), 80):
-                        try:
-                            esr = (self._supabase.table('analysis_cache_es')
-                                   .select('reference, tool, data')
-                                   .in_('reference', refs[i:i + 80]).execute())
-                            for er in (esr.data or []):
-                                es_by_ref[(er.get('reference'), er.get('tool'))] = er['data']
-                        except Exception:
-                            pass
-                for row in rows:
-                    data = es_by_ref.get((row.get('reference'), row.get('tool'))) or row['data']
-                    cards.extend(_extract_cards(row['reference'], data, min_confidence,
-                                                tool=row.get('tool', 'divergence')))
+                rows = self._current_rows(discovery_ready=True)
+                cards = self._cards_from_rows(rows, min_confidence, lang)
                 return sorted(cards, key=lambda c: c['confidence'], reverse=True)[:limit]
             except Exception:
                 pass  # fall through to disk
@@ -640,7 +707,11 @@ class ClaudePipeline:
                 if data.get('_validation', {}).get('reliability') == 'LOW':
                     continue  # skip LOW-reliability entries regardless of discovery_ready flag
                 tool = _detect_tool(data)
-                cards.extend(_extract_cards(data.get('reference', '') or data.get('book', '') or filename[:-5][:32], data, min_confidence, tool=tool))
+                if not _is_current(tool, data.get('prompt_version'), data.get('model_version')):
+                    continue
+                cards.extend(_extract_cards(data.get('reference', '') or data.get('book', '') or filename[:-5][:32], data, min_confidence, tool=tool,
+                                            prompt_version=data.get('prompt_version', ''),
+                                            model_version=data.get('model_version', '')))
 
         return sorted(cards, key=lambda c: c['confidence'], reverse=True)[:limit]
 
@@ -652,7 +723,7 @@ class ClaudePipeline:
         Returns True if at least one entry was updated, False if none found.
         """
         updated = False
-        prompt_version = 'v2'
+        prompt_version = PROMPT_VERSIONS['divergence']
         model = DIVERGENCE_MODEL
         key = self._cache_key(reference, 'divergence', prompt_version, model)
 
@@ -683,19 +754,16 @@ class ClaudePipeline:
         return updated
 
     def get_all_analysis_cards(self, min_confidence: float = 0.6,
-                               limit: int = 12) -> list:
-        """Return cards from ALL cached analyses (ignores discovery_ready flag).
+                               limit: int = 12, lang: str = 'en') -> list:
+        """Return cards from all current cached analyses (ignores discovery_ready flag).
 
-        Used in demo / early-content mode when fewer than 3 curated entries exist.
+        Used when fewer than 3 curated entries exist.
         """
         cards = []
 
         if self._supabase:
             try:
-                for row in self._cache_pages('reference, tool, data'):
-                    cards.extend(_extract_cards(row['reference'], row['data'],
-                                                min_confidence,
-                                                tool=row.get('tool', 'divergence')))
+                cards = self._cards_from_rows(self._current_rows(), min_confidence, lang)
                 return sorted(cards, key=lambda c: c['confidence'],
                                reverse=True)[:limit]
             except Exception:
@@ -717,8 +785,12 @@ class ClaudePipeline:
             if data.get('_validation', {}).get('reliability') == 'LOW':
                 continue  # skip LOW-reliability entries from discovery
             tool = _detect_tool(data)
+            if not _is_current(tool, data.get('prompt_version'), data.get('model_version')):
+                continue
             cards.extend(_extract_cards(data.get('reference', '') or data.get('book', '') or filename[:-5][:32], data,
-                                        min_confidence, tool=tool))
+                                        min_confidence, tool=tool,
+                                        prompt_version=data.get('prompt_version', ''),
+                                        model_version=data.get('model_version', '')))
 
         return sorted(cards, key=lambda c: c['confidence'],
                       reverse=True)[:limit]
@@ -799,7 +871,7 @@ class ClaudePipeline:
         On error: returns {'error': ..., 'reconstructed_words': [], ...}.
         """
         model          = DIVERGENCE_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['backtranslation']
         tool           = 'backtranslation'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -866,7 +938,7 @@ class ClaudePipeline:
         followed by a final epilogue: ``(None, final_result_dict)``.
         """
         model          = DIVERGENCE_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['backtranslation']
         tool           = 'backtranslation'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -932,7 +1004,7 @@ class ClaudePipeline:
         On error: returns {'error': ..., 'translator_profile': {}, 'dimensions': []}.
         """
         model          = SCRIBAL_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['scribal']
         tool           = 'scribal'
 
         cached = self.get_cached(book_name, tool, prompt_version, model)
@@ -994,7 +1066,7 @@ class ClaudePipeline:
         followed by a final epilogue: ``(None, final_result_dict)``.
         """
         model          = SCRIBAL_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['scribal']
         tool           = 'scribal'
 
         cached = self.get_cached(book_name, tool, prompt_version, model)
@@ -1060,7 +1132,7 @@ class ClaudePipeline:
         On error: returns {'error': ..., 'figures': [], 'theories': []}.
         """
         model          = NUMERICAL_MODEL
-        prompt_version = 'v3'
+        prompt_version = PROMPT_VERSIONS['numerical']
         tool           = 'numerical'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -1124,7 +1196,7 @@ class ClaudePipeline:
         followed by a final epilogue: ``(None, final_result_dict)``.
         """
         model          = NUMERICAL_MODEL
-        prompt_version = 'v3'
+        prompt_version = PROMPT_VERSIONS['numerical']
         tool           = 'numerical'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -1194,7 +1266,7 @@ class ClaudePipeline:
         On error: returns {'error': ..., 'dss_manuscripts': [], ...}.
         """
         model          = DSS_MODEL
-        prompt_version = 'v11'
+        prompt_version = PROMPT_VERSIONS['dss']
         tool           = 'dss'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -1312,7 +1384,7 @@ class ClaudePipeline:
         followed by a final epilogue: ``(None, final_result_dict)``.
         """
         model          = DSS_MODEL
-        prompt_version = 'v11'
+        prompt_version = PROMPT_VERSIONS['dss']
         tool           = 'dss'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -1457,7 +1529,7 @@ class ClaudePipeline:
         On error: returns {'error': ..., 'revisions': [], ...}.
         """
         model          = THEOLOGICAL_MODEL
-        prompt_version = 'v2'
+        prompt_version = PROMPT_VERSIONS['theological']
         tool           = 'theological'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -1521,7 +1593,7 @@ class ClaudePipeline:
         Caches the complete result internally.
         """
         model          = THEOLOGICAL_MODEL
-        prompt_version = 'v2'
+        prompt_version = PROMPT_VERSIONS['theological']
         tool           = 'theological'
 
         # Cache hit: yield sections then epilogue
@@ -1590,7 +1662,7 @@ class ClaudePipeline:
         On error: returns {'error': ..., 'citations': [], ...}.
         """
         model          = PATRISTIC_MODEL
-        prompt_version = 'v3'
+        prompt_version = PROMPT_VERSIONS['patristic']
         tool           = 'patristic'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -1653,7 +1725,7 @@ class ClaudePipeline:
         followed by a final epilogue: ``(None, final_result_dict)``.
         """
         model          = PATRISTIC_MODEL
-        prompt_version = 'v3'
+        prompt_version = PROMPT_VERSIONS['patristic']
         tool           = 'patristic'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -1717,7 +1789,7 @@ class ClaudePipeline:
         On error: returns {'error': ..., 'stemma_nodes': [], 'stemma_edges': [], ...}.
         """
         model          = GENEALOGY_MODEL
-        prompt_version = 'v3'
+        prompt_version = PROMPT_VERSIONS['genealogy']
         tool           = 'genealogy'
 
         cached = self.get_cached(book, tool, prompt_version, model)
@@ -1782,7 +1854,7 @@ class ClaudePipeline:
         followed by a final epilogue: ``(None, final_result_dict)``.
         """
         model          = GENEALOGY_MODEL
-        prompt_version = 'v3'
+        prompt_version = PROMPT_VERSIONS['genealogy']
         tool           = 'genealogy'
 
         cached = self.get_cached(book, tool, prompt_version, model)
@@ -1853,7 +1925,7 @@ class ClaudePipeline:
         On error: returns {'error': ..., 'synthesis': '', ...}.
         """
         model          = TARGUM_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['targum']
         tool           = 'targum'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -1944,7 +2016,7 @@ class ClaudePipeline:
         No JSON parse retry — if parse fails, result is not cached.
         """
         model          = TARGUM_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['targum']
         tool           = 'targum'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -2016,7 +2088,7 @@ class ClaudePipeline:
         On error: returns {'error': ..., 'synthesis': '', ...}.
         """
         model          = NT_TEXT_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['nt_text']
         tool           = 'nt_text'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -2099,7 +2171,7 @@ class ClaudePipeline:
         On error: returns a populated empty-shape dict.
         """
         model          = LXX_MS_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['lxx_ms_variants']
         tool           = 'lxx_ms_variants'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -2174,7 +2246,7 @@ class ClaudePipeline:
         On error: returns {'error': ..., 'synthesis': '', 'allusions': [], ...}.
         """
         model          = STL_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['stl']
         tool           = 'stl'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -2258,7 +2330,7 @@ class ClaudePipeline:
         No JSON parse retry — if parse fails, result is not cached.
         """
         model          = STL_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['stl']
         tool           = 'stl'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -2325,7 +2397,7 @@ class ClaudePipeline:
         No JSON parse retry — if parse fails, result is not cached.
         """
         model          = NT_TEXT_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['nt_text']
         tool           = 'nt_text'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -2392,7 +2464,7 @@ class ClaudePipeline:
         No JSON parse retry — if parse fails, result is not cached.
         """
         model          = LXX_MS_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['lxx_ms_variants']
         tool           = 'lxx_ms_variants'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -2459,7 +2531,7 @@ class ClaudePipeline:
         On error (no API key, budget exceeded, parse failure): returns {'error': ..., 'divergences': []}.
         """
         model = DIVERGENCE_MODEL
-        prompt_version = 'v2'
+        prompt_version = PROMPT_VERSIONS['divergence']
 
         cached = self.get_cached(reference, 'divergence', prompt_version, model)
         if cached:
@@ -2521,7 +2593,7 @@ class ClaudePipeline:
         followed by a final epilogue: ``(None, final_result_dict)``.
         """
         model          = DIVERGENCE_MODEL
-        prompt_version = 'v2'
+        prompt_version = PROMPT_VERSIONS['divergence']
         tool           = 'divergence'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -2587,11 +2659,9 @@ class ClaudePipeline:
 
         Returns dict with 'allusions', 'summary_technical', 'summary_plain', 'bibcrit_hypothesis'.
         On error: returns {'error': ..., 'allusions': []}.
-
-        prompt_version='v1' — keep in sync with _NT_OT_PROMPT in blueprints/textual.py.
         """
         model          = NT_OT_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['nt_ot']
         tool           = 'nt_ot'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -2653,7 +2723,7 @@ class ClaudePipeline:
         followed by a final epilogue: ``(None, final_result_dict)``.
         """
         model          = NT_OT_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['nt_ot']
         tool           = 'nt_ot'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -2718,11 +2788,9 @@ class ClaudePipeline:
         Returns dict with 'structure_detected', 'elements', 'pivot', 'correspondences',
         'overall_confidence', 'theological_significance', 'bibcrit_hypothesis'.
         On error: returns {'error': ..., 'elements': []}.
-
-        prompt_version='v1' — keep in sync with _CHIASM_PROMPT in blueprints/literary.py.
         """
         model          = CHIASM_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['chiasm']
         tool           = 'chiasm'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -2786,7 +2854,7 @@ class ClaudePipeline:
         followed by a final epilogue: ``(None, final_result_dict)``.
         """
         model          = CHIASM_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['chiasm']
         tool           = 'chiasm'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -2850,11 +2918,9 @@ class ClaudePipeline:
         Returns dict with 'source_units', 'doublets', 'competing_positions',
         'synthesis', 'bibcrit_hypothesis'.
         On error: returns {'error': ..., 'source_units': []}.
-
-        prompt_version='v1' — keep in sync with _SOURCE_PROMPT in blueprints/literary.py.
         """
         model          = SOURCE_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['source']
         tool           = 'source'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -2918,7 +2984,7 @@ class ClaudePipeline:
         followed by a final epilogue: ``(None, final_result_dict)``.
         """
         model          = SOURCE_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['source']
         tool           = 'source'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -2995,9 +3061,31 @@ def _detect_tool(data: dict) -> str:
     return 'divergence'
 
 
+def _is_current(tool, prompt_version, model_version) -> bool:
+    """True if a cached analysis was made with the tool's current prompt and model."""
+    return (tool in PROMPT_VERSIONS
+            and tool not in DISCOVERY_SUSPENDED
+            and prompt_version == PROMPT_VERSIONS[tool]
+            and model_version == TOOL_MODELS[tool])
+
+
 def _extract_cards(reference: str, data: dict, min_confidence: float,
-                   tool: str = 'divergence') -> list:
-    """Extract discovery cards from a cached analysis dict, for any tool."""
+                   tool: str = 'divergence', prompt_version: str = '',
+                   model_version: str = '') -> list:
+    """Extract discovery cards from a cached analysis dict, for any tool.
+
+    Every card carries the prompt version and model that produced it, so the
+    page can show its provenance.
+    """
+    cards = _extract_cards_for_tool(reference, data, min_confidence, tool)
+    for card in cards:
+        card['prompt_version'] = prompt_version or data.get('prompt_version', '')
+        card['model_version']  = model_version or data.get('model_version', '')
+    return cards
+
+
+def _extract_cards_for_tool(reference: str, data: dict, min_confidence: float,
+                            tool: str) -> list:
     if tool == 'divergence':
         return _extract_cards_divergence(reference, data, min_confidence)
     if tool == 'theological':

@@ -10,6 +10,7 @@ import requests as _requests
 from flask import Blueprint, render_template, request, jsonify, Response, stream_with_context
 from biblical_core.claude_pipeline import (
     DIVERGENCE_MODEL, DSS_MODEL, GENEALOGY_MODEL, NT_OT_MODEL, CACHE_META_KEYS,
+    PROMPT_VERSIONS,
 )
 from biblical_core.ref_utils import estimate_verse_count, TOOL_VERSE_LIMITS
 from biblical_core.api_auth import require_api_key
@@ -58,14 +59,11 @@ _votes_lock = threading.Lock()
 
 textual_bp = Blueprint('textual', __name__)
 
-# IMPORTANT: These must stay in sync with the prompt_version set inside the
-# corresponding pipeline.analyze_*() methods (see claude_pipeline.py).
-# A mismatch causes cache-key divergence and cache misses on every request.
-_DIVERGENCE_PROMPT     = 'v2'
-_BACKTRANSLATION_PROMPT = 'v1'
-_DSS_PROMPT            = 'v11'  # keep in sync with analyze_dss()/stream_dss() in claude_pipeline.py
-_GENEALOGY_PROMPT      = 'v3'   # keep in sync with analyze_genealogy()/stream_genealogy() in claude_pipeline.py
-_NT_OT_PROMPT          = 'v1'   # keep in sync with analyze_nt_ot() prompt_version in claude_pipeline.py
+_DIVERGENCE_PROMPT      = PROMPT_VERSIONS['divergence']
+_BACKTRANSLATION_PROMPT = PROMPT_VERSIONS['backtranslation']
+_DSS_PROMPT             = PROMPT_VERSIONS['dss']
+_GENEALOGY_PROMPT       = PROMPT_VERSIONS['genealogy']
+_NT_OT_PROMPT           = PROMPT_VERSIONS['nt_ot']
 
 _STEPS = {
     'en': {
@@ -1220,47 +1218,10 @@ def export_generic_bibtex():
     if state.pipeline:
         try:
             from biblical_core import claude_pipeline as _cp
-            # Per-tool model + prompt_version, used to rebuild the cache key so we
-            # can read back the stored model_version for the citation note.
-            # MUST stay in sync with each tool's analyze/stream prompt_version and
-            # *_MODEL constant — otherwise get_cached misses and the note falls
-            # back to the generic "Claude". The textual.py prompt constants are
-            # referenced directly; cross-blueprint versions are mirrored as
-            # literals (see blueprints/critical.py, literary.py, nt_text.py, etc.).
-            _model_map = {
-                'divergence':      _cp.DIVERGENCE_MODEL,
-                'backtranslation': getattr(_cp, 'BACKTRANSLATION_MODEL', _cp.DIVERGENCE_MODEL),
-                'scribal':         getattr(_cp, 'SCRIBAL_MODEL',     _cp.DIVERGENCE_MODEL),
-                'numerical':       getattr(_cp, 'NUMERICAL_MODEL',   _cp.DIVERGENCE_MODEL),
-                'dss':             _cp.DSS_MODEL,
-                'theological':     getattr(_cp, 'THEOLOGICAL_MODEL', _cp.DIVERGENCE_MODEL),
-                'patristic':       getattr(_cp, 'PATRISTIC_MODEL',   _cp.DIVERGENCE_MODEL),
-                'genealogy':       _cp.GENEALOGY_MODEL,
-                'nt_ot':           getattr(_cp, 'NT_OT_MODEL',       _cp.DIVERGENCE_MODEL),
-                'chiasm':          getattr(_cp, 'CHIASM_MODEL',      _cp.DIVERGENCE_MODEL),
-                'source':          getattr(_cp, 'SOURCE_MODEL',      _cp.DIVERGENCE_MODEL),
-                'targum':          getattr(_cp, 'TARGUM_MODEL',      _cp.DIVERGENCE_MODEL),
-                'nt_text':         getattr(_cp, 'NT_TEXT_MODEL',     _cp.DIVERGENCE_MODEL),
-                'stl':             getattr(_cp, 'STL_MODEL',         _cp.DIVERGENCE_MODEL),
-                'lxx_ms_variants': getattr(_cp, 'LXX_MS_MODEL',      _cp.DIVERGENCE_MODEL),
-            }
-            _pv_map = {
-                'divergence':      _DIVERGENCE_PROMPT,       # textual.py
-                'backtranslation': _BACKTRANSLATION_PROMPT,  # textual.py
-                'dss':             _DSS_PROMPT,              # textual.py
-                'genealogy':       _GENEALOGY_PROMPT,        # textual.py
-                'nt_ot':           _NT_OT_PROMPT,            # textual.py
-                'scribal':         'v1',                     # critical.py:_SCRIBAL_PROMPT
-                'numerical':       'v3',                     # critical.py:_NUMERICAL_PROMPT
-                'theological':     'v2',                     # critical.py:_THEOLOGICAL_PROMPT
-                'patristic':       'v3',                     # critical.py:_PATRISTIC_PROMPT
-                'chiasm':          'v1',                     # literary.py:_CHIASM_PROMPT
-                'source':          'v1',                     # literary.py:_SOURCE_PROMPT
-                'targum':          'v1',                     # targum.py:_TARGUM_PROMPT
-                'nt_text':         'v1',                     # nt_text.py:_NT_TEXT_PROMPT
-                'stl':             'v1',                     # stl.py:_STL_PROMPT
-                'lxx_ms_variants': 'v1',                     # lxx_ms.py:_LXX_MS_PROMPT
-            }
+            # Rebuild the cache key from the registry to read back the stored
+            # model_version for the citation note.
+            _model_map = _cp.TOOL_MODELS
+            _pv_map    = _cp.PROMPT_VERSIONS
             _model  = _model_map.get(tool, _cp.DIVERGENCE_MODEL)
             _pv     = _pv_map.get(tool, 'v1')
             cached  = state.pipeline.get_cached(ref, tool, _pv, _model)

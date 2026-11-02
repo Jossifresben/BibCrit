@@ -249,7 +249,7 @@ def _build_all_cards(lang: str) -> list:
     if len(curated) >= 3:
         return curated
 
-    return state.pipeline.get_all_analysis_cards(min_confidence=0.6, limit=9999)
+    return state.pipeline.get_all_analysis_cards(min_confidence=0.6, limit=9999, lang=lang)
 
 
 _FEATURED_TYPES = {'different_vorlage', 'theological_tendency', 'scribal_error'}

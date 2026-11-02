@@ -162,7 +162,26 @@ def test_api_budget_returns_shape(client):
 def test_discovery_page_loads(client):
     rv = client.get('/discovery')
     assert rv.status_code == 200
-    assert b'Discovery' in rv.data
+    assert b'disc-ai-notice' in rv.data
+
+
+def test_discovery_cards_show_provenance(client):
+    import state
+    from blueprints.discovery import _invalidate_cache
+    from biblical_core.claude_pipeline import PROMPT_VERSIONS, TOOL_MODELS
+    model = TOOL_MODELS['divergence']
+    for ref in ('Isaiah 7:14', 'Isaiah 9:6', 'Isaiah 40:3'):
+        state.pipeline.save_cache(ref, 'divergence', PROMPT_VERSIONS['divergence'], model, {
+            'divergences': [{'divergence_type': 'different_vorlage', 'mt_word': 'a',
+                             'lxx_word': 'b', 'analysis_plain': 'plain', 'confidence': 0.9}]})
+    with open(os.path.join(os.path.dirname(__file__), '..', 'data', 'i18n.json'), encoding='utf-8') as f:
+        state.i18n = json.load(f)
+    _invalidate_cache()
+    rv = client.get('/discovery')
+    _invalidate_cache()
+    assert rv.status_code == 200
+    assert b'disc-provenance' in rv.data
+    assert model.encode() in rv.data
 
 
 def test_export_sbl_no_cache_returns_404(client):

@@ -10,7 +10,7 @@ from biblical_core.claude_pipeline import (
     SCRIBAL_MODEL, NUMERICAL_MODEL, THEOLOGICAL_MODEL, PATRISTIC_MODEL,
     _SCRIBAL_SAMPLE_REFS
 ,
-    CACHE_META_KEYS
+    CACHE_META_KEYS, PROMPT_VERSIONS,
 )
 from biblical_core.ref_utils import estimate_verse_count, TOOL_VERSE_LIMITS
 from biblical_core.api_auth import require_api_key
@@ -33,14 +33,10 @@ def _check_ref_length(reference: str, tool: str) -> str | None:
 
 critical_bp = Blueprint('critical', __name__)
 
-# IMPORTANT: These must stay in sync with the prompt_version set inside the
-# corresponding pipeline.analyze_*() methods. A mismatch causes cache-key
-# divergence — the blueprint generates lookup keys with version X while the
-# pipeline stores them with version Y, producing cache misses on every request.
-_SCRIBAL_PROMPT     = 'v1'
-_NUMERICAL_PROMPT   = 'v3'
-_THEOLOGICAL_PROMPT = 'v2'
-_PATRISTIC_PROMPT   = 'v3'
+_SCRIBAL_PROMPT     = PROMPT_VERSIONS['scribal']
+_NUMERICAL_PROMPT   = PROMPT_VERSIONS['numerical']
+_THEOLOGICAL_PROMPT = PROMPT_VERSIONS['theological']
+_PATRISTIC_PROMPT   = PROMPT_VERSIONS['patristic']
 
 _STEPS = {
     'en': {

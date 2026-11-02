@@ -233,7 +233,7 @@ _OPENAPI_SPEC = {
             "get": {
                 "tags": ["Analysis"],
                 "summary": "NT Textual Tradition Analyzer",
-                "description": "Manuscript family attestation for NT passages (Alexandrian, Western, Byzantine, Caesarean), Metzger A/B/C/D confidence ratings, and variant register. Based on Metzger (1994).",
+                "description": "Witness-group support for NT passages (Alexandrian, \"Western\", Byzantine as heuristic labels), individual witnesses, a model-generated text-stability judgement (not a UBS committee rating), and variant register.",
                 "operationId": "streamNtText",
                 "parameters": [
                     {"name": "ref", "in": "query", "required": True, "schema": {"type": "string"}, "description": "NT verse reference (e.g. `Romans 3:10`, `John 1:1`)"},

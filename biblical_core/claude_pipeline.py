@@ -43,7 +43,7 @@ PROMPT_VERSIONS = {
     'patristic':       'v3',
     'genealogy':       'v3',
     'targum':          'v1',
-    'nt_text':         'v1',
+    'nt_text':         'v2',
     'lxx_ms_variants': 'v1',
     'stl':             'v1',
     'nt_ot':           'v1',
@@ -70,9 +70,10 @@ TOOL_MODELS = {
 }
 
 # Tools whose current output is under revision after the DHQ review
-# (Caesarean text-type, Hexapla-descent stemma, single-framework source
-# criticism). Kept off Discovery until the revised prompts are live.
-DISCOVERY_SUSPENDED = frozenset({'genealogy', 'nt_text', 'source'})
+# (Hexapla-descent stemma, single-framework source criticism). Kept off
+# Discovery until the revised prompts are live; a prompt bump alone already
+# retires the old rows, so remove a tool from here when its bump lands.
+DISCOVERY_SUSPENDED = frozenset({'genealogy', 'source'})
 
 _SONNET_COST_IN  = 5.0  / 1_000_000   # $5 per MTok input (claude-opus-4-7)
 _SONNET_COST_OUT = 25.0 / 1_000_000   # $25 per MTok output (claude-opus-4-7)
@@ -205,9 +206,12 @@ _TARGUM_SYSTEM = (
 )
 
 _NT_TEXT_SYSTEM = (
-    "You are a specialist in New Testament textual criticism with deep expertise in "
-    "manuscript families (Alexandrian, Western, Byzantine, Caesarean), the Metzger "
-    "Textual Commentary methodology, and the SBLGNT/NA28/UBS5 critical apparatus. "
+    "You are a specialist in New Testament textual criticism who knows the current "
+    "state of the field: the Coherence-Based Genealogical Method behind the Editio "
+    "Critica Maior, the limits of the traditional text-type labels, and the "
+    "reasoning recorded in Metzger's Textual Commentary. You distinguish what the "
+    "manuscripts attest from your own interpretation, and you say 'uncertain' "
+    "rather than guess at manuscript evidence. "
     "CRITICAL: Return ONLY raw JSON. No markdown, no code fences, no backticks, "
     "no prose before or after. The response must start with { and end with }."
 )
@@ -2084,7 +2088,8 @@ class ClaudePipeline:
         """Return NT textual tradition analysis for a New Testament passage.
 
         Uses SBLGNT corpus data where available.
-        Returns dict with 'text_basis', 'manuscript_families', 'metzger_rating', etc.
+        Returns dict with 'text_basis', 'witness_groups', 'other_witnesses',
+        'text_stability', etc.
         On error: returns {'error': ..., 'synthesis': '', ...}.
         """
         model          = NT_TEXT_MODEL
@@ -2098,8 +2103,9 @@ class ClaudePipeline:
         if not self._client:
             return {
                 'error': 'No API key configured. Set ANTHROPIC_API_KEY environment variable.',
-                'reference': reference, 'text_basis': {}, 'manuscript_families': {},
-                'metzger_rating': {}, 'variant_register': [], 'disputed_passage': None,
+                'reference': reference, 'text_basis': {}, 'witness_groups': {},
+                'other_witnesses': [], 'text_stability': {}, 'variant_register': [],
+                'disputed_passage': None,
                 'synthesis': '',
                 'assessment': {'title': '', 'reasoning': '', 'plain': '', 'confidence': 0.0, 'recommended_reading': '', 'open_questions': ''},
                 'citations': {'sbl': '', 'bibtex': ''},
@@ -2112,8 +2118,9 @@ class ClaudePipeline:
                     f"Monthly analysis budget of ${self._cap_usd:.2f} reached. "
                     "Please try again next month or donate to increase the cap."
                 ),
-                'reference': reference, 'text_basis': {}, 'manuscript_families': {},
-                'metzger_rating': {}, 'variant_register': [], 'disputed_passage': None,
+                'reference': reference, 'text_basis': {}, 'witness_groups': {},
+                'other_witnesses': [], 'text_stability': {}, 'variant_register': [],
+                'disputed_passage': None,
                 'synthesis': '',
                 'assessment': {'title': '', 'reasoning': '', 'plain': '', 'confidence': 0.0, 'recommended_reading': '', 'open_questions': ''},
                 'citations': {'sbl': '', 'bibtex': ''},
@@ -2126,8 +2133,9 @@ class ClaudePipeline:
             .replace('{{GNT_TEXT}}',  gnt_text)
         ) if template else (
             f'Reference: {reference}\nGNT: {gnt_text or "(not available)"}\n'
-            'Analyze NT textual tradition. Return JSON with text_basis, manuscript_families, '
-            'metzger_rating, variant_register, disputed_passage, synthesis, assessment, citations.'
+            'Analyze NT textual tradition. Return JSON with text_basis, witness_groups, '
+            'other_witnesses, text_stability, variant_register, disputed_passage, synthesis, '
+            'assessment, citations.'
         )
 
         response = self._client.messages.create(
@@ -2424,8 +2432,9 @@ class ClaudePipeline:
             .replace('{{GNT_TEXT}}',  gnt_text)
         ) if template else (
             f'Reference: {reference}\nGNT: {gnt_text or "(not available)"}\n'
-            'Analyze NT textual tradition. Return JSON with text_basis, manuscript_families, '
-            'metzger_rating, variant_register, disputed_passage, synthesis, assessment, citations.'
+            'Analyze NT textual tradition. Return JSON with text_basis, witness_groups, '
+            'other_witnesses, text_stability, variant_register, disputed_passage, synthesis, '
+            'assessment, citations.'
         )
 
         sections: dict = {}
@@ -3055,7 +3064,8 @@ def _detect_tool(data: dict) -> str:
     if 'figures' in data:             return 'numerical'
     if 'dimensions' in data:          return 'scribal'
     if 'rendering_fidelity' in data:  return 'targum'
-    if 'metzger_rating' in data:      return 'nt_text'
+    if 'witness_groups' in data:      return 'nt_text'
+    if 'metzger_rating' in data:      return 'nt_text'   # legacy nt_text v1
     if 'citations' in data:           return 'patristic'
     if 'stemma_nodes' in data:        return 'genealogy'
     return 'divergence'
@@ -3360,8 +3370,6 @@ def _extract_cards_nt_text(reference: str, data: dict, min_confidence: float) ->
     ass        = data.get('assessment', {})
     conf       = ass.get('confidence', 0) or 0
     synth      = data.get('synthesis', '')
-    raw_rating = data.get('metzger_rating', '')
-    rating     = raw_rating.get('rating', '') if isinstance(raw_rating, dict) else str(raw_rating)
     cards      = []
     for var in data.get('variant_register', []):
         assessment = var.get('assessment', '')
@@ -3392,8 +3400,7 @@ def _extract_cards_nt_text(reference: str, data: dict, min_confidence: float) ->
     if not cards:
         plain = ass.get('plain', '') or synth
         if plain and conf >= min_confidence:
-            headline = (f'Metzger {rating} — {ass.get("title", "NT textual tradition")}'
-                        if rating else ass.get('title', 'NT textual tradition'))
+            headline = ass.get('title', 'NT textual tradition')
             cards.append({
                 'reference':       reference,
                 'tool':            'nt_text',

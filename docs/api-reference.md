@@ -1196,7 +1196,7 @@ curl -N "http://localhost:5001/api/targum/stream?ref=Genesis+22:8&lang=en"
 
 ### GET /api/nt-text/stream
 
-**Description:** SSE stream. Analyzes the textual tradition of any New Testament passage — manuscript family support (Alexandrian, Western, Byzantine, Caesarean), Metzger A/B/C/D confidence rating, and a variant register. Includes extended analysis for the six major disputed passages (Mark 16:9–20, John 7:53–8:11, Luke 22:43–44, 1 John 5:7–8, Acts 8:37, Romans 16:25–27).
+**Description:** SSE stream. Analyzes the textual tradition of any New Testament passage — support of the main witness groups (Alexandrian, "Western", Byzantine, used as heuristic labels), individual witnesses outside those groups, a model-generated text-stability judgement, and a variant register. Since prompt `nt_text_v2` there is no "Caesarean" group and no Metzger/UBS letter rating; witness lists come from the model's knowledge, not from an apparatus. Includes extended analysis for the six major disputed passages (Mark 16:9–20, John 7:53–8:11, Luke 22:43–44, 1 John 5:7–8, Acts 8:37, Romans 16:25–27).
 
 **Corpus dependency:** `data/corpora/gnt_opengnt/` — SBLGNT Greek New Testament. Returns a validation error for OT references (with a pointer to `/api/dss/stream` for OT manuscript comparison).
 
@@ -1217,11 +1217,12 @@ curl -N "http://localhost:5001/api/nt-text/stream?ref=Mark+16:9&lang=en"
 
 | Key | Description |
 |-----|-------------|
-| `text_basis` | SBLGNT reading; NA28/UBS5 alignment note; flag if known disputed locus |
-| `manuscript_families` | Object with `alexandrian`, `western`, `byzantine`, `caesarean` sub-keys |
-| `metzger_rating` | A/B/C/D confidence rating per Metzger *Textual Commentary* |
+| `text_basis` | SBLGNT reading; note on differences from other editions; flag if known disputed locus |
+| `witness_groups` | Object with `alexandrian`, `western`, `byzantine` sub-keys, each `{witnesses, support, note}`; `support` ∈ `supports_printed_text`, `supports_variant`, `divided`, `not_extant`, `uncertain` |
+| `other_witnesses` | Array of `{witness, support, note}` for witnesses outside the groups (e.g. P45, 032, 038, f1, f13) |
+| `text_stability` | `{level, basis}`; `level` ∈ `stable`, `minor_variation`, `significant_variation`, `major_crux`. BibCrit's model judgement, not a UBS committee rating |
 | `variant_register` | Array (up to 5) of `{variant_text, manuscript_support, intrinsic_probability, transcriptional_probability, assessment}` |
-| `disputed_passage` | Extended section for the 6 major disputed passages; `null` otherwise |
+| `disputed_passage` | Extended section for the 6 major disputed passages (`scholarly_positions`, `translation_practice`, …); `null` otherwise |
 | `synthesis` | 2–3 sentence overview of the passage's text-critical stability |
 | `assessment` | BibCrit rating + recommended reading + open questions |
 | `citations` | SBL and BibTeX for Metzger, Aland/Aland, Ehrman, Parker |

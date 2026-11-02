@@ -134,12 +134,10 @@
     if (gntEl)  gntEl.innerHTML  = _skelRows(4, [100, 88, 76, 60]);
     if (gntSec) gntSec.style.display = '';
 
-    var mSec  = document.getElementById('metzger-section');
-    var badge = document.getElementById('metzger-badge');
-    var just  = document.getElementById('metzger-justification');
-    if (badge) badge.innerHTML = '<div class="dss-skel-row" style="height:28px;width:40px"></div>';
-    if (just)  just.innerHTML  = _skelRows(2, [100, 70]);
-    if (mSec)  mSec.style.display = '';
+    var stEl  = document.getElementById('stability-body');
+    var stSec = document.getElementById('stability-section');
+    if (stEl)  stEl.innerHTML  = _skelRows(2, [100, 70]);
+    if (stSec) stSec.style.display = '';
 
     var mfSec = document.getElementById('ms-families-section');
     var mfEl  = document.getElementById('ms-families-body');
@@ -156,27 +154,115 @@
     return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
 
-  var _SUPPORT_LABELS = {
-    'sides_with_received': 'Sides with received',
-    'sides_with_critical': 'Sides with critical',
-    'split':               'Split evidence',
-    'not_applicable':      'N/A',
-    'unknown':             'Unknown',
+  function _t(key, fb) { return window.t ? window.t(key, fb) : fb; }
+
+  var _SUPPORT_FALLBACK = {
+    supports_printed_text: 'Supports printed text',
+    supports_variant:      'Supports a variant',
+    divided:               'Divided',
+    not_extant:            'Not extant',
+    uncertain:             'Uncertain',
+  };
+  var _GROUP_FALLBACK = {
+    alexandrian: 'Alexandrian',
+    western:     '“Western”',
+    byzantine:   'Byzantine',
+  };
+  var _STABILITY_FALLBACK = {
+    stable:                'Stable',
+    minor_variation:       'Minor variation',
+    significant_variation: 'Significant variation',
+    major_crux:            'Major crux',
   };
 
-  function _supportLabel(s) { return _SUPPORT_LABELS[s] || (s || '').replace(/_/g, ' '); }
+  function _supportLabel(s) {
+    return _t('nt_support_' + s, _SUPPORT_FALLBACK[s] || (s || '').replace(/_/g, ' '));
+  }
 
-  function _buildFamilyHtml(fKey, fm) {
-    var supportClass = 'ms-support support-' + (fm.support || 'unknown').replace(/_/g, '-');
-    return '<div class="ms-family-row">' +
-      '<div class="ms-family-header">' +
-        '<span class="ms-family-name">' + esc(fKey.charAt(0).toUpperCase() + fKey.slice(1)) + '</span>' +
-        '<span class="' + supportClass + '">' + esc(_supportLabel(fm.support)) + '</span>' +
-      '</div>' +
-      (fm.witnesses && fm.witnesses.length
-        ? '<div class="ms-family-witnesses">' + esc(fm.witnesses.join(', ')) + '</div>' : '') +
-      '<p class="ms-family-note">' + esc(fm.note || '') + '</p>' +
+  function _supportPill(s) {
+    return '<span class="ms-support support-' + esc((s || 'uncertain').replace(/_/g, '-')) + '">' +
+      esc(_supportLabel(s)) + '</span>';
+  }
+
+  function _stabilityHtml(ts) {
+    if (!ts || !ts.level) return '';
+    return '<div class="nt-stability-row">' +
+      '<span class="nt-stability-pill stability-' + esc(ts.level.replace(/_/g, '-')) + '">' +
+        esc(_t('nt_stability_' + ts.level, _STABILITY_FALLBACK[ts.level] || ts.level)) + '</span>' +
+      '<span class="nt-stability-basis">' + esc(ts.basis || '') + '</span>' +
     '</div>';
+  }
+
+  function _groupsHtml(wg) {
+    if (!wg) return '';
+    var html = '';
+    ['alexandrian', 'western', 'byzantine'].forEach(function (g) {
+      var fm = wg[g];
+      if (!fm) return;
+      html += '<div class="ms-family-row">' +
+        '<div class="ms-family-header">' +
+          '<span class="ms-family-name">' + esc(_t('nt_group_' + g, _GROUP_FALLBACK[g])) + '</span>' +
+          _supportPill(fm.support) +
+        '</div>' +
+        (fm.witnesses && fm.witnesses.length
+          ? '<div class="ms-family-witnesses">' + esc(fm.witnesses.join(', ')) + '</div>' : '') +
+        '<p class="ms-family-note">' + esc(fm.note || '') + '</p>' +
+      '</div>';
+    });
+    return html;
+  }
+
+  function _otherHtml(arr) {
+    if (!arr || !arr.length) return '';
+    return arr.map(function (w) {
+      return '<div class="ms-family-row">' +
+        '<div class="ms-family-header">' +
+          '<span class="ms-family-name">' + esc(w.witness || '') + '</span>' +
+          _supportPill(w.support) +
+        '</div>' +
+        '<p class="ms-family-note">' + esc(w.note || '') + '</p>' +
+      '</div>';
+    }).join('');
+  }
+
+  function _variantsHtml(arr) {
+    if (!arr || !arr.length) return '';
+    return arr.map(function (v, i) {
+      return '<div class="variant-card">' +
+        '<div class="vc-type">' + esc(_t('nt_variant', 'Variant')) + ' ' + (i + 1) + '</div>' +
+        '<p class="vc-text">' + esc(v.variant_text || '') + '</p>' +
+        '<div class="vc-pair"><span class="vc-label">' + esc(_t('nt_support', 'Support')) + ':</span> ' + esc(v.manuscript_support || '') + '</div>' +
+        '<div class="vc-pair">' +
+          '<span class="vc-label">' + esc(_t('nt_intrinsic', 'Intrinsic')) + ':</span> ' + esc(v.intrinsic_probability || '') +
+          ' &nbsp;|&nbsp; <span class="vc-label">' + esc(_t('nt_transcriptional', 'Transcriptional')) + ':</span> ' + esc(v.transcriptional_probability || '') +
+        '</div>' +
+        '<p class="vc-note">' + esc(v.assessment || '') + '</p></div>';
+    }).join('');
+  }
+
+  function _disputedHtml(dp) {
+    if (!dp) return '';
+    function row(key, fb, val) {
+      return '<div class="dp-row"><strong>' + esc(_t(key, fb)) + ':</strong> ' + esc(val || '') + '</div>';
+    }
+    return '<div class="disputed-designation">' + esc(dp.designation || '') + '</div>' +
+      row('nt_dp_for',          'Evidence for inclusion', dp.manuscript_evidence_for) +
+      row('nt_dp_against',      'Evidence against',       dp.manuscript_evidence_against) +
+      row('nt_dp_internal',     'Internal evidence',      dp.internal_evidence) +
+      row('nt_dp_positions',    'Scholarly positions',    dp.scholarly_positions) +
+      row('nt_dp_translations', 'In major translations',  dp.translation_practice);
+  }
+
+  // Fill a section body and show it; returns true if anything was rendered.
+  function _fill(sectionId, bodyId, html, reveal) {
+    var body = document.getElementById(bodyId);
+    var sec  = document.getElementById(sectionId);
+    if (body) body.innerHTML = html;
+    if (sec && html) {
+      sec.style.display = '';
+      if (reveal) staggerReveal(sec, 0);
+    }
+    return !!html;
   }
 
   function renderResult(data) {
@@ -193,67 +279,11 @@
       if (gntSec) gntSec.style.display = '';
     }
 
-    // Metzger rating
-    if (data.metzger_rating && data.metzger_rating.rating) {
-      var badge = document.getElementById('metzger-badge');
-      var just  = document.getElementById('metzger-justification');
-      var mSec  = document.getElementById('metzger-section');
-      var r     = data.metzger_rating.rating.toUpperCase();
-      if (badge) {
-        badge.textContent = r;
-        badge.className = 'ms-rating-badge rating-' + r.toLowerCase();
-      }
-      if (just) just.textContent = data.metzger_rating.justification || '';
-      if (mSec) mSec.style.display = '';
-    }
-
-    // Manuscript families
-    if (data.manuscript_families) {
-      var mfHtml = '';
-      ['alexandrian', 'western', 'byzantine', 'caesarean'].forEach(function (f) {
-        var fm = data.manuscript_families[f];
-        if (fm) mfHtml += _buildFamilyHtml(f, fm);
-      });
-      var mfEl  = document.getElementById('ms-families-body');
-      var mfSec = document.getElementById('ms-families-section');
-      if (mfEl) mfEl.innerHTML = mfHtml;
-      if (mfSec && mfHtml) mfSec.style.display = '';
-    }
-
-    // Variant register
-    if (data.variant_register && data.variant_register.length) {
-      var vrHtml = data.variant_register.map(function (v, i) {
-        return '<div class="variant-card">' +
-          '<div class="vc-type">Variant ' + (i + 1) + '</div>' +
-          '<p class="vc-text">' + esc(v.variant_text || '') + '</p>' +
-          '<div class="vc-pair"><span class="vc-label">Support:</span> ' + esc(v.manuscript_support || '') + '</div>' +
-          '<div class="vc-pair">' +
-            '<span class="vc-label">Intrinsic:</span> ' + esc(v.intrinsic_probability || '') +
-            ' &nbsp;|&nbsp; <span class="vc-label">Transcriptional:</span> ' + esc(v.transcriptional_probability || '') +
-          '</div>' +
-          '<p class="vc-note">' + esc(v.assessment || '') + '</p></div>';
-      }).join('');
-      var vrEl  = document.getElementById('variant-body');
-      var vrSec = document.getElementById('variant-section');
-      if (vrEl) vrEl.innerHTML = vrHtml;
-      if (vrSec) vrSec.style.display = '';
-    }
-
-    // Disputed passage
-    if (data.disputed_passage) {
-      var dp = data.disputed_passage;
-      var dpHtml =
-        '<div class="disputed-designation">' + esc(dp.designation || '') + '</div>' +
-        '<div class="dp-row"><strong>Evidence for inclusion:</strong> ' + esc(dp.manuscript_evidence_for || '') + '</div>' +
-        '<div class="dp-row"><strong>Evidence against:</strong> ' + esc(dp.manuscript_evidence_against || '') + '</div>' +
-        '<div class="dp-row"><strong>Internal evidence:</strong> ' + esc(dp.internal_evidence || '') + '</div>' +
-        '<div class="dp-row"><strong>Scholarly consensus:</strong> ' + esc(dp.scholarly_consensus || '') + '</div>' +
-        '<div class="dp-row"><strong>In major translations:</strong> ' + esc(dp.pastoral_note || '') + '</div>';
-      var dpEl  = document.getElementById('disputed-body');
-      var dpSec = document.getElementById('disputed-section');
-      if (dpEl) dpEl.innerHTML = dpHtml;
-      if (dpSec) dpSec.style.display = '';
-    }
+    _fill('stability-section', 'stability-body', _stabilityHtml(data.text_stability));
+    _fill('ms-families-section', 'ms-families-body', _groupsHtml(data.witness_groups));
+    _fill('other-witnesses-section', 'other-witnesses-body', _otherHtml(data.other_witnesses));
+    _fill('variant-section', 'variant-body', _variantsHtml(data.variant_register));
+    _fill('disputed-section', 'disputed-body', _disputedHtml(data.disputed_passage));
 
     // Synthesis
     if (data.synthesis) {
@@ -270,8 +300,8 @@
       if (a.title)    aHtml += '<h3 class="bc-title">' + esc(a.title) + '</h3>';
       if (a.plain)    aHtml += '<p class="bc-plain">' + esc(a.plain) + '</p>';
       if (a.reasoning) aHtml += '<p>' + esc(a.reasoning) + '</p>';
-      if (a.recommended_reading) aHtml += '<p><strong>Recommended edition:</strong> ' + esc(a.recommended_reading) + '</p>';
-      if (a.open_questions) aHtml += '<p><strong>Open questions:</strong> ' + esc(a.open_questions) + '</p>';
+      if (a.recommended_reading) aHtml += '<p><strong>' + esc(_t('nt_recommended_edition', 'Recommended edition')) + ':</strong> ' + esc(a.recommended_reading) + '</p>';
+      if (a.open_questions) aHtml += '<p><strong>' + esc(_t('nt_open_questions', 'Open questions')) + ':</strong> ' + esc(a.open_questions) + '</p>';
       if (typeof a.confidence === 'number') {
         aHtml += '<div class="confidence-bar"><div class="confidence-fill" style="width:' + (a.confidence * 100).toFixed(0) + '%"></div></div>';
       }
@@ -312,14 +342,8 @@
 
     if (emptyState)  emptyState.style.display  = 'none';
 
-    if (key === 'metzger_rating') {
-      var r = data && data.rating ? data.rating.toUpperCase() : '';
-      var badge = document.getElementById('metzger-badge');
-      var just  = document.getElementById('metzger-justification');
-      var mSec  = document.getElementById('metzger-section');
-      if (badge) { badge.textContent = r; badge.className = 'ms-rating-badge rating-' + r.toLowerCase(); }
-      if (just) just.textContent = (data && data.justification) || '';
-      if (mSec) { mSec.style.display = ''; staggerReveal(mSec, 0); }
+    if (key === 'text_stability') {
+      _fill('stability-section', 'stability-body', _stabilityHtml(data), true);
     }
 
     if (key === '_corpus') {
@@ -332,53 +356,20 @@
       return;
     }
 
-    if (key === 'manuscript_families') {
-      var mfHtml = '';
-      ['alexandrian', 'western', 'byzantine', 'caesarean'].forEach(function (f) {
-        var fm = data && data[f];
-        if (fm) mfHtml += _buildFamilyHtml(f, fm);
-      });
-      var mfEl  = document.getElementById('ms-families-body');
-      var mfSec = document.getElementById('ms-families-section');
-      if (mfEl) mfEl.innerHTML = mfHtml;
-      if (mfSec && mfHtml) { mfSec.style.display = ''; staggerReveal(mfSec, 0); }
+    if (key === 'witness_groups') {
+      _fill('ms-families-section', 'ms-families-body', _groupsHtml(data), true);
+    }
+
+    if (key === 'other_witnesses') {
+      _fill('other-witnesses-section', 'other-witnesses-body', _otherHtml(data), true);
     }
 
     if (key === 'variant_register') {
-      var vrArr = Array.isArray(data) ? data : (data || []);
-      if (vrArr.length) {
-        var vrHtml = vrArr.map(function (v, i) {
-          return '<div class="variant-card">' +
-            '<div class="vc-type">Variant ' + (i + 1) + '</div>' +
-            '<p class="vc-text">' + esc(v.variant_text || '') + '</p>' +
-            '<div class="vc-pair"><span class="vc-label">Support:</span> ' + esc(v.manuscript_support || '') + '</div>' +
-            '<div class="vc-pair">' +
-              '<span class="vc-label">Intrinsic:</span> ' + esc(v.intrinsic_probability || '') +
-              ' &nbsp;|&nbsp; <span class="vc-label">Transcriptional:</span> ' + esc(v.transcriptional_probability || '') +
-            '</div>' +
-            '<p class="vc-note">' + esc(v.assessment || '') + '</p></div>';
-        }).join('');
-        var vrEl  = document.getElementById('variant-body');
-        var vrSec = document.getElementById('variant-section');
-        if (vrEl) vrEl.innerHTML = vrHtml;
-        if (vrSec) { vrSec.style.display = ''; staggerReveal(vrSec, 0); }
-      }
+      _fill('variant-section', 'variant-body', _variantsHtml(Array.isArray(data) ? data : []), true);
     }
 
     if (key === 'disputed_passage') {
-      if (data) {
-        var dpHtml =
-          '<div class="disputed-designation">' + esc(data.designation || '') + '</div>' +
-          '<div class="dp-row"><strong>Evidence for inclusion:</strong> ' + esc(data.manuscript_evidence_for || '') + '</div>' +
-          '<div class="dp-row"><strong>Evidence against:</strong> ' + esc(data.manuscript_evidence_against || '') + '</div>' +
-          '<div class="dp-row"><strong>Internal evidence:</strong> ' + esc(data.internal_evidence || '') + '</div>' +
-          '<div class="dp-row"><strong>Scholarly consensus:</strong> ' + esc(data.scholarly_consensus || '') + '</div>' +
-          '<div class="dp-row"><strong>In major translations:</strong> ' + esc(data.pastoral_note || '') + '</div>';
-        var dpEl  = document.getElementById('disputed-body');
-        var dpSec = document.getElementById('disputed-section');
-        if (dpEl) dpEl.innerHTML = dpHtml;
-        if (dpSec) { dpSec.style.display = ''; staggerReveal(dpSec, 0); }
-      }
+      _fill('disputed-section', 'disputed-body', _disputedHtml(data), true);
     }
 
     if (key === 'synthesis') {
@@ -395,8 +386,8 @@
       if (a.title)    aHtml += '<h3 class="bc-title">' + esc(a.title) + '</h3>';
       if (a.plain)    aHtml += '<p class="bc-plain">' + esc(a.plain) + '</p>';
       if (a.reasoning) aHtml += '<p>' + esc(a.reasoning) + '</p>';
-      if (a.recommended_reading) aHtml += '<p><strong>Recommended edition:</strong> ' + esc(a.recommended_reading) + '</p>';
-      if (a.open_questions) aHtml += '<p><strong>Open questions:</strong> ' + esc(a.open_questions) + '</p>';
+      if (a.recommended_reading) aHtml += '<p><strong>' + esc(_t('nt_recommended_edition', 'Recommended edition')) + ':</strong> ' + esc(a.recommended_reading) + '</p>';
+      if (a.open_questions) aHtml += '<p><strong>' + esc(_t('nt_open_questions', 'Open questions')) + ':</strong> ' + esc(a.open_questions) + '</p>';
       if (typeof a.confidence === 'number') {
         aHtml += '<div class="confidence-bar"><div class="confidence-fill" style="width:' + (a.confidence * 100).toFixed(0) + '%"></div></div>';
       }
@@ -443,7 +434,7 @@
     if (results) results.style.display = 'block';
 
     // Hide non-skeleton sections
-    ['variant-section', 'disputed-section', 'bibcrit-assessment', 'export-row'].forEach(function (id) {
+    ['other-witnesses-section', 'variant-section', 'disputed-section', 'bibcrit-assessment', 'export-row'].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.style.display = 'none';
     });

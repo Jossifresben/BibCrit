@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block title %}{{ _t('nt_text_page_title') }}{% endblock %}
-{% block meta_description %}Analyze the textual tradition of any New Testament passage. Manuscript family support, Metzger A/B/C/D ratings, variant register, and extended analysis for disputed passages.{% endblock %}
+{% block meta_description %}{{ _t('nt_text_tool_subtitle') }}{% endblock %}
 {% block og_title %}NT Textual Tradition Analyzer — BibCrit{% endblock %}
-{% block og_description %}Manuscript family support, Metzger ratings, and variant register for any NT passage.{% endblock %}
+{% block og_description %}{{ _t('tool_nt_text_desc') }}{% endblock %}
 
 {% block content %}
 
@@ -74,19 +74,23 @@
     <div id="gnt-text-body" class="gnt-text-body"></div>
   </div>
 
-  <!-- Metzger rating badge -->
-  <div id="metzger-section" style="display:none;">
-    <div class="metzger-rating-row">
-      <span class="metzger-label">Metzger Rating:</span>
-      <span id="metzger-badge" class="ms-rating-badge rating-?">?</span>
-      <span id="metzger-justification" class="metzger-just"></span>
-    </div>
+  <!-- Text stability: BibCrit's model judgement, not a UBS committee rating -->
+  <div id="stability-section" class="num-section" style="display:none;">
+    <div class="num-section-label">{{ _t('nt_text_stability') }}</div>
+    <div id="stability-body"></div>
   </div>
 
-  <!-- Manuscript family support -->
+  <!-- Witness groups (heuristic labels, not recensions) -->
   <div id="ms-families-section" class="num-section" style="display:none;">
     <div class="num-section-label">{{ _t('nt_text_manuscript_families') }}</div>
+    <p class="nt-method-note">{{ _t('nt_text_method_note') }}</p>
     <div id="ms-families-body"></div>
+  </div>
+
+  <!-- Individual witnesses outside the traditional groupings -->
+  <div id="other-witnesses-section" class="num-section" style="display:none;">
+    <div class="num-section-label">{{ _t('nt_text_other_witnesses') }}</div>
+    <div id="other-witnesses-body"></div>
   </div>
 
   <!-- Variant register -->

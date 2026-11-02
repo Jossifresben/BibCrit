@@ -2469,8 +2469,8 @@ body[data-persona="student"] .tool-header { border-top-color: #059669; }
   word-break: break-word;
 }
 
-/* Metzger rating row */
-.metzger-rating-row {
+/* NT text stability (BibCrit model judgement, not a UBS rating) */
+.nt-stability-row {
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
@@ -2479,33 +2479,26 @@ body[data-persona="student"] .tool-header { border-top-color: #059669; }
   padding: 0.9rem 1.5rem;
   flex-wrap: wrap;
 }
-.metzger-label {
+.nt-stability-pill {
+  display: inline-block;
   font-size: 0.72rem;
   font-weight: 700;
+  letter-spacing: .05em;
   text-transform: uppercase;
-  letter-spacing: .06em;
-  color: var(--muted);
+  padding: 4px 10px;
+  border-radius: 4px;
+  white-space: nowrap;
   flex-shrink: 0;
-  padding-top: 4px;
 }
-.ms-rating-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px; height: 30px;
-  border-radius: 6px;
-  font-weight: 800;
-  font-size: 0.95rem;
-  letter-spacing: 0;
-  flex-shrink: 0;
-  line-height: 1;
-}
-.ms-rating-badge.rating-a { background: #1a9657; color: #fff; }
-.ms-rating-badge.rating-b { background: #2980b9; color: #fff; }
-.ms-rating-badge.rating-c { background: #e67e22; color: #fff; }
-.ms-rating-badge.rating-d { background: #c0392b; color: #fff; }
-.ms-rating-badge.rating-\? { background: var(--border); color: var(--muted); }
-.metzger-just {
+.nt-stability-pill.stability-stable                { background: #e8f5e9; color: #1a7340; }
+.nt-stability-pill.stability-minor-variation       { background: #e3f2fd; color: #1565c0; }
+.nt-stability-pill.stability-significant-variation { background: #fff3e0; color: #e65100; }
+.nt-stability-pill.stability-major-crux            { background: #fdecea; color: #b3261e; }
+[data-theme="dark"] .nt-stability-pill.stability-stable                { background: rgba(26,115,64,.25); color: #4caf80; }
+[data-theme="dark"] .nt-stability-pill.stability-minor-variation       { background: rgba(21,101,192,.25); color: #64b5f6; }
+[data-theme="dark"] .nt-stability-pill.stability-significant-variation { background: rgba(230,81,0,.25); color: #ffb74d; }
+[data-theme="dark"] .nt-stability-pill.stability-major-crux            { background: rgba(179,38,30,.3); color: #f28b82; }
+.nt-stability-basis {
   font-size: 0.875rem;
   line-height: 1.6;
   color: var(--fg);
@@ -2513,8 +2506,14 @@ body[data-persona="student"] .tool-header { border-top-color: #059669; }
   min-width: 0;
   padding-top: 3px;
 }
+.nt-method-note {
+  max-width: 900px;
+  margin: 0 auto 0.75rem;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: var(--muted);
+}
 
-/* Manuscript family cards */
 .ms-family-row {
   background: var(--card-bg);
   border: 1px solid var(--border);
@@ -2545,14 +2544,14 @@ body[data-persona="student"] .tool-header { border-top-color: #059669; }
   border-radius: 3px;
   white-space: nowrap;
 }
-.ms-support.support-sides-with-received { background: #e8f5e9; color: #1a7340; }
-.ms-support.support-sides-with-critical { background: #e3f2fd; color: #1565c0; }
-.ms-support.support-split               { background: #fff3e0; color: #e65100; }
-.ms-support.support-not-applicable      { background: var(--border); color: var(--muted); }
-.ms-support.support-unknown             { background: var(--border); color: var(--muted); }
-[data-theme="dark"] .ms-support.support-sides-with-received { background: rgba(26,115,64,.25); color: #4caf80; }
-[data-theme="dark"] .ms-support.support-sides-with-critical { background: rgba(21,101,192,.25); color: #64b5f6; }
-[data-theme="dark"] .ms-support.support-split               { background: rgba(230,81,0,.25);   color: #ffb74d; }
+.ms-support.support-supports-printed-text { background: #e8f5e9; color: #1a7340; }
+.ms-support.support-supports-variant      { background: #e3f2fd; color: #1565c0; }
+.ms-support.support-divided               { background: #fff3e0; color: #e65100; }
+.ms-support.support-not-extant            { background: var(--border); color: var(--muted); }
+.ms-support.support-uncertain             { background: var(--border); color: var(--muted); }
+[data-theme="dark"] .ms-support.support-supports-printed-text { background: rgba(26,115,64,.25); color: #4caf80; }
+[data-theme="dark"] .ms-support.support-supports-variant      { background: rgba(21,101,192,.25); color: #64b5f6; }
+[data-theme="dark"] .ms-support.support-divided               { background: rgba(230,81,0,.25);   color: #ffb74d; }
 .ms-family-witnesses {
   font-size: 0.82rem;
   color: var(--muted);

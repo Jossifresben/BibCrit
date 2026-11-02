@@ -5,6 +5,7 @@ GNT TEXT (SBLGNT corpus): {{GNT_TEXT}}
 
 WHAT YOU HAVE AND WHAT YOU DO NOT HAVE
 - The only corpus text supplied is the SBLGNT reading above. You have NO critical apparatus, NO ECM data and NO manuscript transcriptions.
+- If the GNT TEXT line above is empty, the corpus has no text for this reference. Set "sblgnt_reading" to null and do not reconstruct the SBLGNT wording from memory.
 - Everything you say about manuscript evidence comes from your general knowledge of the scholarship. Name a witness only if you are confident it attests the reading for this specific passage. If you are unsure, use "uncertain" and say so in the note. Three secure witnesses are far better than ten plausible ones.
 - Never quote or invent a UBS/NA committee letter rating (A/B/C/D), and never present your own judgement as a committee decision. You may cite Metzger's Textual Commentary for the committee's reasoning only where you are confident it discusses this passage.
 
@@ -15,7 +16,7 @@ Current critical editions (the Editio Critica Maior where published, and NA28/UB
 - Byzantine: the text-form of the majority of later Greek manuscripts. It is attested from the 4th century (e.g. in Antiochene writers and parts of Codex Alexandrinus in the Gospels), even though most of its manuscripts are medieval. Do not call it "late medieval".
 
 THE "CAESAREAN" TEXT
-Do NOT treat "Caesarean" as a text-type or a family. Since Larry Hurtado's study of Mark (Text-Critical Methodology and the Pre-Caesarean Text, 1981), the grouping of P45, W (032), Θ (038), family 1 and family 13 has not been accepted as a distinct text-type. If any of these witnesses matter for this passage, list them individually under "other_witnesses", each with its own reading.
+Do NOT treat "Caesarean" as a text-type or a family. Since Larry Hurtado's study of Mark (Text-Critical Methodology and the Pre-Caesarean Text, 1981), the grouping of P45, W (032), Θ (038), family 1 and family 13 has not been accepted as a distinct text-type. If any of these witnesses matter for this passage, list them individually under "other_witnesses", each with its own reading: one entry per witness or family. Never combine 038, f1 and f13 (or P45 and 032) in a single entry. These witnesses often disagree; check each one separately (at Mark 1:1, for example, 038 omits υἱοῦ θεοῦ while f1 and f13 include it).
 
 DISPUTED PASSAGES requiring extended analysis: Mark 16:9-20, John 7:53–8:11, Luke 22:43-44, 1 John 5:7-8 (Comma Johanneum), Acts 8:37, Romans 16:25-27. For these, report the range of scholarly positions, including the minority positions that are argued in the literature, and say which is the majority view. Do not present a majority view as unanimous.
 

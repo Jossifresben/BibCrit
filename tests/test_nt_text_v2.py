@@ -50,6 +50,12 @@ def test_prompt_forbids_committee_ratings_and_names_hurtado():
     assert 'late medieval' not in text.replace('Do not call it "late medieval"', '')
 
 
+def test_prompt_forbids_rebundling_and_reconstructed_text():
+    text = PROMPT.read_text()
+    assert 'Never combine 038, f1 and f13' in text
+    assert 'do not reconstruct the SBLGNT wording from memory' in text
+
+
 def test_system_prompt_drops_caesarean_family():
     assert 'Caesarean' not in _NT_TEXT_SYSTEM
     assert 'Coherence-Based Genealogical Method' in _NT_TEXT_SYSTEM

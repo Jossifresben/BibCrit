@@ -253,19 +253,12 @@
     else if (tool === 'scribal') {
       if (data.translator_name) lines.push('Translator: ' + data.translator_name, '');
       if (data.overall_plain)   lines.push('OVERALL ASSESSMENT', data.overall_plain, '');
-      // Radar scores
-      var profile = data.translator_profile || {};
-      var profileKeys = ['literalness','anthropomorphism_reduction','messianic_heightening','harmonization','paraphrase_rate'];
-      var profileLabels = ['Literalness','Anthropomorphism Reduction','Messianic Heightening','Harmonization','Paraphrase Rate'];
-      var hasProfile = profileKeys.some(function(k) { return profile[k] !== undefined; });
-      if (hasProfile) {
-        lines.push('DIMENSION SCORES');
-        profileKeys.forEach(function(k, i) {
-          if (profile[k] !== undefined) {
-            lines.push('  ' + profileLabels[i] + ': ' + Math.round(profile[k]*100) + '%');
-          }
-        });
-        lines.push('');
+      if (data.measures && data.measures.values) {
+        var mv = data.measures.values;
+        lines.push('MEASURES (computed by code)',
+          '  Verse-length rank correlation: ' + mv.length_correlation,
+          '  Greek words per Hebrew word: ' + mv.word_ratio,
+          '  Share of kai among kai and de: ' + mv.kai_share, '');
       }
       // Full dimension analysis
       var dims = data.dimensions || [];
@@ -273,7 +266,7 @@
         lines.push('DIMENSION ANALYSIS', '');
         dims.forEach(function(d) {
           var label = (d.dimension || '').replace(/_/g,' ').replace(/\b\w/g, function(c){ return c.toUpperCase(); });
-          lines.push(label + ': ' + (d.score !== undefined ? Math.round(d.score*100) + '%' : ''));
+          lines.push(label + (d.evidence ? ' [' + d.evidence + ']' : ''));
           if (d.summary_plain) lines.push('   ' + d.summary_plain);
           if (d.summary)       lines.push('   Technical: ' + d.summary);
           var examples = d.examples || [];
@@ -308,7 +301,6 @@
             (f.sp_value !== undefined && f.sp_value !== null ? '  SP=' + f.sp_value : '') +
             (f.divergence_type ? '  [' + f.divergence_type + ']' : '')
           );
-          if (f.plain_note) lines.push('   ' + f.plain_note);
         });
         lines.push('');
       }
@@ -316,11 +308,7 @@
       if (theories.length) {
         lines.push('COMPETING THEORIES', '');
         theories.forEach(function(t, i) {
-          lines.push(
-            (i + 1) + '. ' + (t.name || '') +
-            '  score=' + (t.score !== undefined ? t.score : '—') +
-            '  conf=' + Math.round((t.confidence||0)*100) + '%'
-          );
+          lines.push((i + 1) + '. ' + (t.name || ''));
           if (t.summary_plain) lines.push('   ' + t.summary_plain);
           if (t.summary)       lines.push('   Technical: ' + t.summary);
           lines.push('');

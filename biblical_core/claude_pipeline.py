@@ -36,8 +36,8 @@ LXX_MS_MODEL      = 'claude-opus-4-7'
 PROMPT_VERSIONS = {
     'divergence':      'v2',
     'backtranslation': 'v1',
-    'scribal':         'v1',
-    'numerical':       'v3',
+    'scribal':         'v2',
+    'numerical':       'v4',
     'dss':             'v11',
     'theological':     'v2',
     'patristic':       'v3',
@@ -121,8 +121,8 @@ _BACKTRANSLATION_SYSTEM = (
 _SCRIBAL_SYSTEM = (
     "You are a specialist in Septuagint translation technique, with deep expertise "
     "in the work of individual LXX translators, the degree of literalness of "
-    "different LXX books, and the theological and hermeneutical tendencies of "
-    "ancient translators. You apply the methods of Aejmelaeus, Tov, and de Waard. "
+    "different LXX books, and the disputed question of theological tendencies in "
+    "ancient translators. You give no scores; measures are computed by code. "
     "CRITICAL: Return ONLY raw JSON. No markdown, no code fences, no backticks, "
     "no prose before or after. The response must start with { and end with }."
 )
@@ -130,8 +130,8 @@ _SCRIBAL_SYSTEM = (
 _NUMERICAL_SYSTEM = (
     "You are a specialist in biblical textual criticism with deep expertise in the "
     "numerical divergences between the Masoretic Text, the Septuagint, and the "
-    "Samaritan Pentateuch, particularly the patriarchal chronologies. You apply "
-    "rigorous mathematical and text-critical analysis. "
+    "Samaritan Pentateuch. The numbers are computed by code and given to you; you "
+    "discuss them and never supply numbers of your own. "
     "CRITICAL: Return ONLY raw JSON. No markdown, no code fences, no backticks, "
     "no prose before or after. The response must start with { and end with }."
 )
@@ -999,11 +999,12 @@ class ClaudePipeline:
         else:
             yield None, (sections if sections else data)
 
-    def analyze_scribal(self, book_name: str, sample_passages: str) -> dict:
+    def analyze_scribal(self, book_name: str, sample_passages: str, measures_text: str = '') -> dict:
         """Return scribal tendency profile for an LXX book.
 
-        Returns dict with 'translator_profile', 'dimensions', etc.
-        On error: returns {'error': ..., 'translator_profile': {}, 'dimensions': []}.
+        Returns dict with 'translator_name', 'dimensions', etc. The measures are
+        computed in code and merged at serve time.
+        On error: returns {'error': ..., 'dimensions': []}.
         """
         model          = SCRIBAL_MODEL
         prompt_version = PROMPT_VERSIONS['scribal']
@@ -1016,7 +1017,7 @@ class ClaudePipeline:
         if not self._client:
             return {
                 'error': 'No API key configured. Set ANTHROPIC_API_KEY environment variable.',
-                'book': book_name, 'translator_name': '', 'translator_profile': {},
+                'book': book_name, 'translator_name': '',
                 'dimensions': [], 'overall_assessment': '', 'overall_plain': '',
                 'bibcrit_assessment': {'title': '', 'reasoning': '', 'plain': '', 'confidence': 0.0},
             }
@@ -1028,7 +1029,7 @@ class ClaudePipeline:
                     f"Monthly analysis budget of ${self._cap_usd:.2f} reached. "
                     "Please try again next month or donate to increase the cap."
                 ),
-                'book': book_name, 'translator_name': '', 'translator_profile': {},
+                'book': book_name, 'translator_name': '',
                 'dimensions': [], 'overall_assessment': '', 'overall_plain': '',
                 'bibcrit_assessment': {'title': '', 'reasoning': '', 'plain': '', 'confidence': 0.0},
             }
@@ -1038,9 +1039,10 @@ class ClaudePipeline:
             template
             .replace('{{BOOK_NAME}}', book_name)
             .replace('{{SAMPLE_PASSAGES}}', sample_passages)
+            .replace('{{MEASURES}}', measures_text)
         ) if template else (
             f'Book: {book_name}\nSample passages:\n{sample_passages}\n'
-            'Profile this LXX translator. Return JSON with translator_profile and dimensions.'
+            'Describe this LXX translation. Return JSON with dimensions.'
         )
 
         response = self._client.messages.create(
@@ -1061,7 +1063,7 @@ class ClaudePipeline:
         self.save_cache(book_name, tool, prompt_version, model, data)
         return data
 
-    def stream_scribal(self, book_name: str, sample_passages: str):
+    def stream_scribal(self, book_name: str, sample_passages: str, measures_text: str = ''):
         """Streaming version of analyze_scribal().
 
         Yields (key, value) pairs as each JSON section completes,
@@ -1093,9 +1095,10 @@ class ClaudePipeline:
             template
             .replace('{{BOOK_NAME}}', book_name)
             .replace('{{SAMPLE_PASSAGES}}', sample_passages)
+            .replace('{{MEASURES}}', measures_text)
         ) if template else (
             f'Book: {book_name}\nSample passages:\n{sample_passages}\n'
-            'Profile this LXX translator. Return JSON with translator_profile and dimensions.'
+            'Describe this LXX translation. Return JSON with dimensions.'
         )
 
         sections: dict = {}
@@ -1126,7 +1129,7 @@ class ClaudePipeline:
         else:
             yield None, (sections if sections else data)
 
-    def analyze_numerical(self, reference: str, sp_text: str = '') -> dict:
+    def analyze_numerical(self, reference: str, figures_text: str = '') -> dict:
         """Return numerical discrepancy analysis for a passage.
 
         Returns dict with 'figures', 'systematic_analysis', 'theories', etc.
@@ -1144,8 +1147,8 @@ class ClaudePipeline:
         if not self._client:
             return {
                 'error': 'No API key configured. Set ANTHROPIC_API_KEY environment variable.',
-                'reference': reference, 'subject': '', 'figures': [],
-                'systematic_analysis': {'is_systematic': False, 'pattern': '', 'pattern_plain': ''},
+                'reference': reference, 'subject': '',
+                'systematic_analysis': {'pattern': '', 'pattern_plain': ''},
                 'theories': [], 'overall_assessment': '', 'overall_plain': '',
                 'bibcrit_assessment': {'title': '', 'reasoning': '', 'plain': '', 'confidence': 0.0},
             }
@@ -1157,21 +1160,14 @@ class ClaudePipeline:
                     f"Monthly analysis budget of ${self._cap_usd:.2f} reached. "
                     "Please try again next month or donate to increase the cap."
                 ),
-                'reference': reference, 'subject': '', 'figures': [],
-                'systematic_analysis': {'is_systematic': False, 'pattern': '', 'pattern_plain': ''},
+                'reference': reference, 'subject': '',
+                'systematic_analysis': {'pattern': '', 'pattern_plain': ''},
                 'theories': [], 'overall_assessment': '', 'overall_plain': '',
                 'bibcrit_assessment': {'title': '', 'reasoning': '', 'plain': '', 'confidence': 0.0},
             }
 
         template = self.load_prompt('numerical', prompt_version)
-        sp_context = (f'\nSamaritan Pentateuch corpus text for this passage:\n{sp_text}\n'
-                      'Use this SP text as ground truth for SP numerical values.\n') if sp_text else ''
-        user_content = (
-            template.replace('{{REFERENCE}}', reference).replace('{{SP_TEXT}}', sp_text)
-        ) if template else (
-            f'Reference: {reference}\n{sp_context}'
-            'Analyze numerical divergences between MT, LXX, and SP. Return JSON.'
-        )
+        user_content = template.replace('{{REFERENCE}}', reference).replace('{{FIGURES}}', figures_text)
 
         response = self._client.messages.create(
             model=model,
@@ -1191,7 +1187,7 @@ class ClaudePipeline:
         self.save_cache(reference, tool, prompt_version, model, data)
         return data
 
-    def stream_numerical(self, reference: str, sp_text: str = ''):
+    def stream_numerical(self, reference: str, figures_text: str = ''):
         """Streaming version of analyze_numerical().
 
         Yields (key, value) pairs as each JSON section completes,
@@ -1219,13 +1215,7 @@ class ClaudePipeline:
             return
 
         template = self.load_prompt('numerical', prompt_version)
-        user_content = (
-            template.replace('{{REFERENCE}}', reference).replace('{{SP_TEXT}}', sp_text)
-        ) if template else (
-            f'Reference: {reference}\n'
-            + (f'Samaritan Pentateuch corpus text:\n{sp_text}\n' if sp_text else '')
-            + 'Analyze numerical divergences between MT, LXX, and SP. Return JSON.'
-        )
+        user_content = template.replace('{{REFERENCE}}', reference).replace('{{FIGURES}}', figures_text)
 
         sections: dict = {}
         in_tok = out_tok = 0
@@ -3282,18 +3272,10 @@ def _extract_cards_numerical(reference: str, data: dict, min_confidence: float) 
 
 def _extract_cards_scribal(reference: str, data: dict, min_confidence: float) -> list:
     # reference is actually the book name for scribal
-    summ = data.get('summary_plain', '') or data.get('summary', '')
-    dims = data.get('dimensions', [])
-    if not dims or not summ:
-        return []
-    top = max(dims, key=lambda d: abs(d.get('score', 0) - 0.5), default=None)
-    if not top:
-        return []
-    conf = top.get('confidence', 0) if 'confidence' in top else 0.7
-    if conf < min_confidence:
-        return []
-    plain = top.get('plain_summary', '') or top.get('analysis', '')
-    if not plain:
+    ass = data.get('bibcrit_assessment', {})
+    plain = ass.get('plain', '') or data.get('overall_plain', '')
+    conf  = ass.get('confidence', 0) or 0
+    if not plain or conf < min_confidence:
         return []
     return [{
         'reference':       reference,
@@ -3302,9 +3284,9 @@ def _extract_cards_scribal(reference: str, data: dict, min_confidence: float) ->
         'divergence_type': 'scribal_tendency',
         'mt_word':         '',
         'lxx_word':        '',
-        'headline':        top.get('name', 'Scribal tendency').replace('_', ' ').title(),
+        'headline':        ass.get('title', 'Translation profile'),
         'analysis_plain':  plain,
-        'summary_plain':   summ,
+        'summary_plain':   data.get('overall_plain', ''),
         'confidence':      conf,
         'cached_at':       data.get('cached_at', ''),
         'link':            f'/scribal?book={reference}',

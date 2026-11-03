@@ -14,14 +14,7 @@
   var loadTimer  = document.getElementById('loading-timer');
   var heading    = document.getElementById('passage-heading');
   var radarArea       = document.getElementById('radar-area');
-  var radarSvg        = document.getElementById('radar-chart');
-  var radarLegend     = document.getElementById('radar-legend');
-  var btnExpand       = document.getElementById('btn-radar-expand');
-  var radarModal      = document.getElementById('radar-modal');
-  var radarModalSvg   = document.getElementById('radar-chart-modal');
-  var radarModalClose = document.getElementById('radar-modal-close');
-  var radarModalLegend = document.getElementById('radar-modal-legend');
-  var radarSkel       = document.getElementById('radar-skel');
+  var measuresDiv     = document.getElementById('scribal-measures');
   var overallDiv = document.getElementById('scribal-overall');
   var tabsArea   = document.getElementById('tabs-area');
   var tabsNav    = document.getElementById('tabs-nav');
@@ -42,18 +35,10 @@
   var _partialData    = {};
   var _sectionReceived = false;
 
-  // Radar color palette per series
+  // Color per book when comparing
   var SERIES_COLORS = ['#3a6bc4', '#e67e22'];
 
   // Five dimensions in display order
-  var DIMS = [
-    { key: 'literalness',                label: 'Literalness' },
-    { key: 'anthropomorphism_reduction', label: 'Anthrop. Reduction' },
-    { key: 'messianic_heightening',      label: 'Messianic Heightening' },
-    { key: 'harmonization',              label: 'Harmonization' },
-    { key: 'paraphrase_rate',            label: 'Paraphrase Rate' },
-  ];
-
   // ── Compare toggle ──────────────────────────────────────────────────────
   if (chkCompare) {
     chkCompare.addEventListener('change', function () {
@@ -225,8 +210,6 @@
   }
 
   function _renderSkeleton() {
-    if (radarSkel) radarSkel.style.display = '';
-    if (radarSvg)  radarSvg.style.display  = 'none';
     if (tabsNav)   tabsNav.innerHTML  = _skelRows(1, [60]);
     if (tabsBody)  tabsBody.innerHTML =
       '<div class="tab-panel active">' + _skelRows(5, [100, 85, 70, 55, 40]) + '</div>';
@@ -238,6 +221,10 @@
     _sectionReceived  = true;
 
     if (emptyState) emptyState.style.display = 'none';
+
+    if (key === 'measures') {
+      renderMeasures({ measures: data, book: _currentBook }, null);
+    }
 
     if (key === 'dimensions') {
       var partial = { dimensions: data || [], book: _currentBook };
@@ -305,9 +292,8 @@
         '</div>';
     }
 
-    // Radar
     show(radarArea);
-    drawRadarAll(data, data2);
+    renderMeasures(data, data2);
 
     // Overall assessment
     renderOverall(data, data2);
@@ -326,7 +312,7 @@
         toolName: 'scribal',
         getReference: function() { return _currentBook; },
         getResultData: function() { return _lastData || {}; },
-        getSvgEl: function() { return document.getElementById('radar-chart'); },
+        getSvgEl: function() { return null; },
       });
     }
 
@@ -347,154 +333,36 @@
     }
   }
 
-  // ── Radar chart (D3 v7) ─────────────────────────────────────────────────
-  function drawRadarAll(data, data2) {
-    if (!radarSvg || typeof d3 === 'undefined') return; // d3 guard
-    if (radarSkel) radarSkel.style.display = 'none';
-    radarSvg.style.display = '';
+  // ── Measures computed by code ─────────────────────────────────────────
+  var MEASURE_ROWS = [
+    ['length_correlation', 'scribal_measure_length', 'Hebrew and Greek verse length (rank correlation)'],
+    ['word_ratio',         'scribal_measure_ratio',  'Greek words per Hebrew word'],
+    ['kai_share',          'scribal_measure_kai',    'Share of καί among καί and δέ'],
+  ];
 
-    var series = [{ data: data, color: SERIES_COLORS[0], label: data.book || _currentBook }];
-    if (data2 && !data2.error) {
-      series.push({ data: data2, color: SERIES_COLORS[1], label: data2.book || 'Comparison' });
-    }
-
-    // Draw into main chart
-    _drawInto(radarSvg, series);
-
-    // Mirror into modal SVG
-    if (radarModalSvg) _drawInto(radarModalSvg, series);
-
-    // Legend — only in comparison mode
-    var legendEls = [radarLegend, radarModalLegend];
-    legendEls.forEach(function (leg) {
-      if (!leg) return;
-      leg.innerHTML = '';
-      if (series.length > 1) {
-        leg.style.display = '';
-        series.forEach(function (s) {
-          var item = document.createElement('div');
-          item.className = 'scribal-legend-item';
-          item.innerHTML =
-            '<span class="scribal-legend-swatch" style="background:' + s.color + '"></span>' +
-            '<span>' + _esc(s.label) + '</span>';
-          leg.appendChild(item);
-        });
-      } else {
-        leg.style.display = 'none';
-      }
+  function renderMeasures(data, data2) {
+    if (!measuresDiv) return;
+    var m1 = data && data.measures;
+    var m2 = data2 && !data2.error ? data2.measures : null;
+    if (!m1) { measuresDiv.innerHTML = '<p class="div-meta">' + _esc(window.t('scribal_measure_none', 'No measures for this book.')) + '</p>'; return; }
+    var ranges = m1.ranges;
+    var html = '<table class="dim-examples-table"><thead><tr>' +
+      '<th>' + _esc(window.t('scribal_measure_col', 'Measure')) + '</th>' +
+      '<th style="color:' + SERIES_COLORS[0] + '">' + _esc(data.book || _currentBook) + '</th>' +
+      (m2 ? '<th style="color:' + SERIES_COLORS[1] + '">' + _esc(data2.book || '') + '</th>' : '') +
+      '<th>' + _esc(window.t('scribal_measure_range', 'All books (min · median · max)')) + '</th>' +
+      '</tr></thead><tbody>';
+    MEASURE_ROWS.forEach(function (row) {
+      var r = ranges[row[0]];
+      html += '<tr><td>' + _esc(window.t(row[1], row[2])) + '</td>' +
+        '<td><strong>' + _esc(String(m1.values[row[0]])) + '</strong></td>' +
+        (m2 ? '<td><strong>' + _esc(String(m2.values[row[0]])) + '</strong></td>' : '') +
+        '<td>' + r.min + ' · ' + r.median + ' · ' + r.max + '</td></tr>';
     });
+    html += '</tbody></table><p class="div-meta" style="margin-top:10px">' + _esc(window.t('scribal_measure_note', '')) + '</p>';
+    measuresDiv.innerHTML = html;
   }
 
-  // Expand / close modal
-  if (btnExpand) {
-    btnExpand.addEventListener('click', function () {
-      if (radarModal) radarModal.style.display = 'flex';
-    });
-  }
-  if (radarModalClose) {
-    radarModalClose.addEventListener('click', function () {
-      if (radarModal) radarModal.style.display = 'none';
-    });
-  }
-  if (radarModal) {
-    radarModal.addEventListener('click', function (e) {
-      if (e.target === radarModal) radarModal.style.display = 'none';
-    });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && radarModal.style.display !== 'none') {
-        radarModal.style.display = 'none';
-      }
-    });
-  }
-
-  function _drawInto(svgNode, series) {
-    if (!svgNode || !series.length) return;
-
-    // Clear previous
-    while (svgNode.firstChild) svgNode.removeChild(svgNode.firstChild);
-
-    var svgEl = d3.select(svgNode);
-    var cx = 360, cy = 235, r = 155;
-    var n = DIMS.length;
-    var angleStep = (2 * Math.PI) / n;
-    var levels = [0.2, 0.4, 0.6, 0.8, 1.0];
-
-    // Helper: polar to cartesian
-    function pt(val, i) {
-      var angle = angleStep * i - Math.PI / 2;
-      return {
-        x: cx + r * val * Math.cos(angle),
-        y: cy + r * val * Math.sin(angle),
-      };
-    }
-
-    // Grid pentagons
-    var gridG = svgEl.append('g').attr('class', 'radar-grid');
-    levels.forEach(function (lv) {
-      var pts = DIMS.map(function (_, i) { return pt(lv, i); });
-      gridG.append('polygon')
-        .attr('points', pts.map(function (p) { return p.x + ',' + p.y; }).join(' '))
-        .attr('fill', 'none')
-        .attr('stroke', 'var(--border, #ddd)')
-        .attr('stroke-width', 0.75);
-    });
-
-    // Axis lines + labels
-    var axisG = svgEl.append('g').attr('class', 'radar-axes');
-    DIMS.forEach(function (dim, i) {
-      var p = pt(1.0, i);
-      axisG.append('line')
-        .attr('x1', cx).attr('y1', cy)
-        .attr('x2', p.x).attr('y2', p.y)
-        .attr('stroke', 'var(--border, #ddd)')
-        .attr('stroke-width', 0.75);
-
-      var lp = pt(1.24, i);
-      var anchor = lp.x < cx - 6 ? 'end' : lp.x > cx + 6 ? 'start' : 'middle';
-      axisG.append('text')
-        .attr('x', lp.x).attr('y', lp.y)
-        .attr('text-anchor', anchor)
-        .attr('dominant-baseline', 'middle')
-        .attr('font-size', '12')
-        .attr('font-weight', '500')
-        .attr('fill', 'var(--fg, #333)')
-        .text(dim.label);
-    });
-
-    // Data polygons (one per series, drawn back-to-front)
-    series.forEach(function (s, si) {
-      var profile = s.data.translator_profile || {};
-      var vals = DIMS.map(function (dim) {
-        return Math.max(0, Math.min(1, parseFloat(profile[dim.key]) || 0));
-      });
-
-      var pts = vals.map(function (v, i) { return pt(v, i); });
-      var pointsStr = pts.map(function (p) { return p.x + ',' + p.y; }).join(' ');
-
-      svgEl.append('polygon')
-        .attr('points', pointsStr)
-        .attr('fill', s.color)
-        .attr('fill-opacity', series.length === 1 ? 0.2 : 0.15)
-        .attr('stroke', s.color)
-        .attr('stroke-width', 2)
-        .attr('stroke-linejoin', 'round');
-
-      // Vertex dots
-      pts.forEach(function (p, i) {
-        svgEl.append('circle')
-          .attr('cx', p.x).attr('cy', p.y).attr('r', 4)
-          .attr('fill', s.color)
-          .attr('stroke', 'var(--bg, white)')
-          .attr('stroke-width', 1.5)
-          .style('cursor', 'pointer')
-          .on('click', (function (dimIdx) {
-            return function () { activateTab('dim-panel-' + dimIdx); };
-          })(i));
-      });
-    });
-  }
-
-  // ── Overall assessment ──────────────────────────────────────────────────
   function renderOverall(data, data2) {
     if (!overallDiv) return;
 
@@ -548,7 +416,7 @@
     tabsNav.innerHTML = '';
     tabsBody.innerHTML = '';
 
-    var dims1 = (data.dimensions || []).slice().sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
+    var dims1 = data.dimensions || [];
 
     // Build a lookup map for data2 dimensions by key
     var dims2Map = {};
@@ -561,28 +429,14 @@
     dims1.forEach(function (dim, idx) {
       var panelId  = 'dim-panel-' + idx;
       var label    = _dimLabel(dim.dimension);
-      var score1   = dim.score || 0;
-      var pct1     = Math.round(score1 * 100);
-      var confCls1 = score1 >= 0.75 ? 'badge-high' : score1 >= 0.45 ? 'badge-medium' : 'badge-low';
 
-      // Tab button — show both scores when comparing
       var btn = document.createElement('button');
       btn.className = 'tab-btn' + (idx === 0 ? ' active' : '');
       btn.setAttribute('role', 'tab');
       btn.setAttribute('aria-selected', idx === 0 ? 'true' : 'false');
       btn.setAttribute('data-panel', panelId);
 
-      if (comparing) {
-        var dim2   = dims2Map[dim.dimension] || {};
-        var score2 = dim2.score || 0;
-        var pct2   = Math.round(score2 * 100);
-        btn.innerHTML = label +
-          '<span class="conf-badge ' + confCls1 + '" style="margin-left:5px;background:' + SERIES_COLORS[0] + ';color:#fff">' + pct1 + '%</span>' +
-          '<span class="conf-badge" style="margin-left:3px;background:' + SERIES_COLORS[1] + ';color:#fff">' + pct2 + '%</span>';
-      } else {
-        btn.innerHTML = label +
-          '<span class="conf-badge ' + confCls1 + '" style="margin-left:5px">' + pct1 + '%</span>';
-      }
+      btn.innerHTML = label;
 
       btn.addEventListener('click', function () { activateTab(panelId); });
       tabsNav.appendChild(btn);
@@ -603,7 +457,7 @@
             '</div>' +
             '<div class="scribal-compare-col">' +
               '<div class="scribal-compare-col-label" style="color:' + SERIES_COLORS[1] + '">' + _esc(data2.book || '') + '</div>' +
-              renderDimPanel(dim2.dimension ? dim2 : { dimension: dim.dimension, score: 0, summary_plain: 'No data for this dimension.', examples: [] }) +
+              renderDimPanel(dim2.dimension ? dim2 : { dimension: dim.dimension, summary_plain: window.t('scribal_no_dimension', 'No data for this dimension.'), examples: [] }) +
             '</div>' +
           '</div>';
       } else {
@@ -615,15 +469,12 @@
   }
 
   function renderDimPanel(dim) {
-    var score  = (dim.score || 0);
-    var pct    = Math.round(score * 100);
-    var confCls = score >= 0.75 ? 'badge-high' : score >= 0.45 ? 'badge-medium' : 'badge-low';
-
+    var evidence = dim.evidence ? window.t('scribal_evidence_' + dim.evidence, dim.evidence) : '';
     var html =
       '<div class="bt-group-card">' +
         '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">' +
-          '<span class="conf-badge ' + confCls + '" style="font-size:13px;padding:3px 10px">' + pct + '%</span>' +
           '<strong style="font-size:16px">' + _dimLabel(dim.dimension) + '</strong>' +
+          (evidence ? '<span class="div-meta">' + _esc(evidence) + '</span>' : '') +
         '</div>' +
         '<p class="hyp-card-plain">' + _esc(dim.summary_plain || '') + '</p>' +
         (dim.summary ? '<p class="hyp-card-reasoning">' + _esc(dim.summary) + '</p>' : '');

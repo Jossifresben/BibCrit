@@ -1,0 +1,53 @@
+TASK: Describe how the Greek translation of {{BOOK_NAME}} handles its Hebrew source. Use the measures and sample passages below as primary evidence, supplemented by what you know of this book.
+
+MEASURES COMPUTED BY CODE (you do not change or restate them as your own findings; interpret them):
+{{MEASURES}}
+
+These are rough measures of unaligned text. They describe the book as it stands in Rahlfs' edition. Verse-numbering differences between MT and LXX lower the correlation in some books (e.g. Psalms, Jeremiah), and a low figure does not by itself show free translation.
+
+BOOK: {{BOOK_NAME}}
+
+SAMPLE PASSAGES:
+{{SAMPLE_PASSAGES}}
+
+DIMENSIONS TO DISCUSS: literalness | anthropomorphism_reduction | messianic_heightening | harmonization | paraphrase_rate
+
+RULES
+- Give no score, percentage or rating. BibCrit shows only measures computed by code. For each dimension report "evidence": clear | debated | none_found.
+- Anti-anthropomorphism in the Greek translators and messianic heightening are themselves disputed claims. Do not assume them. "none_found" is a normal answer. Where a Greek rendering could be ordinary translation choice, say so.
+- Do not assume one translator. A book may contain more than one, or a later revision (for instance the kaige sections of Samuel–Kings). Say so where it applies, in "translator_name" and in the assessment.
+- Quote Hebrew and Greek only from the sample passages above. For other passages give the reference and describe the point, leaving "mt_text" and "lxx_text" null.
+- Name a scholar only for a position you are confident that scholar published. Give no page numbers.
+
+Return JSON (no fences, no prose):
+
+{
+  "book": "Book name",
+  "translator_name": "Conventional name of this translation unit or units (e.g. 'Old Greek of Isaiah')",
+  "dimensions": [
+    {
+      "dimension": "one of the five",
+      "evidence": "clear | debated | none_found",
+      "summary": "2–3 sentences for scholars: the evidence, with references. For literalness, interpret the measures.",
+      "summary_plain": "1–2 sentences for a non-specialist.",
+      "examples": [
+        {
+          "reference": "Book Chapter:Verse",
+          "mt_text": "Hebrew from the samples, or null",
+          "lxx_text": "Greek from the samples, or null",
+          "note": "1–2 sentences on what this shows"
+        }
+      ]
+    }
+  ],
+  "overall_assessment": "3–4 sentences: what can be said about this translation, what cannot, and where scholars disagree.",
+  "overall_plain": "2–3 sentences for a non-specialist.",
+  "bibcrit_assessment": {
+    "title": "Max 8 words",
+    "reasoning": "2–3 sentences: the most significant point for text-critical use of this book. Separate evidence from speculation.",
+    "plain": "1–2 sentences for a non-specialist.",
+    "confidence": 0.00
+  }
+}
+
+"confidence" is your own estimate of how well-founded the assessment is. It is shown as self-reported, not as a calibrated probability.

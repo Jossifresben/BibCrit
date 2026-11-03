@@ -751,3 +751,30 @@ def test_genealogy_stream_sends_the_curated_graph_first(authed_client):
     assert first_section['key'] == 'stemma_graph'
     edges = first_section['data']['edges']
     assert any(e['from'] == 'aquila' and e['to'] == 'hexapla' and e['relation'] == 'compiled_in' for e in edges)
+
+
+def test_numerical_stream_sends_computed_table_before_any_model(client, monkeypatch):
+    import blueprints.critical as critical
+    monkeypatch.setattr(critical, 'figures_for_passage', lambda corpus, ref: {
+        'figures': [{'name': ref, 'subject': '', 'divergence_type': 'differs',
+                     'mt_value': 130, 'lxx_value': 230, 'sp_value': 130}],
+        'has_sp': True, 'offsets': []})
+    rv = client.get('/api/numerical/stream?ref=Genesis+5:3')
+    body = b''.join(rv.response) if rv.is_streamed else rv.data
+    events = [json.loads(l[6:]) for l in body.decode().splitlines() if l.startswith('data: ')]
+    table = next(e for e in events if e.get('key') == 'figures_table')
+    assert table['data']['figures'][0]['lxx_value'] == 230
+
+
+def test_numerical_stream_without_numbers_spends_nothing(client):
+    rv = client.get('/api/numerical/stream?ref=Genesis+1:1')
+    body = b''.join(rv.response) if rv.is_streamed else rv.data
+    events = [json.loads(l[6:]) for l in body.decode().splitlines() if l.startswith('data: ')]
+    assert [e['type'] for e in events] == ['error']
+
+
+def test_scribal_stream_sends_measures_first(client):
+    rv = client.get('/api/scribal/stream?book=Isaiah')
+    body = b''.join(rv.response) if rv.is_streamed else rv.data
+    events = [json.loads(l[6:]) for l in body.decode().splitlines() if l.startswith('data: ')]
+    assert events[0]['key'] == 'measures' and events[0]['data']['values']['verses_compared'] > 100

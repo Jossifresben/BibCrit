@@ -12,6 +12,8 @@ from biblical_core.claude_pipeline import (
 ,
     CACHE_META_KEYS, PROMPT_VERSIONS,
 )
+from biblical_core.numerals import figures_for_passage, figures_for_prompt
+from biblical_core.translation_measures import measures_for, measures_for_prompt
 from biblical_core.ref_utils import estimate_verse_count, TOOL_VERSE_LIMITS
 from biblical_core.api_auth import require_api_key
 from biblical_core.rate_limit import limiter, api_key_or_ip
@@ -46,7 +48,8 @@ _STEPS = {
         'found_es':           '⚡ Found in Spanish cache — loading instantly',
         'translating':        '🌐 Translating to Spanish…',
         'scribal_generating': 'Profiling scribal tendencies — this typically takes 60–90s…',
-        'num_generating':     'Modeling numerical traditions — this typically takes 30–60s…',
+        'num_generating':     'Discussing the differences — this typically takes 30–60s…',
+        'no_numbers':         'BibCrit found no numbers of 10 or more in this passage, in MT, LXX or SP.',
         'theo_generating':    'Analyzing theological revisions — this typically takes 60–90 seconds…',
         'pat_generating':     'Tracing patristic citations — this typically takes 60–90 seconds…',
     },
@@ -57,7 +60,8 @@ _STEPS = {
         'found_es':           '⚡ Encontrado en caché español — cargando al instante',
         'translating':        '🌐 Traduciendo al español…',
         'scribal_generating': 'Perfilando tendencias escribales — esto tarda 60–90 s…',
-        'num_generating':     'Modelando tradiciones numéricas — esto tarda 30–60 s…',
+        'num_generating':     'Comentando las diferencias — esto tarda 30–60 s…',
+        'no_numbers':         'BibCrit no encontró números de 10 o más en este pasaje, ni en TM, LXX ni PS.',
         'theo_generating':    'Analizando revisiones teológicas — esto tarda 60–90 segundos…',
         'pat_generating':     'Rastreando citas patrísticas — esto tarda 60–90 segundos…',
     },
@@ -131,12 +135,17 @@ def api_scribal_stream():
             yield event('error', msg='Server not ready — pipeline not initialized')
             return
 
+        # The measures are computed from the corpus, not by the model.
+        measures = measures_for(book)
+        yield event('section', key='measures', data=measures)
+
         # Spanish fast path: check ES cache before anything else
         if lang == 'es':
             cached_es = pipeline.get_cached_es(book, 'scribal', _SCRIBAL_PROMPT, SCRIBAL_MODEL)
             if cached_es:
                 yield event('step', msg=_step(lang, 'found_es'))
                 cached_es['book'] = book
+                cached_es['measures'] = measures
                 yield event('done', data=cached_es)
                 return
 
@@ -161,7 +170,7 @@ def api_scribal_stream():
 
             def _run_scribal():
                 try:
-                    for key, value in pipeline.stream_scribal(book, sample_passages):
+                    for key, value in pipeline.stream_scribal(book, sample_passages, measures_for_prompt(measures)):
                         if key is None:
                             q.put(('done', None, value))
                             return
@@ -216,6 +225,7 @@ def api_scribal_stream():
                     yield ': keepalive\n\n'
             result = _tr_box[0]
 
+        result['measures'] = measures
         yield event('done', data=result)
 
     return Response(
@@ -255,23 +265,22 @@ def api_numerical_stream():
             yield event('error', msg='Server not ready — pipeline not initialized')
             return
 
+        # The numbers come from the corpus, read by code, before any model call.
+        table = figures_for_passage(state.corpus, reference) if state.corpus is not None else None
+        if not table or not table['figures']:
+            yield event('error', msg=_step(lang, 'no_numbers'))
+            return
+        computed = {'figures': table['figures'], 'offsets': table['offsets']}
+        yield event('section', key='figures_table', data=computed)
+
         if lang == 'es':
             cached_es = pipeline.get_cached_es(reference, 'numerical', _NUMERICAL_PROMPT, NUMERICAL_MODEL)
             if cached_es:
                 yield event('step', msg=_step(lang, 'found_es'))
                 cached_es['reference'] = reference
+                cached_es.update(computed)
                 yield event('done', data=cached_es)
                 return
-
-        # Step 1: load SP corpus text for Pentateuch passages (verse, range
-        # or chapter-level references such as "Genesis 5").
-        sp_text = ''
-        if state.corpus is not None:
-            try:
-                sp_words = state.corpus.get_passage_words(reference, 'SP')
-                sp_text = ' '.join(w.word_text for w in sp_words) if sp_words else ''
-            except Exception:
-                sp_text = ''
 
         # Step 2: check cache
         yield event('step', msg=_step(lang, 'checking_cache'))
@@ -290,7 +299,7 @@ def api_numerical_stream():
 
             def _run_numerical():
                 try:
-                    for key, value in pipeline.stream_numerical(reference, sp_text=sp_text):
+                    for key, value in pipeline.stream_numerical(reference, figures_for_prompt(table)):
                         if key is None:
                             q.put(('done', None, value))
                             return
@@ -345,6 +354,7 @@ def api_numerical_stream():
                     yield ': keepalive\n\n'
             result = _tr_box[0]
 
+        result.update(computed)
         yield event('done', data=result)
 
     return Response(

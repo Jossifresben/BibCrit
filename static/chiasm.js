@@ -405,10 +405,6 @@
     show(resultsArea);
     if (window.staggerReveal) staggerReveal(resultsArea, 90);
 
-    // Result actions (copy / vote)
-    if (window.ResultActions) {
-      ResultActions.attach(resultsArea, { reference: ref, tool: 'chiasm', data: data });
-    }
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────────

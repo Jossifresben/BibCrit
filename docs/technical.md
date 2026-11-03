@@ -297,19 +297,22 @@ All four methods follow the same control flow:
 - System prompt: `_DIVERGENCE_SYSTEM` (Tov/Wevers/Pietersma specialist)
 - Returns: `divergences`, `summary_technical`, `summary_plain`, `bibcrit_hypothesis`
 
-**`analyze_backtranslation(reference, lxx_text, mt_text) → dict`**
-- Tool: `backtranslation`, prompt version: `v1`, model: `DIVERGENCE_MODEL`
+**`analyze_backtranslation(reference, lxx_text, mt_text, dss_text) → dict`**
+- Tool: `backtranslation`, prompt version: `v2`, model: `DIVERGENCE_MODEL`
 - System prompt: `_BACKTRANSLATION_SYSTEM` (LXX retroversion specialist)
-- Returns: `reconstructed_words`, `summary_technical`, `summary_plain`, `overall_confidence`, `bibcrit_assessment`
+- Returns: `reconstructed_words`, `summary_technical`, `summary_plain`, `bibcrit_assessment`
+- At serve time `biblical_core/vorlage_check.py` checks each status against the MT and corpus scrolls
 
-**`analyze_scribal(book_name, sample_passages) → dict`**
-- Tool: `scribal`, prompt version: `v1`, model: `SCRIBAL_MODEL`
-- System prompt: `_SCRIBAL_SYSTEM` (Aejmelaeus/Tov/de Waard specialist)
+**`analyze_scribal(book_name, sample_passages, measures_text) → dict`**
+- Tool: `scribal`, prompt version: `v2`, model: `SCRIBAL_MODEL`
+- System prompt: `_SCRIBAL_SYSTEM` (gives no scores)
+- Measures come from `biblical_core/translation_measures.py`; rebuild with `scripts/build_scribal_measures.py`
 - Cache key uses `book_name` as the reference field (not a verse reference)
-- Returns: `book`, `translator_name`, `translator_profile`, `dimensions`, `overall_assessment`, `overall_plain`, `bibcrit_assessment`
+- Returns: `book`, `translator_name`, `dimensions`, `overall_assessment`, `overall_plain`, `bibcrit_assessment`
 
-**`analyze_numerical(reference) → dict`**
-- Tool: `numerical`, prompt version: `v1`, model: `NUMERICAL_MODEL`
+**`analyze_numerical(reference, figures_text) → dict`**
+- Figures are computed in `biblical_core/numerals.py` and merged at serve time; the model receives them and supplies none
+- Tool: `numerical`, prompt version: `v4`, model: `NUMERICAL_MODEL`
 - System prompt: `_NUMERICAL_SYSTEM` (patriarchal chronology specialist)
 - Returns: `reference`, `subject`, `figures`, `systematic_analysis`, `theories`, `overall_assessment`, `overall_plain`, `bibcrit_assessment`
 
@@ -480,18 +483,10 @@ The `sample_passages` placeholder is populated by `critical.py::_build_sample_pa
 {
   "book": "Isaiah",
   "translator_name": "Old Greek of Isaiah",
-  "translator_profile": {
-    "literalness": 0.00,
-    "anthropomorphism_reduction": 0.00,
-    "messianic_heightening": 0.00,
-    "harmonization": 0.00,
-    "paraphrase_rate": 0.00
-  },
   "dimensions": [
     {
       "dimension": "literalness",
-      "score": 0.00,
-      "confidence": 0.00,
+      "evidence": "clear|debated|none_found",
       "summary": "2–3 sentence technical assessment",
       "summary_plain": "1–2 sentences for non-specialists",
       "examples": [
@@ -523,18 +518,7 @@ The `sample_passages` placeholder is populated by `critical.py::_build_sample_pa
 {
   "reference": "Genesis 5",
   "subject": "Antediluvian patriarchal ages",
-  "figures": [
-    {
-      "name": "Adam (Age at fatherhood)",
-      "mt_value": 130,
-      "lxx_value": 230,
-      "sp_value": 130,
-      "divergence_type": "none|minor|significant|major",
-      "note": "Optional 1-sentence note or null"
-    }
-  ],
   "systematic_analysis": {
-    "is_systematic": true,
     "pattern": "2–3 sentence mathematical pattern description",
     "pattern_plain": "1–2 sentences for non-specialists"
   },
@@ -542,8 +526,6 @@ The `sample_passages` placeholder is populated by `critical.py::_build_sample_pa
     {
       "name": "MT Deflation Theory",
       "slug": "mt_deflation",
-      "score": 0.00,
-      "confidence": 0.00,
       "summary": "2–3 sentence technical case",
       "summary_plain": "1–2 sentences for non-specialists",
       "supporting_evidence": ["..."],

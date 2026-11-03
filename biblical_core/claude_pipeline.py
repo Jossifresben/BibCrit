@@ -35,19 +35,19 @@ LXX_MS_MODEL      = 'claude-opus-4-7'
 # bumping a prompt means editing this table only.
 PROMPT_VERSIONS = {
     'divergence':      'v2',
-    'backtranslation': 'v1',
+    'backtranslation': 'v2',
     'scribal':         'v2',
     'numerical':       'v4',
     'dss':             'v11',
     'theological':     'v2',
-    'patristic':       'v3',
+    'patristic':       'v4',
     'genealogy':       'v4',
     'targum':          'v1',
     'nt_text':         'v2',
     'lxx_ms_variants': 'v1',
     'stl':             'v1',
     'nt_ot':           'v1',
-    'chiasm':          'v1',
+    'chiasm':          'v2',
     'source':          'v2',
 }
 
@@ -111,9 +111,9 @@ _DIVERGENCE_SYSTEM = (
 
 _BACKTRANSLATION_SYSTEM = (
     "You are a specialist in Septuagint studies and Hebrew retroversion, with deep "
-    "expertise in LXX translation technique, Tov's retroversion methodology, and "
-    "Dead Sea Scrolls textual witnesses. You reconstruct probable Hebrew Vorlagen "
-    "from Greek LXX text with rigorous scholarly precision. "
+    "expertise in LXX translation technique and Dead Sea Scrolls textual witnesses. "
+    "You treat retroversion as a hypothesis, and you separate a translator's choices "
+    "from evidence of a different Hebrew text. "
     "CRITICAL: Return ONLY raw JSON. No markdown, no code fences, no backticks, "
     "no prose before or after. The response must start with { and end with }."
 )
@@ -168,11 +168,9 @@ _THEOLOGICAL_SYSTEM = (
 
 _PATRISTIC_SYSTEM = (
     "You are a specialist in patristic biblical citation with deep expertise in how "
-    "the Church Fathers cited both the Old and New Testaments. For OT passages you "
-    "identify the text form used (proto-MT, proto-LXX, Old Latin, Vetus Latina). "
-    "For NT passages you compare citations against the GNT (SBLGNT). When GNT corpus "
-    "text is provided, use it as the reference text for NT citation comparison. "
-    "You apply the methodology of Metzger, Hengel, and the Göttingen LXX critical apparatus. "
+    "the Church Fathers cited both the Old and New Testaments. You list only citations "
+    "you are confident of, never quote from memory, and treat no citations as a valid "
+    "result. "
     "CRITICAL: Return ONLY raw JSON. No markdown, no code fences, no backticks, "
     "no prose before or after. The response must start with { and end with }."
 )
@@ -284,7 +282,9 @@ _TRANSLATION_SYSTEM = (
     "(7) All numbers and numeric values. "
     "(8) Boolean values (true/false) and null. "
     "(9) Values for keys: tool, model, model_version, prompt_version, cached_at, cache_key, "
-    "reference, book, siglum, alignment, classification, revision_type, discovery_ready. "
+    "reference, book, siglum, alignment, classification, revision_type, discovery_ready, "
+    "status, status_from_model, basis, evidence, dimension, text_form, text_form_alignment, "
+    "slug, divergence_type. "
     "Translate all other English prose text values into fluent, academic Spanish. "
     "CRITICAL: Return ONLY raw JSON with exactly the same structure. No markdown, no code fences."
 )
@@ -866,7 +866,7 @@ class ClaudePipeline:
     # ── Analysis ───────────────────────────────────────────────────────────
 
     def analyze_backtranslation(self, reference: str, lxx_text: str,
-                                mt_text: str) -> dict:
+                                mt_text: str, dss_text: str = '') -> dict:
         """Return back-translation (Vorlage reconstruction) analysis.
 
         Returns dict with 'reconstructed_words', 'summary_technical', etc.
@@ -886,7 +886,6 @@ class ClaudePipeline:
                 'reconstructed_words': [],
                 'summary_technical': '',
                 'summary_plain': '',
-                'overall_confidence': 0.0,
                 'bibcrit_assessment': {'title': '', 'reasoning': '', 'plain': '', 'confidence': 0.0},
             }
 
@@ -900,7 +899,6 @@ class ClaudePipeline:
                 'reconstructed_words': [],
                 'summary_technical': '',
                 'summary_plain': '',
-                'overall_confidence': 0.0,
                 'bibcrit_assessment': {'title': '', 'reasoning': '', 'plain': '', 'confidence': 0.0},
             }
 
@@ -910,6 +908,7 @@ class ClaudePipeline:
             .replace('{{REFERENCE}}', reference)
             .replace('{{LXX_TEXT}}', lxx_text)
             .replace('{{MT_TEXT}}',  mt_text)
+            .replace('{{DSS_TEXT}}', dss_text or '(none)')
         ) if template else (
             f'Reference: {reference}\nLXX: {lxx_text}\nMT: {mt_text}\n'
             'Reconstruct the Hebrew Vorlage. Return JSON with reconstructed_words array.'
@@ -933,7 +932,8 @@ class ClaudePipeline:
         self.save_cache(reference, tool, prompt_version, model, data)
         return data
 
-    def stream_backtranslation(self, reference: str, lxx_text: str, mt_text: str):
+    def stream_backtranslation(self, reference: str, lxx_text: str, mt_text: str,
+                               dss_text: str = ''):
         """Streaming version of analyze_backtranslation().
 
         Yields (key, value) pairs as each JSON section completes,
@@ -966,6 +966,7 @@ class ClaudePipeline:
             .replace('{{REFERENCE}}', reference)
             .replace('{{LXX_TEXT}}', lxx_text)
             .replace('{{MT_TEXT}}',  mt_text)
+            .replace('{{DSS_TEXT}}', dss_text or '(none)')
         ) if template else (
             f'Reference: {reference}\nLXX: {lxx_text}\nMT: {mt_text}\n'
             'Reconstruct the Hebrew Vorlage. Return JSON with reconstructed_words array.'
@@ -1646,7 +1647,8 @@ class ClaudePipeline:
             # Fallback: reconstruct from yielded sections
             yield None, (sections if sections else data)
 
-    def analyze_patristic(self, reference: str, gnt_text: str = '') -> dict:
+    def analyze_patristic(self, reference: str, gnt_text: str = '',
+                          mt_text: str = '', lxx_text: str = '') -> dict:
         """Return patristic citation analysis for a passage.
 
         Returns dict with 'citations', 'transmission_synthesis', etc.
@@ -1686,7 +1688,8 @@ class ClaudePipeline:
                     'Use this as the reference text when comparing Father citations for this NT passage.\n'
                    ) if gnt_text else ''
         user_content = (
-            template.replace('{{REFERENCE}}', reference).replace('{{GNT_TEXT}}', gnt_text)
+            template.replace('{{REFERENCE}}', reference).replace('{{GNT_TEXT}}', gnt_text or '(none)')
+            .replace('{{MT_TEXT}}', mt_text or '(none)').replace('{{LXX_TEXT}}', lxx_text or '(none)')
         ) if template else (
             f'Reference: {reference}\n{gnt_line}'
             'Trace patristic citations and text forms. Return JSON with citations array.'
@@ -1710,7 +1713,8 @@ class ClaudePipeline:
         self.save_cache(reference, tool, prompt_version, model, data)
         return data
 
-    def stream_patristic(self, reference: str, gnt_text: str = ''):
+    def stream_patristic(self, reference: str, gnt_text: str = '',
+                         mt_text: str = '', lxx_text: str = ''):
         """Streaming version of analyze_patristic().
 
         Yields (key, value) pairs as each JSON section completes,
@@ -1739,7 +1743,8 @@ class ClaudePipeline:
 
         template = self.load_prompt('patristic', prompt_version)
         user_content = (
-            template.replace('{{REFERENCE}}', reference).replace('{{GNT_TEXT}}', gnt_text)
+            template.replace('{{REFERENCE}}', reference).replace('{{GNT_TEXT}}', gnt_text or '(none)')
+            .replace('{{MT_TEXT}}', mt_text or '(none)').replace('{{LXX_TEXT}}', lxx_text or '(none)')
         ) if template else (
             f'Reference: {reference}\n'
             + (f'GNT (SBLGNT) corpus text: {gnt_text}\n' if gnt_text else '')
@@ -2857,6 +2862,7 @@ class ClaudePipeline:
 
         raw  = response.content[0].text
         data = _parse_json_response(raw)
+        data.pop('discovery_ready', None)   # never the model's call
         self.save_cache(reference, tool, prompt_version, model, data)
         return data
 
@@ -2919,6 +2925,7 @@ class ClaudePipeline:
             self.record_spend(in_tok * _SONNET_COST_IN + out_tok * _SONNET_COST_OUT)
 
         data = _parse_json_response(full_text)
+        data.pop('discovery_ready', None)   # never the model's call
         if 'parse_error' not in data:
             self.save_cache(reference, tool, prompt_version, model, data)
             yield None, data
@@ -3184,7 +3191,7 @@ def _extract_cards_patristic(reference: str, data: dict, min_confidence: float) 
     conf  = ass.get('confidence', 0) or 0.7
     if not plain or conf < min_confidence:
         return []
-    total = data.get('total_citations_found', 0)
+    total = len(data.get('citations') or [])
     headline = f'{total} patristic citation{"s" if total != 1 else ""}' if total else 'Patristic citations'
     return [{
         'reference':       reference,

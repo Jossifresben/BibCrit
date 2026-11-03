@@ -4,6 +4,7 @@ import json
 import os
 import time
 import threading
+from collections import Counter
 from queue import Queue, Empty
 from flask import Blueprint, render_template, request, jsonify, Response, stream_with_context
 from biblical_core.claude_pipeline import (
@@ -541,7 +542,7 @@ def api_patristic_stream():
             if cached_es:
                 yield event('step', msg=_step(lang, 'found_es'))
                 cached_es['reference'] = cached_es.get('reference', reference)
-                yield event('done', data=cached_es)
+                yield event('done', data=_count_patristic(cached_es))
                 return
 
         # Step 1: load corpus texts for display and context
@@ -589,7 +590,7 @@ def api_patristic_stream():
 
             def _run_patristic():
                 try:
-                    for key, value in pipeline.stream_patristic(reference, gnt_text=gnt_text):
+                    for key, value in pipeline.stream_patristic(reference, gnt_text, mt_text, lxx_text):
                         if key is None:
                             q.put(('done', None, value))
                             return
@@ -644,7 +645,7 @@ def api_patristic_stream():
                     yield ': keepalive\n\n'
             result = _tr_box[0]
 
-        yield event('done', data=result)
+        yield event('done', data=_count_patristic(result))
 
     return Response(
         stream_with_context(generate()),
@@ -700,6 +701,14 @@ critical_bp.add_url_rule('/api/v1/numerical/export/sbl', view_func=export_numeri
 
 
 # ── Helpers ────────────────────────────────────────────────────────────────
+
+def _count_patristic(result: dict) -> dict:
+    """The counts shown on the page come from the list itself, not from the model."""
+    citations = result.get('citations') or []
+    result['total_citations_found'] = len(citations)
+    result['text_form_distribution'] = dict(Counter(c.get('text_form') or 'uncertain' for c in citations))
+    return result
+
 
 def _build_sample_passages(book: str) -> str:
     """Build a formatted sample passages string for the scribal prompt.

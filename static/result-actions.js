@@ -397,9 +397,9 @@
             '  — ' + (c.work || '') +
             (c.chapter_section ? ' ' + c.chapter_section : '') +
             '  [' + (c.text_form || '') + ']' +
-            (c.text_form_confidence ? '  ' + Math.round(c.text_form_confidence*100) + '%' : '')
+''
           );
-          if (c.cited_text)           lines.push('   "' + c.cited_text + '"');
+          if (c.paraphrase)           lines.push('   "' + c.paraphrase + '"');
           if (c.text_form_note)       lines.push('   Text form: ' + c.text_form_note);
           if (c.theological_use)      lines.push('   Theological use: ' + c.theological_use);
           if (c.transmission_implication) lines.push('   Transmission: ' + c.transmission_implication);

@@ -1077,11 +1077,13 @@
 .bt-word:hover   { opacity: 0.8; }
 .bt-agrees-mt    { background: #d4edda; border-bottom-color: #28a745; }
 .bt-agrees-dss   { background: #cce5ff; border-bottom-color: #3a6bc4; }
+.bt-undecidable  { background: #fff3cd; border-bottom-color: #d39e00; }
 .bt-unattested   { background: #f8d7da; border-bottom-color: #dc3545; }
 .bt-idiom-only   { background: #e2e3e5; border-bottom-color: #6c757d; color: var(--muted); }
 
 [data-theme="dark"] .bt-agrees-mt  { background: #1a3d24; }
 [data-theme="dark"] .bt-agrees-dss { background: #101828; }
+[data-theme="dark"] .bt-undecidable { background: #3d3210; }
 [data-theme="dark"] .bt-unattested { background: #3d1010; }
 [data-theme="dark"] .bt-idiom-only { background: #2a2a2a; }
 
@@ -1099,6 +1101,7 @@
                   border-radius: 3px; border-bottom: 2px solid; }
 .bt-swatch.bt-agrees-mt  { background: #d4edda; border-bottom-color: #28a745; }
 .bt-swatch.bt-agrees-dss { background: #cce5ff; border-bottom-color: #3a6bc4; }
+.bt-swatch.bt-undecidable { background: #fff3cd; border-bottom-color: #d39e00; }
 .bt-swatch.bt-unattested { background: #f8d7da; border-bottom-color: #dc3545; }
 .bt-swatch.bt-idiom-only { background: #e2e3e5; border-bottom-color: #6c757d; }
 
@@ -1797,6 +1800,10 @@ p.num-sug-header {
 }
 .pat-tf-closer_to_lxx  { background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; }
 .pat-tf-closer_to_mt   { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+.pat-tf-greek_revision { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+.pat-tf-old_latin      { background: #ffedd5; color: #7c2d12; border: 1px solid #fed7aa; }
+.pat-tf-agrees_gnt     { background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; }
+.pat-tf-differs_gnt    { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
 .pat-tf-mixed          { background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; }
 .pat-tf-independent    { background: #fed7aa; color: #9a3412; border: 1px solid #fdba74; }
 .pat-tf-uncertain      { background: var(--border); color: var(--muted); border: 1px solid var(--border); }

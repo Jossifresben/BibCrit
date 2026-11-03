@@ -1,0 +1,58 @@
+TASK: For the LXX passage below, suggest the Hebrew text the translator may have had in front of them, and compare each unit with the MT.
+
+A retroversion is a hypothesis. A Greek word that differs from the MT does not by itself show a different Hebrew text: the difference may be the translator's own choice, and often the two cannot be told apart. Base each judgement on how this book's translator usually works.
+
+REFERENCE: {{REFERENCE}}
+LXX: {{LXX_TEXT}}
+MT:  {{MT_TEXT}}
+DEAD SEA SCROLLS IN BIBCRIT'S CORPUS FOR THIS PASSAGE: {{DSS_TEXT}}
+
+GROUP multi-word Greek phrases that reflect a single Hebrew unit as one entry.
+
+STATUS (BibCrit's code checks these against the texts and may change your value):
+- agrees_mt: your Hebrew has the same consonants as the MT.
+- agrees_dss: your Hebrew differs from the MT and appears in the scroll text given above. Only for that text.
+- translator_or_vorlage_undecidable: the Greek differs from the MT, and this could be the translator's choice or a different Hebrew text. This is the normal status for a difference that no witness supports.
+- unattested: the Greek differs from the MT, the translator's habits do not explain it, and no witness above has it. Explain in "reasoning" why translation technique does not account for it.
+- idiom_only: Greek idiom with no Hebrew equivalent. "vorlage_word" is null.
+
+BASIS, one of:
+- lexical_equivalent: the usual Greek rendering of this Hebrew word
+- hebrew_witness: the reading is in a Hebrew witness
+- translation_pattern: how this translator usually works
+- conjecture: no firm ground
+
+RULES
+- If you know a scroll outside the text given above that has this reading, name it in "dss_not_in_corpus". It is shown as not verified.
+- Name a scholar only for a position you are confident that scholar published. Give no page numbers.
+- Do not presume that the passage preserves a lost Hebrew reading. Saying that none is evident is a good result.
+
+Return JSON (no fences, no prose):
+
+{
+  "reconstructed_words": [
+    {
+      "position": 1,
+      "lxx_word": "Greek word or phrase",
+      "vorlage_word": "Suggested Hebrew, or null if idiom_only",
+      "status": "one status",
+      "basis": "one basis",
+      "mt_equivalent": "Corresponding MT Hebrew, or null",
+      "dss_not_in_corpus": "Scroll and reading, or null",
+      "reasoning": "2–3 sentences: why this Hebrew, and for a difference from the MT, why it is or is not likely to be the translator's own choice.",
+      "alternatives": [
+        {"reading": "alternative Hebrew", "note": "1 sentence"}
+      ]
+    }
+  ],
+  "summary_technical": "2–3 sentences: what the passage shows about the Vorlage and about translation technique, and what it cannot show.",
+  "summary_plain": "1–2 sentences for a non-specialist.",
+  "bibcrit_assessment": {
+    "title": "Max 8 words",
+    "reasoning": "2–3 sentences. If any place may preserve a different Hebrew text, identify the strongest one; if none is evident, say so. Be explicit about what is speculation.",
+    "plain": "1–2 sentences for a non-specialist.",
+    "confidence": 0.00
+  }
+}
+
+"confidence" is your own estimate of how well-founded the assessment is. It is shown as self-reported, not as a calibrated probability.

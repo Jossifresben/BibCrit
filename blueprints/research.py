@@ -90,7 +90,7 @@ _OPENAPI_SPEC = {
             "get": {
                 "tags": ["Analysis"],
                 "summary": "Back-Translation Workbench",
-                "description": "Retroversion of the Septuagint into its probable Hebrew Vorlage, with per-word confidence ratings. Based on Tov (1981).",
+                "description": "Suggested Hebrew behind the Septuagint, word by word, as a hypothesis. Each unit has a stated basis; statuses are checked by code against the MT and BibCrit's scrolls.",
                 "operationId": "streamBacktranslation",
                 "parameters": [
                     {"name": "ref", "in": "query", "required": True, "schema": {"type": "string"}, "description": "Verse reference (e.g. `Isaiah 53:7`, `Psalm 2:7`)"},
@@ -142,7 +142,7 @@ _OPENAPI_SPEC = {
             "get": {
                 "tags": ["Analysis"],
                 "summary": "Scribal Tendency Profiler",
-                "description": "Five-axis radar chart analysis: literalness, anthropomorphism reduction, messianic heightening, harmonization, paraphrase rate. Based on Sollamo (1979).",
+                "description": "Code-computed measures of an LXX book against the Hebrew and across all books, with AI commentary on literalness, anthropomorphism, messianic readings, harmonization and paraphrase. No model scores.",
                 "operationId": "streamScribal",
                 "parameters": [
                     {"name": "book", "in": "query", "required": True, "schema": {"type": "string"}, "description": "Biblical book name (e.g. `Isaiah`, `Genesis`)"},
@@ -155,7 +155,7 @@ _OPENAPI_SPEC = {
             "get": {
                 "tags": ["Analysis"],
                 "summary": "Numerical Discrepancy Modeler",
-                "description": "Models numerical divergences between MT, LXX, and SP (patriarchal ages, census figures, temple dimensions, military counts). Competing theories ranked by plausibility.",
+                "description": "Numbers read from the MT, LXX and SP corpus texts by code, with differences computed (section figures_table). The model discusses competing explanations without ranking them and supplies no numbers.",
                 "operationId": "streamNumerical",
                 "parameters": [
                     {"name": "ref", "in": "query", "required": True, "schema": {"type": "string"}},
@@ -181,7 +181,7 @@ _OPENAPI_SPEC = {
             "get": {
                 "tags": ["Analysis"],
                 "summary": "Patristic Citation Tracker",
-                "description": "Tracks Church Father quotations of a passage through the 5th century, with text-form distribution across MT, LXX, and other traditions. Based on Kraft (2009).",
+                "description": "AI suggestions of how Church Fathers cited a passage through the 5th century and which text form they may reflect. No patristic corpus: citations are unchecked paraphrases. Counts are computed by code.",
                 "operationId": "streamPatristic",
                 "parameters": [
                     {"name": "ref", "in": "query", "required": True, "schema": {"type": "string"}},

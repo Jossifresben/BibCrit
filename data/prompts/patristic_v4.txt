@@ -1,0 +1,69 @@
+TASK: Trace how Church Fathers up to the 5th century CE cited {{REFERENCE}}, what text form each citation appears to reflect, and what that suggests about the early transmission of the passage.
+
+BIBCRIT HAS NO PATRISTIC CORPUS. Everything you say about a Father comes from your training knowledge and is shown to users as unchecked. Reference texts from BibCrit's corpus, where the passage has them:
+
+MT (Hebrew): {{MT_TEXT}}
+LXX (Rahlfs): {{LXX_TEXT}}
+GNT (SBLGNT): {{GNT_TEXT}}
+
+RULES
+- Zero citations is a valid answer. There is no minimum. List a citation only if you are confident the Father cites this passage in that work. If you know the Father but not the location, set "chapter_section" to null. If you are unsure of the work, leave the citation out.
+- Never present text as a quotation of a Father. "paraphrase" is your own summary of what the Father says, in your own words.
+- Do not count anything. BibCrit's code counts your list.
+- Name a modern scholar only for a position you are confident that scholar published. Give no page numbers.
+
+TEXT FORMS for an Old Testament passage:
+- closer_to_mt   — agrees with the Hebrew tradition against the Greek
+- closer_to_lxx  — agrees with the Old Greek or Rahlfs' text
+- greek_revision — reflects a revised Greek text (kaige, Aquila, Symmachus, Theodotion, Hexaplaric or Antiochene), e.g. readings of this kind in Justin
+- old_latin      — reflects a Latin text before or apart from Jerome
+- mixed          — combines traditions
+- independent    — attests an otherwise unwitnessed reading
+- uncertain      — the citation is too loose to classify (most allusions)
+
+TEXT FORMS for a New Testament passage:
+- agrees_gnt — agrees with the SBLGNT text above
+- differs_gnt — differs from it
+- mixed
+- uncertain
+
+Few Fathers read Hebrew, so "closer_to_mt" usually needs an explanation, such as a revised Greek text or a source like Jerome or Origen. Say what the evidence is in "text_form_note". Prefer "uncertain" over a guess.
+
+Return JSON (no fences, no prose):
+
+{
+  "reference": "{{REFERENCE}}",
+  "period_summary": "1–2 sentences: when these citations cluster, or a statement that few are known.",
+  "citations": [
+    {
+      "father": "Church Father name",
+      "dates_ce": "c. 100–165",
+      "region": "Syria/Rome | Alexandria | Carthage | Caesarea | Antioch | Constantinople | Jerusalem | Other",
+      "work": "Title of work",
+      "chapter_section": "Chapter or section, or null",
+      "paraphrase": "Your own summary of the Father's use of the wording. Not a quotation.",
+      "text_form": "one text form",
+      "text_form_note": "1–2 sentences: what indicates this text form?",
+      "theological_use": "1–2 sentences",
+      "transmission_implication": "1 sentence"
+    }
+  ],
+  "transmission_synthesis": "3–4 sentences: what these citations can and cannot show about the text forms in circulation before the 5th century.",
+  "transmission_synthesis_plain": "2–3 sentences for a non-specialist.",
+  "notable_variants": [
+    {
+      "reading": "A reading attested in patristic sources, described in your own words",
+      "fathers_using_it": ["Father 1"],
+      "text_form_alignment": "one text form",
+      "significance": "1–2 sentences"
+    }
+  ],
+  "bibcrit_assessment": {
+    "title": "Max 8 words",
+    "reasoning": "2–3 sentences: the most significant implication for the text's transmission. Separate evidence from speculation.",
+    "plain": "1–2 sentences for a non-specialist.",
+    "confidence": 0.00
+  }
+}
+
+"confidence" is your own estimate of how well-founded the assessment is. It is shown as self-reported, not as a calibrated probability.

@@ -18,10 +18,20 @@
 
   // ── Status color map ──────────────────────────────────────────────────────
   var STATUS = {
-    'agrees_mt':  { cls: 'bt-agrees-mt',  label: 'Agrees MT',   border: '#28a745' },
-    'agrees_dss': { cls: 'bt-agrees-dss', label: 'Agrees DSS',  border: '#3a6bc4' },
-    'unattested': { cls: 'bt-unattested', label: 'Unattested',  border: '#dc3545' },
-    'idiom_only': { cls: 'bt-idiom-only', label: 'Greek Idiom', border: '#6c757d' },
+    'agrees_mt':  { cls: 'bt-agrees-mt',  key: 'status_agrees_mt',  label: 'Agrees MT',   border: '#28a745' },
+    'agrees_dss': { cls: 'bt-agrees-dss', key: 'status_agrees_dss', label: 'Agrees DSS',  border: '#3a6bc4' },
+    'translator_or_vorlage_undecidable': { cls: 'bt-undecidable', key: 'status_undecidable', label: 'Translator or Vorlage?', border: '#d39e00' },
+    'unattested': { cls: 'bt-unattested', key: 'status_unattested', label: 'No witness in BibCrit', border: '#dc3545' },
+    'idiom_only': { cls: 'bt-idiom-only', key: 'status_idiom_only', label: 'Greek Idiom', border: '#6c757d' },
+  };
+
+  function _statusLabel(st) { return window.t(st.key, st.label); }
+
+  var BASIS_FALLBACK = {
+    lexical_equivalent:  'Usual Greek rendering',
+    hebrew_witness:      'Hebrew witness',
+    translation_pattern: 'Translator’s habit',
+    conjecture:          'Conjecture',
   };
 
   // ── DOM refs ──────────────────────────────────────────────────────────────
@@ -427,12 +437,11 @@
   }
 
   // ── Tabs (grouped by status) ──────────────────────────────────────────────
-  // Tab order: Agrees MT → Agrees DSS → Unattested → Greek Idiom → Assessment
-  var GROUP_ORDER = ['agrees_mt', 'agrees_dss', 'unattested', 'idiom_only'];
+  // Tab order: Agrees MT → Agrees DSS → Undecidable → No witness → Greek Idiom → Assessment
+  var GROUP_ORDER = ['agrees_mt', 'agrees_dss', 'translator_or_vorlage_undecidable', 'unattested', 'idiom_only'];
 
   // Maps word position → group tab ID (used by word-click handlers)
   var _wordGroupMap = {};
-  var _sortAsc      = false;   // default: highest confidence first
   var _lastData     = null;
 
   function buildTabs(data) {
@@ -459,13 +468,6 @@
       var items = groups[status] || [];
       if (!items.length) return;
 
-      // Sort by confidence
-      items.sort(function (a, b) {
-        return _sortAsc
-          ? (a.rw.confidence || 0) - (b.rw.confidence || 0)
-          : (b.rw.confidence || 0) - (a.rw.confidence || 0);
-      });
-
       var st      = STATUS[status] || STATUS['idiom_only'];
       var panelId = 'bt-group-' + status;
       if (!firstPanelId) firstPanelId = panelId;
@@ -478,11 +480,11 @@
       btn.innerHTML =
         '<span class="tab-num" style="background:' + st.border + ';color:#fff;">' +
           items.length +
-        '</span> ' + st.label;
+        '</span> ' + _statusLabel(st);
       btn.addEventListener('click', function () { activateTab(panelId); });
       tabsNav.appendChild(btn);
 
-      // Panel: stacked cards sorted by confidence
+      // Panel: stacked cards in text order
       var panel = document.createElement('div');
       panel.id        = panelId;
       panel.className = 'tab-panel';
@@ -497,21 +499,6 @@
 
       tabsBody.appendChild(panel);
     });
-
-    // Sort toggle button (appended after group tabs, before Assessment)
-    var sortBtn = document.createElement('button');
-    sortBtn.className = 'tab-btn bt-sort-btn';
-    sortBtn.id        = 'bt-sort-toggle';
-    sortBtn.title     = window.t('scribal_sort_title', 'Sort by confidence');
-    sortBtn.innerHTML = _sortAsc ? window.t('scribal_sort_asc', '↑ Confidence') : window.t('scribal_sort_desc', '↓ Confidence');
-    sortBtn.addEventListener('click', function () {
-      _sortAsc = !_sortAsc;
-      var activePanel = tabsBody.querySelector('.tab-panel.active');
-      var activePanelId = activePanel ? activePanel.id : null;
-      buildTabs(_lastData);
-      if (activePanelId) activateTab(activePanelId);
-    });
-    tabsNav.appendChild(sortBtn);
 
     // BibCrit Assessment tab
     if (data.bibcrit_assessment) {
@@ -562,14 +549,9 @@
   }
 
   function buildWordPanelHtml(rw, idx, st) {
-    var conf     = rw.confidence || 0;
-    var confTier = conf >= 0.75 ? 'high' : conf >= 0.45 ? 'medium' : 'low';
-    var confLabel = conf >= 0.75 ? 'HIGH' : conf >= 0.45 ? 'MEDIUM' : 'LOW';
-
     var alts = '';
     (rw.alternatives || []).forEach(function (alt) {
       alts += '<li><span class="hebrew-text">' + _esc(alt.reading) + '</span>' +
-              ' <span class="conf-small">(' + Math.round(alt.confidence * 100) + '%)</span>' +
               ' — ' + _esc(alt.note) + '</li>';
     });
 
@@ -581,11 +563,12 @@
           '<span class="div-mt hebrew-text">' + _esc(rw.vorlage_word || '—') + '</span>' +
         '</span>' +
         '<span class="div-badges">' +
-          '<span class="confidence-badge confidence-' + confTier + '">' + confLabel + ' ' + Math.round(conf * 100) + '%</span>' +
+          (rw.basis ? '<span class="div-meta">' + _esc(window.t('bt_basis_' + rw.basis, BASIS_FALLBACK[rw.basis] || rw.basis)) + '</span>' : '') +
         '</span>' +
       '</div>' +
       (rw.mt_equivalent ? '<p class="div-meta">MT equivalent: <span class="hebrew-text">' + _esc(rw.mt_equivalent) + '</span></p>' : '') +
-      (rw.dss_witness   ? '<p class="div-meta">DSS: ' + _esc(rw.dss_witness) + '</p>' : '') +
+      (rw.dss_not_in_corpus ? '<p class="div-meta">' + _esc(window.t('bt_dss_not_verified', 'Named by the AI, not in BibCrit’s corpus:')) + ' ' + _esc(rw.dss_not_in_corpus) + '</p>' : '') +
+      (rw.status_from_model ? '<p class="div-meta">' + _esc(window.t('bt_status_changed', 'Status set by code against the texts; the AI said:')) + ' ' + _esc(rw.status_from_model) + '</p>' : '') +
       '<div class="div-analysis">' +
         '<p>' + _esc(rw.reasoning || '') + '</p>' +
       '</div>' +
@@ -619,7 +602,7 @@
       var st = STATUS[rw.status] || STATUS['idiom_only'];
       return 'In ' + currentRef + ', LXX ' + (rw.lxx_word || '') +
              ' reflects probable Vorlage ' + (rw.vorlage_word || '—') +
-             ' (' + st.label + '). ' + (rw.reasoning || '');
+             ' (' + _statusLabel(st) + '). ' + (rw.reasoning || '');
     });
     copyToClipboard(lines.join('\n\n'));
     showToast(window.t('toast_sbl_copied', 'SBL footnote copied to clipboard'));

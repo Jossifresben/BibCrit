@@ -13,6 +13,7 @@ from biblical_core.claude_pipeline import (
     PROMPT_VERSIONS,
 )
 from biblical_core.ref_utils import estimate_verse_count, TOOL_VERSE_LIMITS
+from biblical_core.vorlage_check import check_reconstruction, dss_for_prompt
 from biblical_core.genealogy_graph import (
     build_graph, graph_for_prompt, validate_proposed_edges, load_skeleton,
 )
@@ -373,6 +374,7 @@ def api_backtranslation_stream():
         yield event('step', msg=_step(lang, 'load_verse'))
         lxx_words = corpus.get_passage_words(reference, 'LXX')
         mt_words  = corpus.get_passage_words(reference, 'MT')
+        dss_words = corpus.get_passage_words(reference, 'DSS')
 
         if not lxx_words:
             yield event('error', msg=f'No LXX data found for "{reference}". Check spelling — e.g. "Isaiah 7:14"')
@@ -395,7 +397,7 @@ def api_backtranslation_stream():
                 cached_es['lxx_words'] = _words_to_dicts(lxx_words)
                 cached_es['mt_words']  = _words_to_dicts(mt_words)
                 cached_es['reference'] = reference
-                yield event('done', data=cached_es)
+                yield event('done', data=check_reconstruction(cached_es, dss_words))
                 return
 
         # Step 2: check cache
@@ -416,7 +418,8 @@ def api_backtranslation_stream():
 
             def _run_backtranslation():
                 try:
-                    for key, value in pipeline.stream_backtranslation(reference, lxx_text, mt_text):
+                    for key, value in pipeline.stream_backtranslation(reference, lxx_text, mt_text,
+                                                                    dss_for_prompt(dss_words)):
                         if key is None:
                             q.put(('done', None, value))
                             return
@@ -458,6 +461,7 @@ def api_backtranslation_stream():
         result['lxx_words'] = _words_to_dicts(lxx_words)
         result['mt_words']  = _words_to_dicts(mt_words)
         result['reference'] = reference
+        check_reconstruction(result, dss_words)
 
         if lang == 'es':
             yield event('step', msg=_step(lang, 'translating'))
@@ -475,6 +479,7 @@ def api_backtranslation_stream():
                     yield ': keepalive\n\n'
             result = _tr_box[0]
 
+        check_reconstruction(result, dss_words)
         yield event('done', data=result)
 
     return Response(

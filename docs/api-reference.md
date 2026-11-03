@@ -812,34 +812,28 @@ HTTP 400
   "type": "done",
   "data": {
     "book": "Isaiah",
-    "translator_name": "LXX Isaiah",
+    "translator_name": "Old Greek of Isaiah",
+    "measures": {
+      "values": {"verses_compared": 1289, "length_correlation": 0.827, "word_ratio": 1.2, "kai_share": 0.941},
+      "ranges": {"length_correlation": {"min": 0.295, "median": 0.902, "max": 0.98}}
+    },
     "dimensions": [
       {
-        "dimension": "translation_literalness",
-        "score": 0.72,
-        "summary": "The translator of Isaiah is moderately literal, with significant freedom in poetic passages.",
-        "examples": [
-          {
-            "reference": "Isaiah 7:14",
-            "note": "παρθένος for עַלְמָה shows interpretive rather than literal translation."
-          }
-        ]
-      },
-      {
-        "dimension": "theological_tendency",
-        "score": 0.65,
-        "summary": "Consistent Messianic intensification throughout the book.",
-        "examples": []
+        "dimension": "literalness",
+        "evidence": "clear | debated | none_found",
+        "summary": "…",
+        "summary_plain": "…",
+        "examples": [{"reference": "Isaiah 7:14", "mt_text": null, "lxx_text": null, "note": "…"}]
       }
     ],
-    "overall_profile": "The LXX translator of Isaiah was a theologically sophisticated interpreter…",
-    "analysis_plain": "In plain language, this translator tended to…",
-    "confidence": 0.85,
-    "model": "claude-sonnet-4-6",
-    "cached": false
+    "overall_assessment": "…",
+    "overall_plain": "…",
+    "bibcrit_assessment": {"title": "…", "reasoning": "…", "plain": "…", "confidence": 0.6}
   }
 }
 ```
+
+`measures` is computed by code (`data/scribal/measures.json`) and also sent as the first `section` event. Prompt `scribal_v2` removed `translator_profile` and every per-dimension `score` (breaking change).
 
 **`dimensions` item schema:**
 
@@ -883,7 +877,7 @@ curl -N -H "Accept: text/event-stream" \
    - `"Modeling numerical traditions — this typically takes 30–60s…"` (cache miss)
 3. `done` — full result payload, **or** `error`
 
-**Note:** Unlike the divergence and backtranslation streams, the numerical stream does not load corpus text before the cache check (it passes only the reference to Claude, which draws on training knowledge about numerical traditions).
+**Note:** The numbers come from the corpus, read by code, and are sent as a `figures_table` section before any model call. A passage with no numbers of 10 or more returns an `error` event and spends nothing. Prompt `numerical_v4` removed theory `score` and `confidence`, and `is_systematic` (breaking change).
 
 #### `done` Payload Schema
 
@@ -891,24 +885,21 @@ curl -N -H "Accept: text/event-stream" \
 {
   "type": "done",
   "data": {
-    "reference": "Genesis 5:3",
-    "mt_value": 130,
-    "lxx_value": 230,
-    "sp_value": 130,
-    "discrepancy_type": "chronological",
-    "explanations": [
-      {
-        "theory": "LXX inflation theory",
-        "description": "The LXX systematically adds 100 years to the ages of pre-flood patriarchs at the birth of their first son.",
-        "confidence": 0.88,
-        "scholarly_support": "Hendel, Methuselah's Begats (2007)"
-      }
+    "reference": "Genesis 5",
+    "subject": "Antediluvian patriarchal ages",
+    "figures": [
+      {"name": "Genesis 5:3", "subject": "Αδαμ", "mt_value": 130, "lxx_value": 230, "sp_value": 130,
+       "divergence_type": "none | differs | count_differs"}
     ],
-    "overall_assessment": "The LXX preserves an independent numerical tradition…",
-    "analysis_plain": "The Greek Bible records Adam being 230 when Seth was born, versus 130 in the Hebrew…",
-    "confidence": 0.83,
-    "model": "claude-sonnet-4-6",
-    "cached": true
+    "offsets": [{"pair": "LXX−MT", "offset": 100, "count": 6}],
+    "systematic_analysis": {"pattern": "…", "pattern_plain": "…"},
+    "theories": [
+      {"name": "…", "slug": "lxx_inflation", "summary": "…", "summary_plain": "…",
+       "supporting_evidence": ["…"], "weaknesses": ["…"]}
+    ],
+    "overall_assessment": "…",
+    "overall_plain": "…",
+    "bibcrit_assessment": {"title": "…", "reasoning": "…", "plain": "…", "confidence": 0.6}
   }
 }
 ```
@@ -917,7 +908,7 @@ curl -N -H "Accept: text/event-stream" \
 
 ```bash
 curl -N -H "Accept: text/event-stream" \
-  "http://localhost:5000/api/numerical/stream?ref=Genesis+5:3"
+  "http://localhost:5000/api/numerical/stream?ref=Genesis+5"
 ```
 
 ---

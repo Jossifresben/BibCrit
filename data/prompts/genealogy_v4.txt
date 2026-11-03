@@ -14,7 +14,10 @@ VULGATE SAMPLE (first verse, Latin): {{VUL_TEXT}}
 
 RULES
 - Name a manuscript, scroll or edition only if you are confident it exists and attests what you say for {{BOOK}}. Prefer the scrolls listed above. If you are unsure, describe the evidence without a siglum.
-- Do not contradict the diagram in your prose. If you think the diagram is wrong or incomplete for {{BOOK}}, say so in "graph_comments", or propose an edge in "proposed_edges".
+- Precision over coverage. Say that a witness has, lacks, shortens or reorders a passage only when you are certain of it. Give Greek (LXX) chapter and verse numbers that differ from the Hebrew only when you are certain of them; otherwise write "different numbering in the Greek" without numbers. A shorter, correct divergence is better than a detailed, doubtful one.
+- Name a scholar only for a position you are confident that scholar published. Never attach an editor's name to an edition or series (BHQ, DJD, Göttingen) unless you are certain who edited that volume.
+- Do not contradict the diagram in your prose. Its root is a plurality of Hebrew text-forms, not a single archetype or Urtext: never describe it as a single root. If you think the diagram is wrong or incomplete for {{BOOK}}, say so in "graph_comments", or propose an edge in "proposed_edges". Criticism of the diagram belongs only there, never in the assessment or the narrative.
+- Every field except "graph_comments" is read by end users as commentary on the book. Do not mention BibCrit, its corpus, this prompt, the scroll list above or the node ids in those fields. Write "the Old Greek", "the Hexapla", not "og", "hexapla". Remarks about BibCrit's corpus or the diagram go only in "graph_comments".
 - "proposed_edges" may only connect node ids that already appear in the diagram, with one of the six relations. Code checks every proposal. Inverted or circular edges, and edges that make a Jewish revision descend from the Hexapla or the Christian Septuagint tradition, are rejected. Leave the list empty unless an edge is well supported for this book.
 - Separate what the witnesses show from interpretation. Where scholars disagree, say so and name the positions.
 
@@ -33,7 +36,7 @@ Return JSON (no markdown fences, no prose):
       "technical": "1–2 sentences: the reading difference, the likely direction of change if one can be argued, and the scholars who have analysed it."
     }
   ],
-  "transmission_narrative": "3–4 sentences: a scholarly account of the book's transmission, keyed to the nodes of the diagram.",
+  "transmission_narrative": "3–4 sentences: a scholarly account of the book's transmission, following the witnesses in the diagram, named in words (not by node id).",
   "transmission_plain": "2–3 sentences for a non-specialist.",
   "graph_comments": [
     "Optional: where the diagram is too coarse or questionable for {{BOOK}}, and why. Empty list if none."
@@ -48,4 +51,4 @@ Return JSON (no markdown fences, no prose):
   }
 }
 
-Give 3–5 key_divergences. "confidence" is your own estimate of how well-founded the assessment is. It is shown to users as self-reported, not as a calibrated probability.
+Give 3–5 key_divergences. "confidence" is your own estimate of how well-founded the assessment is. It is shown to users as self-reported, not as a calibrated probability. Lower it when the assessment rests on debated positions.

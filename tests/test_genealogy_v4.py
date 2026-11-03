@@ -210,3 +210,10 @@ def test_genealogy_strings_have_spanish():
     en = {k for k in d['en'] if k.startswith('gen_')}
     es = {k for k in d['es'] if k.startswith('gen_')}
     assert en == es and len(en) >= 20
+
+
+def test_prompt_keeps_corpus_and_diagram_remarks_out_of_reader_fields():
+    text = PROMPT.read_text()
+    assert 'never describe it as a single root' in text
+    assert 'Do not mention BibCrit, its corpus' in text
+    assert 'without numbers' in text

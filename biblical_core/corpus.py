@@ -182,6 +182,36 @@ class BiblicalCorpus:
         """Return all words joined by spaces (surface text of the verse)."""
         return ' '.join(w.word_text for w in self.get_verse_words(reference, tradition))
 
+    def get_passage_words(self, reference: str, tradition: str) -> list:
+        """Return words for a verse, a verse range or a whole chapter, in order.
+
+        Accepts 'Genesis 6:5', 'Genesis 6:1-8', 'Genesis 1:1-2:25' and
+        'Genesis 37'. get_verse_words() only resolves single verses, so a
+        range passed to it returns nothing.
+        """
+        ref = _norm_ref(reference.strip())
+        idx = ref.rfind(' ')
+        if idx == -1:
+            return []
+        book, span = ref[:idx], ref[idx + 1:].replace('–', '-')
+        try:
+            if ':' not in span:
+                return self.get_chapter_words(book, int(span), tradition)
+            start, _, end = span.partition('-')
+            c1, v1 = (int(x) for x in start.split(':'))
+            if not end:
+                return self.get_verse_words(ref, tradition)
+            c2, v2 = (int(x) for x in end.split(':')) if ':' in end else (c1, int(end))
+        except ValueError:
+            return []
+        words = []
+        for chapter in range(c1, c2 + 1):
+            for v in self.get_verses(book, chapter, tradition):
+                if (chapter, v) < (c1, v1) or (chapter, v) > (c2, v2):
+                    continue
+                words.extend(self.get_verse_words(f'{book} {chapter}:{v}', tradition))
+        return words
+
     def get_chapter_words(self, book: str, chapter: int, tradition: str) -> list:
         """Return all words in a chapter, in verse order.
 

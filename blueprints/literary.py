@@ -135,7 +135,7 @@ def api_chiasm_stream():
 
         # Step 1: optionally load MT text for context
         yield event('step', msg=_step(lang, 'load_verse'))
-        mt_words = corpus.get_verse_words(reference, 'MT')
+        mt_words = corpus.get_passage_words(reference, 'MT')
         mt_text  = ' '.join(w.word_text for w in mt_words) if mt_words else ''
 
         if lang == 'es':
@@ -265,7 +265,7 @@ def api_source_stream():
 
         # Step 1: optionally load MT text for context
         yield event('step', msg=_step(lang, 'load_verse'))
-        mt_words = corpus.get_verse_words(reference, 'MT')
+        mt_words = corpus.get_passage_words(reference, 'MT')
         mt_text  = ' '.join(w.word_text for w in mt_words) if mt_words else ''
 
         if lang == 'es':

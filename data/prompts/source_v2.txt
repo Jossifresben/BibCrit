@@ -29,6 +29,7 @@ WHAT IS ITSELF CONTESTED (say so where it matters for this passage)
 - The relation of H (Lev 17–26 and related material) to P (Knohl, Milgrom: H is later than P and revises it).
 
 RULES
+- "layer" must be exactly one of the conventional labels listed for that model above (for the documentary model: J, E, D, P, H or R; supplementary: D, J, P or post-P; compositional: non-P, P, H, D or post-P), or "uncertain". Put every qualification ("exilic", "with D-colouring", "possibly secondary") in "basis", never in "layer".
 - Observations come first and are model-neutral: divine names, doublets, narrative tensions, resumptive repetition, vocabulary and style, chronological notes. Then each model reads those observations its own way. Each model may divide the passage into different units.
 - Name a scholar for a position only if you are confident that the scholar holds it, ideally for this passage. If you do not know how a model's exponents treat this particular passage, apply the model's general logic and mark the unit "uncertain". Do not invent page references.
 - If a model has no clear treatment of the passage, say so in its summary. Do not manufacture an attribution.
@@ -53,7 +54,7 @@ Return JSON (no markdown fences, no prose):
       "units": [
         {
           "verses": "6:1-4",
-          "layer": "J",
+          "layer": "J | E | D | P | H | R | non-P | post-P | uncertain (one label only)",
           "status": "standard | debated | uncertain",
           "basis": "1–2 sentences: why this model assigns the unit this way"
         }

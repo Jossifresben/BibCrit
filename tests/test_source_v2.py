@@ -56,6 +56,7 @@ def test_prompt_flags_contested_criteria():
     assert 'Exod 3' in text and 'Exod 6' in text
     assert 'Do not invent page references' in text
     assert 'Do not rank the models' in text
+    assert 'Put every qualification' in text
 
 
 def test_system_prompt_is_not_single_framework():

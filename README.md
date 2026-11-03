@@ -7,7 +7,7 @@
 
 # BibCrit v3.3
 
-Free, open-access web tool for biblical textual criticism at [bibcrit.com](https://bibcrit.com). Compare MT, LXX, and Dead Sea Scrolls; reconstruct Hebrew Vorlagen; profile scribal tendencies; detect theological revisions; track patristic citations; model numerical discrepancies; detect literary structures (chiasm, inclusios, parallel panels); identify documentary source layers (J/E/D/P); and visualize manuscript genealogies — all in a browser, in English and Spanish.
+Free, open-access web tool for biblical textual criticism at [bibcrit.com](https://bibcrit.com). Compare MT, LXX, and Dead Sea Scrolls; reconstruct Hebrew Vorlagen; profile scribal tendencies; detect theological revisions; track patristic citations; model numerical discrepancies; detect literary structures (chiasm, inclusios, parallel panels); compare how competing models of Pentateuchal composition read a passage; and visualize manuscript genealogies — all in a browser, in English and Spanish.
 
 ## Screenshots
 
@@ -46,7 +46,7 @@ Free, open-access web tool for biblical textual criticism at [bibcrit.com](https
 | 8 | **Manuscript Genealogy** | `/genealogy` | Visualizes the full transmission stemma of a biblical book — from proto-text through manuscript families (MT, LXX, DSS, SP, Peshitta, Targum, Vulgate) to modern critical editions. Prompt: `genealogy_v2`. |
 | 9 | **NT Use of OT Analyzer** | `/nt-ot` | Enter a New Testament passage and identify every OT allusion it contains. For each allusion, determines whether the NT author cited MT, LXX, an independent form, or a conflation — applying the methodology of Beale & Carson, Stanley, and Hays. Prompt: `nt_ot_v1`. |
 | 10 | **Chiasm & Literary Structure Detector** | `/chiasm` | Detects concentric literary structures (A-B-C-B′-A′), parallel panels, inclusios, and refrains. Maps each structural element with its mirror partner and identifies the focal turning point. Methodology: Lund, Welch, Dorsey, Walsh. Prompt: `chiasm_v1`. |
-| 11 | **Source Criticism Tool** | `/source` | Assigns documentary source designations (J, E, D, P, Redactor) to Pentateuchal units using classical criteria: divine name usage (YHWH vs. Elohim), vocabulary patterns, doublets, and narrative tensions. Scholarly grounding: Wellhausen, Friedman, Baden. Prompt: `source_v1`. |
+| 11 | **Pentateuchal Source and Redaction Analysis** | `/source` | Genesis–Deuteronomy only. Starts from model-neutral observations (divine names, doublets, narrative tensions), then gives three parallel readings: documentary/neo-documentarian (Friedman; Baden, Stackert, Schwartz), supplementary (Van Seters) and P/non-P compositional (Blum, Schmid, Gertz, Carr), with an explicit list of where they disagree. No single verdict. Prompt: `source_v2`. |
 | 12 | **Targum Comparator** | `/targum` | Compares Targum Onkelos (Torah) and Targum Jonathan (Prophets) against MT and LXX; analyzes Memra substitutions, anthropomorphism avoidance, targumic expansions, and messianic reinterpretation. Prompt: `targum_v1`. |
 | 13 | **NT Textual Tradition Analyzer** | `/nt-text` | Witness-group support (Alexandrian, "Western", Byzantine as heuristic labels; no "Caesarean" text-type), individual witnesses, a BibCrit text-stability judgement (not a UBS rating), variant register, and extended analysis for all major disputed passages. Prompt: `nt_text_v2`. |
 | 14 | **Second Temple Literature Bridge** | `/stl` | Maps allusions and parallels between canonical Scripture and five Second Temple works (1 Enoch, Jubilees, Sirach, 4 Ezra, Tobit). Classifies each connection by type, directionality, and confidence using Nickelsburg / VanderKam / Collins / Knibb / Hays methodology. Pure AI tool — no external corpus required. Prompt: `stl_v1`. |
@@ -274,7 +274,7 @@ python scripts/precache_es.py
 | GET | `/genealogy` | Manuscript Genealogy |
 | GET | `/nt-ot` | NT Use of OT Analyzer |
 | GET | `/chiasm` | Chiasm & Literary Structure Detector |
-| GET | `/source` | Source Criticism Tool (J/E/D/P) |
+| GET | `/source` | Pentateuchal Source and Redaction Analysis |
 | GET | `/targum` | Targum Comparator |
 | GET | `/nt-text` | NT Textual Tradition Analyzer |
 | GET | `/stl` | Second Temple Literature Bridge |
@@ -450,7 +450,7 @@ The default spend cap is `$10.00/month`. Raise it via `BIBCRIT_API_CAP_USD` in t
 ### ✅ Completed (v2.5 → v3.0)
 - [x] 14 analysis tools across textual, critical, literary, and discovery categories
 - [x] **Chiasm & Literary Structure Detector** (`/chiasm`) — first open tool of its kind
-- [x] **Source Criticism Tool** (`/source`) — J/E/D/P attribution with Wellhausen / Friedman / Baden grounding
+- [x] **Pentateuchal Source and Redaction Analysis** (`/source`) — three parallel readings (documentary, supplementary, P/non-P) with points of disagreement
 - [x] Full OT corpus coverage — MT (ETCBC) + LXX (Vaticanus) across all books
 - [x] 1QIsaᵃ (Dead Sea Scrolls) corpus — DSS Bridge Tool runs on real scroll data
 - [x] Samaritan Pentateuch corpus (5 books, 114,889 words)

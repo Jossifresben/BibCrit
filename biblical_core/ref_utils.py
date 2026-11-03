@@ -115,6 +115,12 @@ def validate_targum_reference(reference: str) -> str | None:
     )
 
 
+def is_pentateuch_reference(reference: str) -> bool:
+    """True when the reference is in Genesis–Deuteronomy."""
+    parts = reference.strip().lower().split()
+    return bool(parts) and parts[0].split(':')[0] in _TARGUM_TORAH
+
+
 # NT books (Matthew–Revelation, 27 books)
 _NT_BOOKS = {
     'matthew', 'mark', 'luke', 'john', 'acts', 'romans',

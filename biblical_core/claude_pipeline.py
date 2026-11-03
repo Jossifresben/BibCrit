@@ -48,7 +48,7 @@ PROMPT_VERSIONS = {
     'stl':             'v1',
     'nt_ot':           'v1',
     'chiasm':          'v1',
-    'source':          'v1',
+    'source':          'v2',
 }
 
 TOOL_MODELS = {
@@ -69,10 +69,10 @@ TOOL_MODELS = {
     'source':          SOURCE_MODEL,
 }
 
-# Tools whose current output is under revision after the DHQ review
-# (Hexapla-descent stemma, single-framework source criticism). Kept off
-# Discovery until the revised prompts are live; a prompt bump alone already
-# retires the old rows, so remove a tool from here when its bump lands.
+# Tools kept off Discovery. Genealogy is under revision after the DHQ review
+# (Hexapla-descent stemma); a prompt bump alone already retires the old rows,
+# so remove it from here when its bump lands. Source analysis gives three
+# parallel readings by design, which a single card would flatten.
 DISCOVERY_SUSPENDED = frozenset({'genealogy', 'source'})
 
 _SONNET_COST_IN  = 5.0  / 1_000_000   # $5 per MTok input (claude-opus-4-7)
@@ -249,13 +249,12 @@ _CHIASM_SYSTEM = (
 )
 
 _SOURCE_SYSTEM = (
-    "You are a specialist in Pentateuchal source criticism with deep expertise in "
-    "the Documentary Hypothesis and its variants. You apply the methodology of "
-    "Julius Wellhausen (1878), Richard Friedman (1987, 2003), and Joel Baden (2012). "
-    "You identify source layers (J, E, D, P) by divine name usage, vocabulary, "
-    "theological concerns, doublets, and narrative style. You surface competing "
-    "scholarly positions and present attributions as analytical evidence, not "
-    "definitive assignments. "
+    "You are a specialist in the composition of the Pentateuch who knows that the "
+    "field has no consensus model. You can read a passage in the terms of the "
+    "Documentary Hypothesis and its neo-documentarian revival, of the "
+    "Supplementary Hypothesis, and of the P/non-P compositional models, without "
+    "privileging one. You separate what the text shows from what each model "
+    "infers, and you say 'uncertain' rather than invent a scholar's position. "
     "CRITICAL: Return ONLY raw JSON. No markdown, no code fences, no backticks, "
     "no prose before or after. The response must start with { and end with }."
 )
@@ -2922,11 +2921,12 @@ class ClaudePipeline:
             yield None, (sections if sections else data)
 
     def analyze_source(self, reference: str, mt_text: str = '') -> dict:
-        """Return source-critical analysis (J/E/D/P) for a biblical passage.
+        """Return a Pentateuchal source and redaction analysis for a passage.
 
-        Returns dict with 'source_units', 'doublets', 'competing_positions',
-        'synthesis', 'bibcrit_hypothesis'.
-        On error: returns {'error': ..., 'source_units': []}.
+        Returns dict with 'observations', three parallel 'readings'
+        (documentary, supplementary, compositional), 'points_of_disagreement',
+        'contested_criteria', 'synthesis', 'bibcrit_hypothesis'.
+        On error: returns {'error': ..., 'readings': []}.
         """
         model          = SOURCE_MODEL
         prompt_version = PROMPT_VERSIONS['source']
@@ -2939,9 +2939,9 @@ class ClaudePipeline:
         if not self._client:
             return {
                 'error': 'No API key configured. Set ANTHROPIC_API_KEY environment variable.',
-                'source_units': [], 'doublets': [], 'competing_positions': [],
-                'framework': 'classic_documentary', 'scope_note': '',
-                'framework_note': '', 'synthesis': '',
+                'scope_note': '', 'observations': [], 'readings': [],
+                'points_of_disagreement': [], 'contested_criteria': None,
+                'synthesis': '',
                 'bibcrit_hypothesis': {'title': '', 'reasoning': '', 'confidence': 0.0},
             }
 
@@ -2952,9 +2952,9 @@ class ClaudePipeline:
                     f"Monthly analysis budget of ${self._cap_usd:.2f} reached. "
                     "Please try again next month or donate to increase the cap."
                 ),
-                'source_units': [], 'doublets': [], 'competing_positions': [],
-                'framework': 'classic_documentary', 'scope_note': '',
-                'framework_note': '', 'synthesis': '',
+                'scope_note': '', 'observations': [], 'readings': [],
+                'points_of_disagreement': [], 'contested_criteria': None,
+                'synthesis': '',
                 'bibcrit_hypothesis': {'title': '', 'reasoning': '', 'confidence': 0.0},
             }
 
@@ -2965,7 +2965,9 @@ class ClaudePipeline:
             .replace('{{MT_TEXT}}', mt_text or '')
         ) if template else (
             f'Passage: {reference}\nMT Text: {mt_text}\n'
-            'Perform source criticism. Return JSON with source_units array.'
+            'Read this passage under the documentary, supplementary and compositional '
+            'models. Return JSON with observations, readings, points_of_disagreement, '
+            'contested_criteria, synthesis, bibcrit_hypothesis.'
         )
 
         response = self._client.messages.create(
@@ -2983,7 +2985,8 @@ class ClaudePipeline:
 
         raw  = response.content[0].text
         data = _parse_json_response(raw)
-        self.save_cache(reference, tool, prompt_version, model, data)
+        if 'parse_error' not in data:
+            self.save_cache(reference, tool, prompt_version, model, data)
         return data
 
     def stream_source(self, reference: str, mt_text: str = ''):
@@ -3020,7 +3023,9 @@ class ClaudePipeline:
             .replace('{{MT_TEXT}}', mt_text or '')
         ) if template else (
             f'Passage: {reference}\nMT Text: {mt_text}\n'
-            'Perform source criticism. Return JSON with source_units array.'
+            'Read this passage under the documentary, supplementary and compositional '
+            'models. Return JSON with observations, readings, points_of_disagreement, '
+            'contested_criteria, synthesis, bibcrit_hypothesis.'
         )
 
         sections: dict = {}

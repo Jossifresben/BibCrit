@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% block title %}{{ _t('source_tool_title') }} — BibCrit{% endblock %}
-{% block meta_description %}Identify J, E, D, and P source layers in any Pentateuchal passage using the Documentary Hypothesis methodology of Wellhausen, Friedman, and Baden.{% endblock %}
-{% block og_title %}Source Criticism Tool (J/E/D/P) — BibCrit{% endblock %}
-{% block og_description %}Identify J, E, D, and P source layers in Pentateuchal passages using the Documentary Hypothesis methodology of Wellhausen, Friedman, and Baden.{% endblock %}
-{% block twitter_title %}Source Criticism Tool (J/E/D/P) — BibCrit{% endblock %}
-{% block twitter_description %}Identify J, E, D, and P source layers in any Pentateuchal passage using the Documentary Hypothesis methodology.{% endblock %}
+{% block meta_description %}{{ _t('tool_source_desc') }}{% endblock %}
+{% block og_title %}{{ _t('source_tool_title') }} — BibCrit{% endblock %}
+{% block og_description %}{{ _t('tool_source_desc') }}{% endblock %}
+{% block twitter_title %}{{ _t('source_tool_title') }} — BibCrit{% endblock %}
+{% block twitter_description %}{{ _t('tool_source_desc') }}{% endblock %}
 
 {% block content %}
 
@@ -12,12 +12,6 @@
 <div class="tool-header">
   <h1 class="tool-title">{{ _t('source_tool_title') }}</h1>
   <p class="tool-subtitle">{{ _t('source_tool_subtitle') }}</p>
-</div>
-<div class="bt-info-banner" style="margin-bottom:1rem;">
-  <div class="bt-info-inner">
-    <span class="material-symbols-outlined" style="font-size:16px;flex-shrink:0;margin-top:1px;">info</span>
-    <span class="bt-info-text">{{ _t('source_framework_notice') }}</span>
-  </div>
 </div>
 
 <!-- Passage Selector Bar -->
@@ -54,14 +48,15 @@
   <div class="empty-inner">
     <p>{{ _t('source_empty_body') }}</p>
 
-    <!-- Source legend -->
-    <div class="source-legend">
-      <span class="src-badge src-j">J</span> Yahwist &nbsp;
-      <span class="src-badge src-e">E</span> Elohist &nbsp;
-      <span class="src-badge src-d">D</span> Deuteronomist &nbsp;
-      <span class="src-badge src-p">P</span> Priestly &nbsp;
-      <span class="src-badge src-r">R</span> Redactor
+    <!-- The three models every result reads the passage under -->
+    <div class="source-framework-notice">
+      <p>{{ _t('source_framework_notice') }}</p>
     </div>
+    <ul class="source-model-legend">
+      <li><strong>{{ _t('source_model_documentary') }}</strong> — {{ _t('source_model_documentary_desc') }}</li>
+      <li><strong>{{ _t('source_model_supplementary') }}</strong> — {{ _t('source_model_supplementary_desc') }}</li>
+      <li><strong>{{ _t('source_model_compositional') }}</strong> — {{ _t('source_model_compositional_desc') }}</li>
+    </ul>
 
     <p class="featured-label">{{ _t('featured_label') }}</p>
     <div class="featured-passages">

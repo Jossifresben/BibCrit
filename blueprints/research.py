@@ -206,8 +206,8 @@ _OPENAPI_SPEC = {
         "/api/source/stream": {
             "get": {
                 "tags": ["Analysis"],
-                "summary": "Documentary Source Criticism",
-                "description": "Attributes Pentateuchal passages to J, E, D, P, or Redactor via divine name usage, vocabulary patterns, doublets, and narrative tensions. Based on Wellhausen (1883), Friedman (1987), Baden (2012).",
+                "summary": "Pentateuchal Source and Redaction Analysis",
+                "description": "Genesis–Deuteronomy only. Returns model-neutral observations and three parallel readings of the passage: documentary/neo-documentarian (Friedman; Baden, Stackert, Schwartz), supplementary (Van Seters) and P/non-P compositional (Blum, Schmid, Gertz, Carr), with points_of_disagreement. No single verdict.",
                 "operationId": "streamSource",
                 "parameters": [
                     {"name": "ref", "in": "query", "required": True, "schema": {"type": "string"}},

@@ -717,3 +717,10 @@ def test_tt_spread_card_markup(tt_client):
     for sp in ('subs', 'verb', 'prep'):
         assert f'id="tt-spread-{sp}"' in html
     assert html.index('id="tt-spread"') < html.index('id="tt-lex"')
+
+
+def test_source_rejects_books_outside_the_pentateuch(authed_client):
+    rv = authed_client.get('/api/source/stream?ref=Isaiah+7:14')
+    body = rv.get_data(as_text=True)
+    assert '"type": "error"' in body
+    assert 'Pentateuch' in body

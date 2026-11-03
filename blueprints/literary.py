@@ -6,7 +6,7 @@ import threading
 from queue import Queue, Empty
 from flask import Blueprint, render_template, request, Response, stream_with_context
 from biblical_core.claude_pipeline import CHIASM_MODEL, SOURCE_MODEL, CACHE_META_KEYS, PROMPT_VERSIONS
-from biblical_core.ref_utils import estimate_verse_count, TOOL_VERSE_LIMITS
+from biblical_core.ref_utils import estimate_verse_count, is_pentateuch_reference, TOOL_VERSE_LIMITS
 from biblical_core.api_auth import require_api_key
 from biblical_core.rate_limit import limiter, api_key_or_ip
 import state
@@ -38,7 +38,8 @@ _STEPS = {
         'found_es':          '⚡ Found in Spanish cache — loading instantly',
         'translating':       '🌐 Translating to Spanish…',
         'chiasm_generating': 'Detecting literary structure — this typically takes 60–90 seconds…',
-        'source_generating': 'Analyzing source layers — this typically takes 60–90 seconds…',
+        'source_generating': 'Reading the passage under three models of composition — this typically takes 60–90 seconds…',
+        'not_pentateuch':    'This tool covers the Pentateuch (Genesis–Deuteronomy) only. Its three models of composition do not apply elsewhere.',
     },
     'es': {
         'load_verse':        '📖 Cargando texto del pasaje…',
@@ -47,7 +48,8 @@ _STEPS = {
         'found_es':          '⚡ Encontrado en caché español — cargando al instante',
         'translating':       '🌐 Traduciendo al español…',
         'chiasm_generating': 'Detectando estructura literaria — esto tarda 60–90 segundos…',
-        'source_generating': 'Analizando capas de fuentes — esto tarda 60–90 segundos…',
+        'source_generating': 'Leyendo el pasaje según tres modelos de composición — esto tarda 60–90 segundos…',
+        'not_pentateuch':    'Esta herramienta abarca solo el Pentateuco (Génesis–Deuteronomio). Sus tres modelos de composición no se aplican a otros libros.',
     },
 }
 
@@ -56,9 +58,30 @@ def _step(lang: str, key: str) -> str:
     return _STEPS.get(lang, _STEPS['en']).get(key, _STEPS['en'].get(key, key))
 
 
+def _restore_source_labels(english: dict, translated: dict) -> dict:
+    """Put back the machine-readable fields the translator may have translated."""
+    en_readings = english.get('readings') or []
+    es_readings = translated.get('readings') or []
+    if len(en_readings) != len(es_readings):
+        return translated
+    for en_r, es_r in zip(en_readings, es_readings):
+        es_r['model'] = en_r.get('model')
+        en_units, es_units = en_r.get('units') or [], es_r.get('units') or []
+        if len(en_units) == len(es_units):
+            for en_u, es_u in zip(en_units, es_units):
+                es_u['layer'], es_u['status'] = en_u.get('layer'), en_u.get('status')
+    en_obs, es_obs = english.get('observations') or [], translated.get('observations') or []
+    if len(en_obs) == len(es_obs):
+        for en_o, es_o in zip(en_obs, es_obs):
+            es_o['feature'] = en_o.get('feature')
+    return translated
+
+
 def _translate_step(pipeline, lang, result, ref_or_book, tool, prompt, model):
     """Translate result to Spanish and cache it. Returns translated result (or original on error)."""
     translated = pipeline.translate_to_spanish(result, tool)
+    if tool == 'source' and translated is not result:
+        translated = _restore_source_labels(result, translated)
     if not translated.get('error'):
         pipeline.save_cache_es(ref_or_book, tool, prompt, model, translated)
     return translated if not translated.get('error') else result
@@ -228,6 +251,9 @@ def api_source_stream():
         len_err = _check_ref_length(reference, 'source')
         if len_err:
             yield event('error', msg=len_err)
+            return
+        if not is_pentateuch_reference(reference):
+            yield event('error', msg=_step(lang, 'not_pentateuch'))
             return
 
         corpus   = state.corpus

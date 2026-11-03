@@ -2166,6 +2166,45 @@ body[data-persona="student"] .tool-header { border-top-color: #059669; }
   font-size: 0.8em;
   color: var(--muted, #888);
 }
+/* Pastel unit backgrounds stay light in dark mode, so keep their text dark */
+[data-theme="dark"] .source-unit,
+[data-theme="dark"] .source-unit .source-unit-verses { color: #1a1a1a; }
+[data-theme="dark"] .source-unit .source-unit-conf { color: #475569; }
+.source-status-debated   { font-weight: 600; }
+.source-status-uncertain { font-style: italic; }
+
+/* ── Source: framework notice, model legend, three parallel readings ───────── */
+.source-framework-notice p {
+  font-size: 0.88em;
+  line-height: 1.6;
+  margin: 0 0 0.4rem;
+}
+.source-framework-notice p:last-child { margin-bottom: 0; }
+.source-model-legend {
+  text-align: left;
+  max-width: 640px;
+  margin: 12px auto 16px;
+  padding-left: 1.2rem;
+  font-size: 0.88em;
+  line-height: 1.6;
+}
+.source-readings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin-top: 12px;
+}
+.source-reading {
+  border: 1px solid var(--border, #e0ddd5);
+  border-radius: 8px;
+  padding: 12px;
+  min-width: 0;
+}
+.source-reading-title {
+  font-size: 0.95em;
+  margin: 0 0 6px;
+}
+
 .source-meta {
   font-size: 0.85em;
   color: var(--fg, #1a1a1a);

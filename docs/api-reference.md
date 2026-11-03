@@ -277,7 +277,7 @@ curl "http://localhost:5001/chiasm?ref=Amos+5:1-17"
 
 ### GET /source
 
-**Description:** Source Criticism Tool page. Optionally pre-populates the reference field.
+**Description:** Pentateuchal Source and Redaction Analysis page. Optionally pre-populates the reference field.
 
 | Parameter | Type   | Required | Default | Description                             |
 |-----------|--------|----------|---------|-----------------------------------------|
@@ -1071,7 +1071,7 @@ curl -N -H "Accept: text/event-stream" \
 
 ### GET /api/source/stream
 
-**Description:** SSE stream. Assigns documentary source designations (J, E, D, P, Redactor) to units within a Pentateuchal passage, using classical criteria: divine name usage (YHWH vs. Elohim), vocabulary patterns, doublets, theological concerns, and narrative tensions. Scholarly grounding: Wellhausen, Friedman, Baden.
+**Description:** SSE stream. Pentateuchal source and redaction analysis (Genesis–Deuteronomy only; other books return an `error` event). There is no consensus model of the Pentateuch's composition, so the result does not give a single verdict. It starts from model-neutral observations and then gives three parallel readings: documentary / neo-documentarian (Friedman; Baden, Stackert, Schwartz), supplementary (Van Seters) and P/non-P compositional (Blum, Schmid, Gertz, Carr), plus the points on which they disagree. Prompt `source_v2`; `source_v1` (single documentary framework) is retired.
 
 **Response format:** `text/event-stream`
 
@@ -1083,7 +1083,7 @@ curl -N -H "Accept: text/event-stream" \
 
 | Parameter | Type   | Required | Description                                          | Example              |
 |-----------|--------|----------|------------------------------------------------------|----------------------|
-| ref       | string | required | Pentateuchal reference                               | `Genesis 6:1-8`      |
+| ref       | string | required | Reference in Genesis–Deuteronomy                     | `Genesis 6:1-8`      |
 | lang      | string | optional | Response language: `en` or `es`                      | `en`                 |
 
 **Verse limit:** 60 verses. Passages exceeding this return an `error` event.
@@ -1094,8 +1094,9 @@ curl -N -H "Accept: text/event-stream" \
 2. `step` — `"🔍 Checking analysis cache…"`
 3. `step` — one of:
    - `"⚡ Found in cache — loading instantly"` (cache hit)
-   - `"Analyzing source layers — this typically takes 60–90 seconds…"` (cache miss)
-4. `done` — full result payload, **or** `error`
+   - `"Reading the passage under three models of composition — this typically takes 60–90 seconds…"` (cache miss)
+4. `section` events, one per top-level key below, as each completes
+5. `done` — full result payload, **or** `error`
 
 #### `done` Payload Schema
 
@@ -1104,49 +1105,42 @@ curl -N -H "Accept: text/event-stream" \
   "type": "done",
   "data": {
     "reference": "Genesis 6:1-8",
-    "source_units": [
-      {
-        "verses": "6:1-4",
-        "source": "J",
-        "confidence": 0.82,
-        "divine_name": "YHWH",
-        "key_evidence": [
-          "YHWH used in v.3 and v.8",
-          "Anthropomorphic language: 'sons of God' taking wives",
-          "Narrative tension with P flood account"
-        ],
-        "scholarly_debate": "Some assign to pre-J tradition; Baden argues composite."
-      },
-      {
-        "verses": "6:5-8",
-        "source": "J",
-        "confidence": 0.88,
-        "divine_name": "YHWH",
-        "key_evidence": [
-          "YHWH regrets (נִּחָם) — anthropopathism characteristic of J",
-          "Vocabulary 'grieved to his heart' absent from P"
-        ],
-        "scholarly_debate": "Wellhausen, Friedman, and Baden all assign to J."
-      }
+    "passage": "Genesis 6:1-8",
+    "scope_note": "…",
+    "observations": [
+      {"verses": "6:5-8", "feature": "divine_name", "description": "YHWH throughout; contrasts with Elohim in 6:9-13."}
     ],
-    "overall_assessment": "Genesis 6:1-8 is uniformly J in the Classical Documentary Hypothesis…",
-    "framework_notes": "Neo-Documentary (Baden) agrees; Supplementary Hypothesis treats 6:5-8 as redactional.",
-    "cached": false,
-    "model": "claude-sonnet-4-6"
+    "readings": [
+      {
+        "model": "documentary",
+        "representatives": "Friedman 2003; Baden 2012",
+        "units": [
+          {"verses": "6:5-8", "layer": "J", "status": "standard", "basis": "…"}
+        ],
+        "summary": "…"
+      },
+      {"model": "supplementary", "representatives": "…", "units": [], "summary": "…"},
+      {"model": "compositional", "representatives": "…", "units": [], "summary": "…"}
+    ],
+    "points_of_disagreement": [
+      {"issue": "…", "positions": "…"}
+    ],
+    "contested_criteria": "…",
+    "synthesis": "…",
+    "bibcrit_hypothesis": {"title": "…", "reasoning": "…", "confidence": 0.6}
   }
 }
 ```
 
-**`source_units` item schema:**
-
-| Field            | Type    | Description                                                          |
-|------------------|---------|----------------------------------------------------------------------|
-| verses           | string  | Verse range for this source unit                                     |
-| source           | string  | Source designation: `J`, `E`, `D`, `P`, or `R` (Redactor)          |
-| confidence       | float   | 0.0–1.0 confidence score                                             |
-| divine_name      | string  | Dominant divine name in this unit (`YHWH`, `Elohim`, `mixed`, etc.) |
-| key_evidence     | array   | Bullet-point evidence items supporting the attribution               |
-| scholarly_debate | string  | Summary of scholarly disagreement, if any                            |
+| Field | Type | Description |
+|-------|------|-------------|
+| observations[].feature | string | `divine_name`, `doublet`, `narrative_tension`, `resumptive_repetition`, `vocabulary_style`, `chronology`, `other` |
+| readings | array | Always three, in this order: `documentary`, `supplementary`, `compositional` |
+| readings[].units[].layer | string | The model's own label: `J`, `E`, `D`, `P`, `H`, `R` (documentary); `D`, `J`, `P`, `post-P` (supplementary); `non-P`, `P`, `H`, `D`, `post-P` (compositional) |
+| readings[].units[].status | string | `standard` (usual assignment within that model), `debated`, `uncertain` |
+| points_of_disagreement | array | Where the models part ways for this passage |
+| contested_criteria | string or null | Which contested criteria (existence of E, the divine-name criterion after Exod 3/6, dating, P as source or redaction, H) bear on this passage |
+| bibcrit_hypothesis.confidence | float | The model's self-reported confidence, not a calibrated probability |
 
 #### Example curl
 

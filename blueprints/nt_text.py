@@ -101,7 +101,7 @@ def api_nt_text_stream():
 
         # Step 1: load verse text
         yield event('step', msg=_step(lang, 'load_verse'))
-        gnt_words = corpus.get_verse_words(reference, 'GNT')
+        gnt_words = corpus.get_passage_words(reference, 'GNT')
         gnt_text  = ' '.join(w.word_text for w in gnt_words) if gnt_words else ''
 
         # Emit corpus text immediately — pure DB lookup, no Claude needed.

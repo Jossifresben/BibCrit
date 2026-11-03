@@ -724,3 +724,14 @@ def test_source_rejects_books_outside_the_pentateuch(authed_client):
     body = rv.get_data(as_text=True)
     assert '"type": "error"' in body
     assert 'Pentateuch' in body
+
+
+def test_divergence_accepts_a_verse_range(client):
+    """Ranges used to fail with "No data found": the corpus lookup only knew single verses."""
+    rv = client.get('/api/divergence/stream?ref=Isaiah+7:13-14')
+    body = rv.get_data(as_text=True)
+    assert rv.status_code == 200
+    assert 'No data found' not in body
+    events = [json.loads(line[6:]) for line in body.splitlines() if line.startswith('data: ')]
+    corpus = next(e['data'] for e in events if e.get('key') == '_corpus')
+    assert corpus['mt_words'][0]['word_text'] == 'לָכֵן'   # Isaiah 7:14 in the fixture corpus

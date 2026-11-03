@@ -1,6 +1,10 @@
 # tests/test_corpus_passages.py
 """get_passage_words resolves verse ranges and chapters, not just single verses."""
+from pathlib import Path
+
 from biblical_core.corpus import BiblicalCorpus
+
+ROOT = Path(__file__).resolve().parent.parent
 
 HEADER = 'book_order,book,chapter,verse,reference,position,word_text,lemma,morph,strong,manuscript,tradition\n'
 
@@ -48,3 +52,11 @@ def test_en_dash_and_garbage(tmp_path):
 def test_verse_lookup_alone_misses_ranges(tmp_path):
     """The bug this method exists to fix."""
     assert _corpus(tmp_path).get_verse_words('Genesis 1:2-3', 'MT') == []
+
+
+def test_analysis_blueprints_use_passage_lookup():
+    """Every analysis tool accepts ranges; a single-verse lookup sends the model an empty text."""
+    for path in (ROOT / 'blueprints').glob('*.py'):
+        if path.name == 'translation_technique.py':   # per-verse by design
+            continue
+        assert 'get_verse_words(' not in path.read_text(), path.name

@@ -72,8 +72,8 @@ state.py
       data: {"type":"step","msg":"Analyzing — new passages typically take 60–90s…"}\n\n
       data: {"type":"done","data":{...full JSON result...}}\n\n
 
-4.  corpus.get_verse_words(ref, 'MT') / ('LXX')
-    └── BiblicalCorpus._words dict lookup — O(1), pre-sorted by position
+4.  corpus.get_passage_words(ref, 'MT') / ('LXX')
+    └── one BiblicalCorpus._words lookup per verse in the verse, range or chapter
 
 5.  pipeline.get_cached(ref, 'divergence', 'v2', DIVERGENCE_MODEL)
     ├── Supabase: SELECT FROM analysis_cache WHERE cache_key = sha256(...)
@@ -169,7 +169,8 @@ Words with empty `word_text` are skipped on load. All CSVs in a tradition direct
 **Public query API:**
 
 ```python
-corpus.get_verse_words(reference, tradition) → list[VerseWord]
+corpus.get_passage_words(reference, tradition) → list[VerseWord]  # verse, range or chapter; what tools use
+corpus.get_verse_words(reference, tradition) → list[VerseWord]    # single verse only
 corpus.get_verse_text(reference, tradition)  → str   # words joined by space
 corpus.available_traditions(reference)       → list[str]
 corpus.get_books(tradition)                  → list[str]

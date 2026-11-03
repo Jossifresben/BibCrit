@@ -94,8 +94,8 @@ def api_stl_stream():
 
         # Load MT and LXX texts for context (gracefully empty if not in corpus)
         yield event('step', msg=_step(lang, 'load_verse'))
-        mt_words  = corpus.get_verse_words(reference, 'MT')
-        lxx_words = corpus.get_verse_words(reference, 'LXX')
+        mt_words  = corpus.get_passage_words(reference, 'MT')
+        lxx_words = corpus.get_passage_words(reference, 'LXX')
         mt_text   = ' '.join(w.word_text for w in mt_words)  if mt_words  else ''
         lxx_text  = ' '.join(w.word_text for w in lxx_words) if lxx_words else ''
 

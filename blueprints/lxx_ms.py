@@ -97,7 +97,7 @@ def api_lxx_ms_stream():
 
         # Step 1: load LXX (Rahlfs) text where available — display only.
         yield event('step', msg=_step(lang, 'load_verse'))
-        lxx_words = corpus.get_verse_words(reference, 'LXX')
+        lxx_words = corpus.get_passage_words(reference, 'LXX')
         lxx_text  = ' '.join(w.word_text for w in lxx_words) if lxx_words else ''
 
         # Emit corpus text immediately — pure DB lookup, no Claude needed.

@@ -167,8 +167,8 @@ def api_divergence():
     if corpus is None or pipeline is None:
         return jsonify({'error': 'Server not ready — corpus or pipeline not initialized'}), 503
 
-    mt_words  = corpus.get_verse_words(reference, 'MT')
-    lxx_words = corpus.get_verse_words(reference, 'LXX')
+    mt_words  = corpus.get_passage_words(reference, 'MT')
+    lxx_words = corpus.get_passage_words(reference, 'LXX')
 
     if not mt_words and not lxx_words:
         return jsonify({'error': f'No data found for "{reference}". '
@@ -219,8 +219,8 @@ def api_divergence_stream():
 
         # Step 1: load verse text
         yield event('step', msg=_step(lang, 'load_verse'))
-        mt_words  = corpus.get_verse_words(reference, 'MT')
-        lxx_words = corpus.get_verse_words(reference, 'LXX')
+        mt_words  = corpus.get_passage_words(reference, 'MT')
+        lxx_words = corpus.get_passage_words(reference, 'LXX')
 
         if not mt_words and not lxx_words:
             yield event('error', msg=f'No data found for "{reference}". Check spelling — e.g. "Isaiah 7:14"')
@@ -368,8 +368,8 @@ def api_backtranslation_stream():
 
         # Step 1: load verse text
         yield event('step', msg=_step(lang, 'load_verse'))
-        lxx_words = corpus.get_verse_words(reference, 'LXX')
-        mt_words  = corpus.get_verse_words(reference, 'MT')
+        lxx_words = corpus.get_passage_words(reference, 'LXX')
+        mt_words  = corpus.get_passage_words(reference, 'MT')
 
         if not lxx_words:
             yield event('error', msg=f'No LXX data found for "{reference}". Check spelling — e.g. "Isaiah 7:14"')
@@ -525,12 +525,12 @@ def api_dss_stream():
         vul_text  = ''
         corpus_dss_sigla: set[str] = set()
         if corpus is not None:
-            mt_words   = corpus.get_verse_words(reference, 'MT')
-            lxx_words  = corpus.get_verse_words(reference, 'LXX')
-            dss_words  = corpus.get_verse_words(reference, 'DSS')
-            sp_words   = corpus.get_verse_words(reference, 'SP')
-            pesh_words = corpus.get_verse_words(reference, 'PESH')
-            vul_words  = corpus.get_verse_words(reference, 'VUL')
+            mt_words   = corpus.get_passage_words(reference, 'MT')
+            lxx_words  = corpus.get_passage_words(reference, 'LXX')
+            dss_words  = corpus.get_passage_words(reference, 'DSS')
+            sp_words   = corpus.get_passage_words(reference, 'SP')
+            pesh_words = corpus.get_passage_words(reference, 'PESH')
+            vul_words  = corpus.get_passage_words(reference, 'VUL')
             mt_text   = ' '.join(w.word_text for w in mt_words)   if mt_words   else ''
             lxx_text  = ' '.join(w.word_text for w in lxx_words)  if lxx_words  else ''
             _dss_sigla = '/'.join(sorted({w.manuscript for w in dss_words})) if dss_words else ''
@@ -675,7 +675,7 @@ def api_genealogy_stream():
 
         # Fetch first verse of the book as Vulgate grounding sample
         vul_sample_ref = f'{book} 1:1'
-        vul_words      = state.corpus.get_verse_words(vul_sample_ref, 'VUL') if state.corpus else None
+        vul_words      = state.corpus.get_passage_words(vul_sample_ref, 'VUL') if state.corpus else None
         vul_text       = ' '.join(w.word_text for w in vul_words) if vul_words else ''
 
         if lang == 'es':
@@ -989,7 +989,7 @@ def api_nt_ot_stream():
 
         # Step 1: optionally load GNT text for the NT reference
         yield event('step', msg=_step(lang, 'load_verse'))
-        gnt_words = corpus.get_verse_words(reference, 'GNT')
+        gnt_words = corpus.get_passage_words(reference, 'GNT')
         nt_text   = ' '.join(w.word_text for w in gnt_words) if gnt_words else ''
 
         # Fetch English translation (World English Bible, public domain) alongside GNT

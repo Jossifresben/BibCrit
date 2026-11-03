@@ -263,21 +263,12 @@ def api_numerical_stream():
                 yield event('done', data=cached_es)
                 return
 
-        # Step 1: load SP corpus text for Pentateuch passages.
-        # The numerical tool uses chapter-level references (e.g. "Genesis 5"),
-        # so we aggregate all verse words across the chapter rather than a
-        # single-verse lookup which would always return empty.
+        # Step 1: load SP corpus text for Pentateuch passages (verse, range
+        # or chapter-level references such as "Genesis 5").
         sp_text = ''
         if state.corpus is not None:
             try:
-                sp_words = state.corpus.get_verse_words(reference, 'SP')
-                if not sp_words and ':' not in reference:
-                    # Chapter-level reference — aggregate all verses
-                    parts = reference.rsplit(' ', 1)
-                    if len(parts) == 2:
-                        book, chap_str = parts
-                        chap = int(chap_str)
-                        sp_words = state.corpus.get_chapter_words(book, chap, 'SP')
+                sp_words = state.corpus.get_passage_words(reference, 'SP')
                 sp_text = ' '.join(w.word_text for w in sp_words) if sp_words else ''
             except Exception:
                 sp_text = ''
@@ -396,13 +387,13 @@ def api_theological_stream():
             return
 
         corpus = state.corpus
-        vul_words = corpus.get_verse_words(reference, 'VUL') if corpus else None
+        vul_words = corpus.get_passage_words(reference, 'VUL') if corpus else None
         vul_text  = ' '.join(w.word_text for w in vul_words) if vul_words else ''
 
         # Fetch MT and LXX for immediate corpus display
         yield event('step', msg=_step(lang, 'load_verse'))
-        mt_words  = corpus.get_verse_words(reference, 'MT')  if corpus else []
-        lxx_words = corpus.get_verse_words(reference, 'LXX') if corpus else []
+        mt_words  = corpus.get_passage_words(reference, 'MT')  if corpus else []
+        lxx_words = corpus.get_passage_words(reference, 'LXX') if corpus else []
         mt_text   = ' '.join(w.word_text for w in mt_words)  if mt_words  else ''
         lxx_text  = ' '.join(w.word_text for w in lxx_words) if lxx_words else ''
 
@@ -549,7 +540,7 @@ def api_patristic_stream():
         gnt_text = ''
         if corpus is not None:
             try:
-                gnt_words = corpus.get_verse_words(reference, 'GNT')
+                gnt_words = corpus.get_passage_words(reference, 'GNT')
                 gnt_text  = ' '.join(w.word_text for w in gnt_words) if gnt_words else ''
             except Exception:
                 gnt_text = ''
@@ -557,8 +548,8 @@ def api_patristic_stream():
         mt_text = lxx_text = ''
         if corpus is not None:
             try:
-                mt_words  = corpus.get_verse_words(reference, 'MT')
-                lxx_words = corpus.get_verse_words(reference, 'LXX')
+                mt_words  = corpus.get_passage_words(reference, 'MT')
+                lxx_words = corpus.get_passage_words(reference, 'LXX')
                 mt_text   = ' '.join(w.word_text for w in mt_words)  if mt_words  else ''
                 lxx_text  = ' '.join(w.word_text for w in lxx_words) if lxx_words else ''
             except Exception:
@@ -713,8 +704,8 @@ def _build_sample_passages(book: str) -> str:
     lines = []
     for ref in refs:
         try:
-            mt_words  = state.corpus.get_verse_words(ref, 'MT')
-            lxx_words = state.corpus.get_verse_words(ref, 'LXX')
+            mt_words  = state.corpus.get_passage_words(ref, 'MT')
+            lxx_words = state.corpus.get_passage_words(ref, 'LXX')
             mt_text   = ' '.join(w.word_text for w in mt_words)  if mt_words  else '(not found)'
             lxx_text  = ' '.join(w.word_text for w in lxx_words) if lxx_words else '(not found)'
             lines.append(f'{ref}:\n  MT:  {mt_text}\n  LXX: {lxx_text}')

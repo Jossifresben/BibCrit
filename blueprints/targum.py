@@ -101,9 +101,9 @@ def api_targum_stream():
 
         # Step 1: load verse texts
         yield event('step', msg=_step(lang, 'load_verse'))
-        mt_words   = corpus.get_verse_words(reference, 'MT')
-        lxx_words  = corpus.get_verse_words(reference, 'LXX')
-        targ_words = corpus.get_verse_words(reference, 'TARG')
+        mt_words   = corpus.get_passage_words(reference, 'MT')
+        lxx_words  = corpus.get_passage_words(reference, 'LXX')
+        targ_words = corpus.get_passage_words(reference, 'TARG')
 
         mt_text   = ' '.join(w.word_text for w in mt_words)   if mt_words   else ''
         lxx_text  = ' '.join(w.word_text for w in lxx_words)  if lxx_words  else ''

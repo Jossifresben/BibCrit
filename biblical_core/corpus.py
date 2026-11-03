@@ -239,6 +239,16 @@ class BiblicalCorpus:
                 result.append(tradition)
         return result
 
+    def get_manuscripts(self, book: str, tradition: str) -> list:
+        """Return the distinct manuscript sigla for a book in this tradition."""
+        self._ensure_book_loaded(book, tradition)
+        prefix = f'{book} '
+        found: set = set()
+        for (ref, trad), words in self._words.items():
+            if trad == tradition and ref.startswith(prefix):
+                found.update(w.manuscript for w in words if w.manuscript)
+        return sorted(found)
+
     def get_books(self, tradition: str) -> list:
         """Return distinct book names available in this tradition.
 

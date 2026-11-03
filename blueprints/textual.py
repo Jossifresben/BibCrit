@@ -13,6 +13,9 @@ from biblical_core.claude_pipeline import (
     PROMPT_VERSIONS,
 )
 from biblical_core.ref_utils import estimate_verse_count, TOOL_VERSE_LIMITS
+from biblical_core.genealogy_graph import (
+    build_graph, graph_for_prompt, validate_proposed_edges, load_skeleton,
+)
 from biblical_core.api_auth import require_api_key
 from biblical_core.rate_limit import limiter, api_key_or_ip
 import state
@@ -76,7 +79,7 @@ _STEPS = {
         'div_generating': 'Analyzing — new passages typically take 60–90s…',
         'bt_generating':  'Reconstructing Vorlage — new passages typically take 60–90s…',
         'dss_generating': 'Comparing DSS witnesses — this typically takes 60–90 seconds…',
-        'gen_generating': 'Tracing transmission history — this typically takes 60–90 seconds…',
+        'gen_generating': 'Writing the commentary on the transmission diagram — this typically takes 60–90 seconds…',
         'nt_ot_generating': 'Analyzing NT use of OT — this typically takes 60–90 seconds…',
     },
     'es': {
@@ -89,7 +92,7 @@ _STEPS = {
         'div_generating': 'Analizando — los pasajes nuevos tardan 60–90 s…',
         'bt_generating':  'Reconstruyendo el Vorlage — los pasajes nuevos tardan 60–90 s…',
         'dss_generating': 'Comparando testigos DSS — esto tarda 60–90 segundos…',
-        'gen_generating': 'Rastreando la historia de transmisión — esto tarda 60–90 segundos…',
+        'gen_generating': 'Redactando el comentario del diagrama de transmisión — esto tarda 60–90 segundos…',
         'nt_ot_generating': 'Analizando el uso del AT en el NT — esto tarda 60–90 segundos…',
     },
 }
@@ -648,6 +651,49 @@ def api_dss_stream():
 textual_bp.add_url_rule('/api/v1/dss/stream', view_func=api_dss_stream)
 
 
+# ── Genealogy: fixed graph in code, model commentary on top ────────────────
+
+def _genealogy_dss_sigla(book: str) -> list:
+    """Scrolls of this book in BibCrit's own corpus; the only sigla the graph names."""
+    if state.corpus is None:
+        return []
+    try:
+        return state.corpus.get_manuscripts(book, 'DSS')
+    except Exception:
+        return []
+
+
+def _genealogy_graph_section(graph: dict) -> dict:
+    return {'nodes': graph['nodes'], 'edges': graph['edges'], 'notes': graph['notes'],
+            'status': graph['status'], 'version': graph['version']}
+
+
+def _merge_genealogy(result: dict, graph: dict, lang: str, english: dict | None = None) -> dict:
+    """Attach the fixed graph and the validated model proposals to the commentary.
+
+    Proposals are taken from the English result when there is one, so a
+    translated relation or node id can never slip past the validator.
+    """
+    proposals = (english or result).get('proposed_edges') or []
+    accepted, rejected = validate_proposed_edges(graph, proposals, lang)
+    merged = dict(result)
+    merged['stemma_nodes']     = graph['nodes']
+    merged['stemma_edges']     = graph['edges'] + accepted
+    merged['rejected_edges']   = rejected
+    merged['graph_notes']      = graph['notes']
+    merged['graph_status']     = graph['status']
+    merged['skeleton_version'] = graph['version']
+    return merged
+
+
+@textual_bp.route('/genealogy/skeleton.json')
+@limiter.limit('60/minute;1000/day')
+def genealogy_skeleton():
+    """The hand-curated graph, with its sources, exactly as the tool uses it."""
+    return jsonify(load_skeleton())
+textual_bp.add_url_rule('/api/v1/genealogy/skeleton', view_func=genealogy_skeleton)
+
+
 # ── Genealogy SSE stream ──────────────────────────────────────────────────
 
 @textual_bp.route('/api/genealogy/stream')
@@ -678,10 +724,17 @@ def api_genealogy_stream():
         vul_words      = state.corpus.get_passage_words(vul_sample_ref, 'VUL') if state.corpus else None
         vul_text       = ' '.join(w.word_text for w in vul_words) if vul_words else ''
 
+        # The graph is deterministic: build it and show it before any model call.
+        dss_sigla = _genealogy_dss_sigla(book)
+        graph     = build_graph(book, lang, dss_sigla)
+        yield event('section', key='stemma_graph', data=_genealogy_graph_section(graph))
+
         if lang == 'es':
             cached_es = pipeline.get_cached_es(book, 'genealogy', _GENEALOGY_PROMPT, GENEALOGY_MODEL)
             if cached_es:
                 yield event('step', msg=_step(lang, 'found_es'))
+                english = pipeline.get_cached(book, 'genealogy', _GENEALOGY_PROMPT, GENEALOGY_MODEL)
+                cached_es = _merge_genealogy(cached_es, graph, lang, english)
                 cached_es['book'] = book
                 yield event('done', data=cached_es)
                 return
@@ -703,10 +756,12 @@ def api_genealogy_stream():
         else:
             yield event('step', msg=_step(lang, 'gen_generating'))
             q = Queue()
+            graph_text = graph_for_prompt(build_graph(book, 'en', dss_sigla))
 
             def _run_genealogy():
                 try:
-                    for key, value in pipeline.stream_genealogy(book, vul_text):
+                    for key, value in pipeline.stream_genealogy(book, vul_text, graph_text,
+                                                                ', '.join(dss_sigla)):
                         if key is None:
                             q.put(('done', None, value))
                             return
@@ -746,6 +801,7 @@ def api_genealogy_stream():
             return
 
         result['book'] = book
+        english = result
 
         if lang == 'es':
             yield event('step', msg=_step(lang, 'translating'))
@@ -761,6 +817,7 @@ def api_genealogy_stream():
                     yield ': keepalive\n\n'
             result = _tr_box[0]
 
+        result = _merge_genealogy(result, graph, lang, english)
         yield event('done', data=result)
 
     return Response(

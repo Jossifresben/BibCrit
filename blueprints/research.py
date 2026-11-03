@@ -116,7 +116,7 @@ _OPENAPI_SPEC = {
             "get": {
                 "tags": ["Analysis"],
                 "summary": "Manuscript Genealogy",
-                "description": "Stemmatic visualization from proto-text through recensions to modern critical editions.",
+                "description": "Hand-curated transmission graph for a book (typed, sourced edges; per-book overlays applied in code) plus model-written commentary. The model cannot change the graph: its proposed edges are validated in code and returned as unverified, with rejected ones listed in rejected_edges. The curated file is at /genealogy/skeleton.json.",
                 "operationId": "streamGenealogy",
                 "parameters": [
                     {"name": "book", "in": "query", "required": True, "schema": {"type": "string"}, "description": "Biblical book name (e.g. `Isaiah`, `Genesis`)"},

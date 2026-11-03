@@ -735,3 +735,19 @@ def test_divergence_accepts_a_verse_range(client):
     events = [json.loads(line[6:]) for line in body.splitlines() if line.startswith('data: ')]
     corpus = next(e['data'] for e in events if e.get('key') == '_corpus')
     assert corpus['mt_words'][0]['word_text'] == 'לָכֵן'   # Isaiah 7:14 in the fixture corpus
+
+
+def test_genealogy_skeleton_is_public(client):
+    rv = client.get('/genealogy/skeleton.json')
+    assert rv.status_code == 200
+    assert rv.get_json()['status'].endswith('pending')
+
+
+def test_genealogy_stream_sends_the_curated_graph_first(authed_client):
+    rv = authed_client.get('/api/genealogy/stream?book=Isaiah')
+    events = [json.loads(line[6:]) for line in rv.get_data(as_text=True).splitlines()
+              if line.startswith('data: ')]
+    first_section = next(e for e in events if e['type'] == 'section')
+    assert first_section['key'] == 'stemma_graph'
+    edges = first_section['data']['edges']
+    assert any(e['from'] == 'aquila' and e['to'] == 'hexapla' and e['relation'] == 'compiled_in' for e in edges)

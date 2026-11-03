@@ -43,7 +43,7 @@ Free, open-access web tool for biblical textual criticism at [bibcrit.com](https
 | 5 | **Theological Revisions** | `/theological` | Identifies theologically motivated textual changes — anthropomorphism avoidance, messianic heightening, polemical alterations, harmonization. Prompt: `theological_v2`. |
 | 6 | **Patristic Citation Tracker** | `/patristic` | Traces Church Father citations (1st–5th century), identifies the text form used, and visualizes text-form distribution as a bar chart. Each citation links to [BiblIndex](https://www.biblindex.org) for primary source access. Prompt: `patristic_v3`. |
 | 7 | **Back-Translation Workbench** | `/backtranslation` | Reconstructs the probable Hebrew Vorlage word-by-word from LXX Greek using Tov's retroversion methodology, with confidence levels and summary assessments. Prompt: `backtranslation_v1`. |
-| 8 | **Manuscript Genealogy** | `/genealogy` | Visualizes the full transmission stemma of a biblical book — from proto-text through manuscript families (MT, LXX, DSS, SP, Peshitta, Targum, Vulgate) to modern critical editions. Prompt: `genealogy_v2`. |
+| 8 | **Manuscript Transmission** | `/genealogy` | An orientation diagram of how a book's textual traditions relate (MT, LXX and its revisions, DSS, SP, Peshitta, Targum, Vulgate). The graph is hand-curated in [`data/genealogy/skeleton.json`](data/genealogy/skeleton.json), with a published source and a typed relation (`derived_from`, `translated_from`, `revised_toward`, `compiled_in`, `corrected_against`, `influenced_by`) for every edge, and per-book overlays applied in code. Status: author-curated, specialist review pending. The model writes only the commentary; its proposed edges are validated in code and shown as unverified. Prompt: `genealogy_v4`. |
 | 9 | **NT Use of OT Analyzer** | `/nt-ot` | Enter a New Testament passage and identify every OT allusion it contains. For each allusion, determines whether the NT author cited MT, LXX, an independent form, or a conflation — applying the methodology of Beale & Carson, Stanley, and Hays. Prompt: `nt_ot_v1`. |
 | 10 | **Chiasm & Literary Structure Detector** | `/chiasm` | Detects concentric literary structures (A-B-C-B′-A′), parallel panels, inclusios, and refrains. Maps each structural element with its mirror partner and identifies the focal turning point. Methodology: Lund, Welch, Dorsey, Walsh. Prompt: `chiasm_v1`. |
 | 11 | **Pentateuchal Source and Redaction Analysis** | `/source` | Genesis–Deuteronomy only. Starts from model-neutral observations (divine names, doublets, narrative tensions), then gives three parallel readings: documentary/neo-documentarian (Friedman; Baden, Stackert, Schwartz), supplementary (Van Seters) and P/non-P compositional (Blum, Schmid, Gertz, Carr), with an explicit list of where they disagree. No single verdict. Prompt: `source_v2`. |
@@ -301,7 +301,8 @@ All stream endpoints emit `step` (progress), `done` (full JSON result), and `err
 | GET | `/api/dss/stream` | `ref` |
 | GET | `/api/theological/stream` | `ref` |
 | GET | `/api/patristic/stream` | `ref` |
-| GET | `/api/genealogy/stream` | `ref` |
+| GET | `/api/genealogy/stream` | `book` |
+| GET | `/genealogy/skeleton.json` | — (the curated graph and its sources) |
 | GET | `/api/nt-ot/stream` | `ref` |
 | GET | `/api/chiasm/stream` | `ref` |
 | GET | `/api/source/stream` | `ref` |

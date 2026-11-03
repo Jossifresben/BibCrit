@@ -1,11 +1,10 @@
 {% extends "base.html" %}
 {% block title %}{{ _t('genealogy_page_title') }}{% endblock %}
-{% block meta_description %}See how the text of any biblical book was transmitted across the major traditions — Masoretic Text, Septuagint, Dead Sea Scrolls, Samaritan Pentateuch, Peshitta, Targum, and Vulgate — as a schematic overview from proto-text to the modern critical editions.{% endblock %}
-{% block og_title %}Manuscript Transmission — BibCrit{% endblock %}
-{% block og_description %}See how the biblical text was transmitted across MT, LXX, DSS, SP, Peshitta, Targum, and Vulgate — a schematic overview from proto-text to the modern critical editions.{% endblock %}
-{% block twitter_title %}Manuscript Transmission — BibCrit{% endblock %}
-{% block twitter_description %}Trace how biblical books were transmitted across all the major textual traditions — a schematic transmission overview.{% endblock %}
-
+{% block meta_description %}{{ _t('genealogy_tool_subtitle') }}{% endblock %}
+{% block og_title %}{{ _t('genealogy_tool_title') }} — BibCrit{% endblock %}
+{% block og_description %}{{ _t('genealogy_tool_subtitle') }}{% endblock %}
+{% block twitter_title %}{{ _t('genealogy_tool_title') }} — BibCrit{% endblock %}
+{% block twitter_description %}{{ _t('genealogy_tool_subtitle') }}{% endblock %}
 {% block content %}
 
 <!-- Tool header -->
@@ -140,6 +139,7 @@
       </button>
       <svg id="stemma-svg" xmlns="http://www.w3.org/2000/svg" style="display:block;"></svg>
     </div>
+    <div id="graph-info" class="gen-graph-info" style="display:none;"></div>
   </div>
 
   <!-- Archetype description -->
@@ -210,6 +210,30 @@
 .stemma-node { cursor: default; }
 .stemma-node rect { rx: 6; ry: 6; }
 .stemma-edge { fill: none; stroke: var(--border, #ccc); stroke-width: 1.5; }
+/* Edge types: solid = descent; dashed/dotted = revision, compilation, correction, influence */
+.stemma-edge.edge-descent    { stroke: #64748b; stroke-width: 1.6; }
+.stemma-edge.edge-revised    { stroke: #2563eb; stroke-dasharray: 7 4; }
+.stemma-edge.edge-compiled   { stroke: #7c3aed; stroke-dasharray: 2 4; stroke-width: 2; }
+.stemma-edge.edge-corrected  { stroke: #b45309; stroke-dasharray: 8 3 2 3; }
+.stemma-edge.edge-influence  { stroke: #94a3b8; stroke-dasharray: 3 5; }
+.stemma-edge.edge-model      { stroke: #dc2626; stroke-dasharray: 5 5; }
+.stemma-edge.edge-debated    { opacity: .7; }
+.stemma-arrow { stroke: none; }
+.stemma-arrow.edge-descent   { fill: #64748b; }
+.stemma-arrow.edge-revised   { fill: #2563eb; }
+.stemma-arrow.edge-compiled  { fill: #7c3aed; }
+.stemma-arrow.edge-corrected { fill: #b45309; }
+.stemma-arrow.edge-influence { fill: #94a3b8; }
+.stemma-arrow.edge-model     { fill: #dc2626; }
+.gen-graph-info { margin-top: 12px; font-size: .85rem; line-height: 1.6; text-align: left; }
+.gen-status { padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 10px; }
+.gen-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 8px; }
+.gen-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.gen-note { margin: 4px 0; color: var(--muted); }
+.gen-comments ul, .gen-sources ul { margin: 6px 0 0; padding-left: 1.2rem; }
+.gen-sources { margin-top: 8px; }
+.gen-sources summary { cursor: pointer; font-weight: 600; }
+.gen-sources li { margin-bottom: 6px; }
 .stemma-node text { font-family: 'Space Grotesk', sans-serif; font-size: 11px; font-weight: 600; }
 .stemma-node .node-date { font-size: 9px; font-weight: 400; fill: #888; }
 

@@ -41,7 +41,7 @@ PROMPT_VERSIONS = {
     'dss':             'v11',
     'theological':     'v2',
     'patristic':       'v3',
-    'genealogy':       'v3',
+    'genealogy':       'v4',
     'targum':          'v1',
     'nt_text':         'v2',
     'lxx_ms_variants': 'v1',
@@ -69,10 +69,9 @@ TOOL_MODELS = {
     'source':          SOURCE_MODEL,
 }
 
-# Tools kept off Discovery. Genealogy is under revision after the DHQ review
-# (Hexapla-descent stemma); a prompt bump alone already retires the old rows,
-# so remove it from here when its bump lands. Source analysis gives three
-# parallel readings by design, which a single card would flatten.
+# Tools kept off Discovery. Genealogy stays off until a specialist signs off
+# data/genealogy/skeleton.json (its "signed_off" field). Source analysis gives
+# three parallel readings by design, which a single card would flatten.
 DISCOVERY_SUSPENDED = frozenset({'genealogy', 'source'})
 
 _SONNET_COST_IN  = 5.0  / 1_000_000   # $5 per MTok input (claude-opus-4-7)
@@ -179,11 +178,11 @@ _PATRISTIC_SYSTEM = (
 )
 
 _GENEALOGY_SYSTEM = (
-    "You are a specialist in the manuscript transmission history of the "
-    "Hebrew Bible / Old Testament, with deep expertise in the Masoretic Text, the "
-    "Septuagint and its recensions, the Dead Sea Scrolls, and the ancient versions "
-    "(Peshitta, Targum, Vulgate). You apply the methodology of Tov, Barthélemy, "
-    "Cross, and the editors of BHQ and the Göttingen Septuagint. "
+    "You are a specialist in the transmission history of the Hebrew Bible and its "
+    "ancient versions. You write commentary for a transmission diagram that has "
+    "been curated by hand and is fixed: you never redraw it. You name manuscripts "
+    "only when you are confident they attest what you say, and you separate what "
+    "the witnesses show from interpretation. "
     "CRITICAL: Return ONLY raw JSON. No markdown, no code fences, no backticks, "
     "no prose before or after. The response must start with { and end with }."
 )
@@ -1785,11 +1784,15 @@ class ClaudePipeline:
         else:
             yield None, (sections if sections else data)
 
-    def analyze_genealogy(self, book: str, vul_text: str = '') -> dict:
-        """Return manuscript transmission genealogy (stemma) for a biblical book.
+    def analyze_genealogy(self, book: str, vul_text: str = '',
+                          graph_text: str = '', dss_sigla: str = '') -> dict:
+        """Return the model's commentary on the fixed transmission graph of a book.
 
-        Returns dict with 'stemma_nodes', 'stemma_edges', 'key_divergences', etc.
-        On error: returns {'error': ..., 'stemma_nodes': [], 'stemma_edges': [], ...}.
+        The graph itself is built in code (biblical_core.genealogy_graph) and
+        merged at serve time; graph_text is its listing for the prompt.
+        Returns dict with 'archetype_description', 'key_divergences',
+        'transmission_narrative', 'transmission_plain', 'graph_comments',
+        'proposed_edges', 'bibcrit_assessment'.
         """
         model          = GENEALOGY_MODEL
         prompt_version = PROMPT_VERSIONS['genealogy']
@@ -1802,9 +1805,9 @@ class ClaudePipeline:
         if not self._client:
             return {
                 'error': 'No API key configured. Set ANTHROPIC_API_KEY environment variable.',
-                'book': book, 'stemma_nodes': [], 'stemma_edges': [],
-                'key_divergences': [], 'transmission_narrative': '',
+                'book': book, 'key_divergences': [], 'transmission_narrative': '',
                 'transmission_plain': '', 'archetype_description': '',
+                'graph_comments': [], 'proposed_edges': [],
                 'bibcrit_assessment': {'title': '', 'plain': '', 'confidence': 0.0},
             }
 
@@ -1815,20 +1818,27 @@ class ClaudePipeline:
                     f"Monthly analysis budget of ${self._cap_usd:.2f} reached. "
                     "Please try again next month or donate to increase the cap."
                 ),
-                'book': book, 'stemma_nodes': [], 'stemma_edges': [],
-                'key_divergences': [], 'transmission_narrative': '',
+                'book': book, 'key_divergences': [], 'transmission_narrative': '',
                 'transmission_plain': '', 'archetype_description': '',
+                'graph_comments': [], 'proposed_edges': [],
                 'bibcrit_assessment': {'title': '', 'plain': '', 'confidence': 0.0},
             }
 
+        if not graph_text:
+            from biblical_core.genealogy_graph import build_graph, graph_for_prompt
+            graph_text = graph_for_prompt(build_graph(book))
         template = self.load_prompt('genealogy', prompt_version)
         user_content = (
             template
-            .replace('{{BOOK}}',     book)
-            .replace('{{VUL_TEXT}}', vul_text)
+            .replace('{{BOOK}}',      book)
+            .replace('{{GRAPH}}',     graph_text)
+            .replace('{{DSS_SIGLA}}', dss_sigla or 'none')
+            .replace('{{VUL_TEXT}}',  vul_text)
         ) if template else (
-            f'Book: {book}\nVulgate sample: {vul_text or "(not loaded)"}\n'
-            'Construct a manuscript transmission genealogy (stemma). Return JSON with stemma_nodes and stemma_edges arrays.'
+            f'Book: {book}\nFixed transmission graph:\n{graph_text}\n'
+            'Write commentary on this graph without redrawing it. Return JSON with '
+            'archetype_description, key_divergences, transmission_narrative, '
+            'transmission_plain, graph_comments, proposed_edges, bibcrit_assessment.'
         )
 
         response = self._client.messages.create(
@@ -1846,11 +1856,12 @@ class ClaudePipeline:
 
         raw  = response.content[0].text
         data = _parse_json_response(raw)
-        data['discovery_ready'] = True
-        self.save_cache(book, tool, prompt_version, model, data)
+        if 'parse_error' not in data:
+            self.save_cache(book, tool, prompt_version, model, data)
         return data
 
-    def stream_genealogy(self, book: str, vul_text: str = ''):
+    def stream_genealogy(self, book: str, vul_text: str = '',
+                         graph_text: str = '', dss_sigla: str = ''):
         """Streaming version of analyze_genealogy().
 
         Yields (key, value) pairs as each JSON section completes,
@@ -1877,14 +1888,21 @@ class ClaudePipeline:
             yield None, {'error': 'Monthly budget reached.'}
             return
 
+        if not graph_text:
+            from biblical_core.genealogy_graph import build_graph, graph_for_prompt
+            graph_text = graph_for_prompt(build_graph(book))
         template = self.load_prompt('genealogy', prompt_version)
         user_content = (
             template
-            .replace('{{BOOK}}',     book)
-            .replace('{{VUL_TEXT}}', vul_text)
+            .replace('{{BOOK}}',      book)
+            .replace('{{GRAPH}}',     graph_text)
+            .replace('{{DSS_SIGLA}}', dss_sigla or 'none')
+            .replace('{{VUL_TEXT}}',  vul_text)
         ) if template else (
-            f'Book: {book}\nVulgate sample: {vul_text or "(not loaded)"}\n'
-            'Construct a manuscript transmission genealogy (stemma). Return JSON with stemma_nodes and stemma_edges arrays.'
+            f'Book: {book}\nFixed transmission graph:\n{graph_text}\n'
+            'Write commentary on this graph without redrawing it. Return JSON with '
+            'archetype_description, key_divergences, transmission_narrative, '
+            'transmission_plain, graph_comments, proposed_edges, bibcrit_assessment.'
         )
 
         sections: dict = {}
@@ -1909,14 +1927,11 @@ class ClaudePipeline:
             self.record_spend(in_tok * _SONNET_COST_IN + out_tok * _SONNET_COST_OUT)
 
         data = _parse_json_response(full_text)
-        data['discovery_ready'] = True
         if 'parse_error' not in data:
             self.save_cache(book, tool, prompt_version, model, data)
             yield None, data
         else:
-            fallback = sections if sections else data
-            fallback['discovery_ready'] = True
-            yield None, fallback
+            yield None, (sections if sections else data)
 
     def analyze_targum(self, reference: str, mt_text: str = '',
                        lxx_text: str = '', targ_text: str = '',
@@ -3073,6 +3088,7 @@ def _detect_tool(data: dict) -> str:
     if 'metzger_rating' in data:      return 'nt_text'   # legacy nt_text v1
     if 'citations' in data:           return 'patristic'
     if 'stemma_nodes' in data:        return 'genealogy'
+    if 'proposed_edges' in data:      return 'genealogy'
     return 'divergence'
 
 
@@ -3298,7 +3314,7 @@ def _extract_cards_scribal(reference: str, data: dict, min_confidence: float) ->
 def _extract_cards_genealogy(reference: str, data: dict, min_confidence: float) -> list:
     ass = data.get('bibcrit_assessment', {})
     plain = ass.get('plain', '') or data.get('transmission_plain', '')
-    conf  = ass.get('confidence', 0) or 0.75
+    conf  = ass.get('confidence', 0) or 0
     if not plain or conf < min_confidence:
         return []
     return [{

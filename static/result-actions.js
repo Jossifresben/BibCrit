@@ -434,7 +434,7 @@
 
     else if (tool === 'genealogy') {
       if (data.period_range)         lines.push('Period: ' + data.period_range, '');
-      if (data.archetype_description) lines.push('ARCHETYPE', data.archetype_description, '');
+      if (data.archetype_description) lines.push('EARLIEST RECOVERABLE TEXT', data.archetype_description, '');
       if (data.transmission_plain)   lines.push('TRANSMISSION HISTORY', data.transmission_plain, '');
       if (data.transmission_narrative) lines.push('TECHNICAL NARRATIVE', data.transmission_narrative, '');
       var nodes = data.stemma_nodes || [];
@@ -453,11 +453,19 @@
         });
         lines.push('');
       }
+      if (data.graph_status) lines.push('GRAPH STATUS: ' + data.graph_status + (data.skeleton_version ? ' (skeleton v' + data.skeleton_version + ')' : ''), '');
       var edges = data.stemma_edges || [];
       if (edges.length) {
         lines.push('STEMMA EDGES');
         edges.forEach(function(e) {
-          lines.push('  ' + (e.from||'') + ' → ' + (e.to||''));
+          lines.push('  ' + (e.from||'') + ' → ' + (e.to||'') +
+            (e.relation ? '  [' + (e.relation_label || e.relation) + ']' : '') +
+            (e.origin === 'model' ? '  (model suggestion)' : '') +
+            (e.debated ? '  (debated)' : ''));
+          if (e.note) lines.push('    ' + e.note);
+          (e.sources || []).forEach(function(src) {
+            lines.push('    Source: ' + src.citation + ', ' + src.locus + (e.locus_checked ? '' : ' (locus not yet checked)'));
+          });
         });
         lines.push('');
       }

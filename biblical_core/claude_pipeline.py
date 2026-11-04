@@ -238,9 +238,9 @@ _CHIASM_SYSTEM = (
     "You are a specialist in biblical literary structure with deep expertise in "
     "chiasm and concentric compositions in the Hebrew Bible. You apply the "
     "methodology of Nils Lund (1942), John Welch (1981), David Dorsey (1999), "
-    "and Jerome Walsh (2001). You identify A-B-C-X-C'-B'-A' concentric structures, "
-    "parallel panels, inclusios, and refrains. You distinguish genuine chiastic "
-    "structures from coincidental parallelism using multiple corroborating criteria. "
+    "and Jerome Walsh (2001). You know that such patterns are easy to find in almost "
+    "any text, that most passages have none, and that a plausible description is not "
+    "evidence. You report 'no structure' unless the words of the text compel otherwise. "
     "CRITICAL: Return ONLY raw JSON. No markdown, no code fences, no backticks, "
     "no prose before or after. The response must start with { and end with }."
 )
@@ -2804,7 +2804,8 @@ class ClaudePipeline:
         """Return chiasm/literary structure analysis for a biblical passage.
 
         Returns dict with 'structure_detected', 'elements', 'pivot', 'correspondences',
-        'overall_confidence', 'theological_significance', 'bibcrit_hypothesis'.
+        'theological_significance', 'bibcrit_hypothesis'. The route adds the code's
+        check of the proposal (biblical_core/chiasm_check.py).
         On error: returns {'error': ..., 'elements': []}.
         """
         model          = CHIASM_MODEL
@@ -2819,9 +2820,9 @@ class ClaudePipeline:
             return {
                 'error': 'No API key configured. Set ANTHROPIC_API_KEY environment variable.',
                 'elements': [], 'structure_detected': False, 'structure_type': 'none',
-                'pivot': None, 'correspondences': [], 'overall_confidence': 0.0,
+                'pivot': None, 'correspondences': [],
                 'theological_significance': '', 'scholarly_citations': '',
-                'bibcrit_hypothesis': {'title': '', 'reasoning': '', 'confidence': 0.0},
+                'bibcrit_hypothesis': None,
             }
 
         budget = self.get_budget()
@@ -2832,9 +2833,9 @@ class ClaudePipeline:
                     "Please try again next month or donate to increase the cap."
                 ),
                 'elements': [], 'structure_detected': False, 'structure_type': 'none',
-                'pivot': None, 'correspondences': [], 'overall_confidence': 0.0,
+                'pivot': None, 'correspondences': [],
                 'theological_significance': '', 'scholarly_citations': '',
-                'bibcrit_hypothesis': {'title': '', 'reasoning': '', 'confidence': 0.0},
+                'bibcrit_hypothesis': None,
             }
 
         template = self.load_prompt('chiasm', prompt_version)

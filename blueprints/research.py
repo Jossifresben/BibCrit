@@ -194,7 +194,7 @@ _OPENAPI_SPEC = {
             "get": {
                 "tags": ["Analysis"],
                 "summary": "Chiasm & Literary Structure Detector",
-                "description": "Detects concentric structures (A-B-C-Bʹ-Aʹ), parallel panels, inclusios, and refrains. Based on Lund (1942), Welch (1981), Dorsey (1999).",
+                "description": "The model proposes a concentric structure, parallel panels or an inclusio, or none. Code checks the proposal by comparing the lemmas shared by paired units with every other pairing of those units, returned as structure_check.",
                 "operationId": "streamChiasm",
                 "parameters": [
                     {"name": "ref", "in": "query", "required": True, "schema": {"type": "string"}},

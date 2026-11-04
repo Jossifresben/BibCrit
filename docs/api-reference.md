@@ -970,7 +970,7 @@ HTTP 501
 
 ### GET /api/chiasm/stream
 
-**Description:** SSE stream. Detects chiastic and concentric literary structures in a biblical passage — identifying A-B-C-B′-A′ patterns, parallel panels, inclusios, and refrains. Methodology: Lund, Welch, Dorsey, Walsh.
+**Description:** SSE stream. The model proposes a chiastic or concentric structure, parallel panels or an inclusio, or none, and code checks the proposal against the Hebrew text.
 
 **Response format:** `text/event-stream`
 
@@ -998,58 +998,51 @@ HTTP 501
 
 #### `done` Payload Schema
 
+The model proposes; `structure_check` is computed by code on every response and is never cached. The model gives no confidence or score.
+
 ```json
 {
   "type": "done",
   "data": {
     "reference": "Amos 5:1-17",
-    "structure_type": "chiasm",
+    "passage": "Amos 5:1-17",
+    "structure_detected": true,
+    "structure_type": "concentric",
+    "evidence_note": "The strongest evidence, and its main weakness",
     "elements": [
-      {
-        "label": "A",
-        "verses": "5:1-3",
-        "description": "Death and mourning — Israel fallen",
-        "mirror_label": "A′",
-        "text_snippet": "Fallen, no more to rise…"
-      },
-      {
-        "label": "B",
-        "verses": "5:4-6",
-        "description": "Seek YHWH and live",
-        "mirror_label": "B′"
-      },
-      {
-        "label": "C",
-        "verses": "5:7",
-        "description": "Social injustice — justice turned to wormwood",
-        "mirror_label": "C′"
-      },
-      {
-        "label": "X",
-        "verses": "5:8-9",
-        "description": "Doxology — YHWH's cosmic sovereignty (turning point)",
-        "mirror_label": null
-      }
+      {"label": "A", "verses": "5:1-3", "summary": "Lament over fallen Israel", "text_excerpt": "נָפְלָה לֹא־תֹוסִיף קוּם"}
     ],
-    "turning_point": "5:8-9",
-    "structure_confidence": 0.85,
-    "synthesis": "Amos 5:1-17 displays a clear chiastic structure centred on the doxology…",
-    "scholarly_debate": "Scholars dispute whether vv. 8-9 are a later insertion…",
-    "cached": false,
-    "model": "claude-sonnet-4-6"
+    "pivot": {"label": "X", "verses": "5:8-9", "summary": "...", "theological_weight": "..."},
+    "correspondences": [{"pair": ["A", "A'"], "evidence": "..."}],
+    "theological_significance": "...",
+    "scholarly_citations": "...",
+    "bibcrit_hypothesis": {"title": "...", "reasoning": "..."},
+    "structure_check": {
+      "verdict": "not_distinguished",
+      "pairs": [{"pair": ["A", "A'"], "verses": ["5:1-3", "5:16-17"], "shared": [], "shared_count": 0}],
+      "pairings_total": 15,
+      "pairings_compared": 15,
+      "pairings_at_least": 8,
+      "sampled": false,
+      "has_half_verses": false
+    }
   }
 }
 ```
 
-**`elements` item schema:**
+**`structure_check.verdict`:**
 
-| Field        | Type         | Description                                      |
-|--------------|--------------|--------------------------------------------------|
-| label        | string       | Element label: `A`, `B`, `C`, `X`, `A′`, etc.   |
-| verses       | string       | Verse range for this element                     |
-| description  | string       | Content summary                                  |
-| mirror_label | string\|null | Corresponding mirror element label (null for pivot) |
-| text_snippet | string       | Brief text excerpt (optional)                    |
+| Value | Meaning |
+|-------|---------|
+| `stands_out` | At most 15% of the possible pairings score as well. A working convention, not a significance test. |
+| `not_distinguished` | More than 15% of the pairings score as well. |
+| `too_few_units` | Fewer than 3 pairs, so too few pairings to compare. |
+| `no_shared_words` | No pair shares a content lemma. |
+| `not_checkable` | Units could not be read, fall within one verse, or the passage has no Hebrew text. |
+
+`structure_check` is `null` when no structure is proposed. Above 7 pairs, the rank comes from a fixed-seed sample and `sampled` is `true`.
+
+The check counts repeated content lemmas only, leaving out the divine names, "say", "be" and "all". It does not test themes, and the units were chosen by the model after it saw the text. Half-verse units are read as whole verses.
 
 #### Example curl
 

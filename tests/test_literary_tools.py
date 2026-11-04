@@ -34,15 +34,13 @@ def test_analyze_chiasm_cache_roundtrip(tmp_path):
         'structure_detected': True,
         'structure_type': 'concentric',
         'elements': [{'label': 'A', 'verses': '5:1-3', 'summary': 'Lament',
-                      'text_excerpt': 'Fallen, no more', 'confidence': 0.88}],
+                      'text_excerpt': 'Fallen, no more'}],
         'pivot': {'label': 'X', 'verses': '5:8-9', 'summary': 'Doxology',
                   'theological_weight': "God's sovereignty grounds the ethics."},
         'correspondences': [],
-        'overall_confidence': 0.85,
-        'methodology_citations': 'Dorsey 1999 ch.11',
         'theological_significance': 'Test significance.',
         'scholarly_citations': 'Dorsey, Wolff.',
-        'bibcrit_hypothesis': {'title': 'Doxology as pivot', 'reasoning': 'test', 'confidence': 0.82},
+        'bibcrit_hypothesis': {'title': 'Doxology as pivot', 'reasoning': 'test'},
         'discovery_ready': True,
     }
     p.save_cache('Amos 5:1-17', 'chiasm', 'v1', CHIASM_MODEL, fake)

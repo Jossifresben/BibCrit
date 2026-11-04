@@ -5,6 +5,7 @@ import time
 import threading
 from queue import Queue, Empty
 from flask import Blueprint, render_template, request, Response, stream_with_context
+from biblical_core.chiasm_check import check_structure
 from biblical_core.hebrew_text import join_words
 from biblical_core.claude_pipeline import CHIASM_MODEL, SOURCE_MODEL, CACHE_META_KEYS, PROMPT_VERSIONS
 from biblical_core.ref_utils import estimate_verse_count, is_pentateuch_reference, TOOL_VERSE_LIMITS
@@ -104,6 +105,12 @@ def source():
     return render_template('source.html', lang=lang, reference=reference, t=state.t)
 
 
+def _with_structure_check(result: dict, reference: str) -> dict:
+    """Computed on every response and never cached, so a stored proposal gets the current check."""
+    result['structure_check'] = check_structure(result, reference, state.corpus)
+    return result
+
+
 # ── SSE streaming endpoints ────────────────────────────────────────────────
 
 @literary_bp.route('/api/chiasm/stream')
@@ -144,7 +151,7 @@ def api_chiasm_stream():
             if cached_es:
                 yield event('step', msg=_step(lang, 'found_es'))
                 cached_es['reference'] = reference
-                yield event('done', data=cached_es)
+                yield event('done', data=_with_structure_check(cached_es, reference))
                 return
 
         # Step 2: check cache
@@ -220,7 +227,7 @@ def api_chiasm_stream():
                     yield ': keepalive\n\n'
             result = _tr_box[0] or result
 
-        yield event('done', data=result)
+        yield event('done', data=_with_structure_check(result, reference))
 
     return Response(
         stream_with_context(generate()),

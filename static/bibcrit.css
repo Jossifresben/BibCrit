@@ -2292,12 +2292,6 @@ body[data-persona="student"] .tool-header { border-top-color: #059669; }
   color: var(--fg, #1a1a1a);
   line-height: 1.45;
 }
-.chiasm-conf {
-  font-size: 0.72em;
-  color: var(--muted, #888);
-  white-space: nowrap;
-  margin-left: auto;
-}
 .chiasm-pivot-note {
   margin-top: 10px;
   padding: 10px 12px;
@@ -2306,13 +2300,13 @@ body[data-persona="student"] .tool-header { border-top-color: #059669; }
   font-size: 0.9em;
   line-height: 1.5;
 }
-.chiasm-overall-conf {
+.chiasm-evidence-note {
   margin-top: 10px;
   font-size: 0.88em;
-  color: var(--fg, #1a1a1a);
-  padding-top: 10px;
-  border-top: 1px solid var(--border, #e0ddd5);
 }
+.chiasm-check { border-left: 3px solid var(--muted, #888); }
+.chiasm-check-stands_out { border-left-color: var(--accent, #2563eb); }
+.chiasm-check-verdict { font-weight: 600; }
 .chiasm-corr-table {
   width: 100%;
   border-collapse: collapse;

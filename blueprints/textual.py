@@ -877,7 +877,7 @@ def api_verses():
         return jsonify({'error': 'book parameter required'}), 400
     if state.corpus is None:
         return jsonify({'verses': []})
-    verses = state.corpus.get_verses(book, chapter, tradition)
+    verses = state.corpus.get_verse_labels(book, chapter, tradition)
     return jsonify({'verses': verses})
 textual_bp.add_url_rule('/api/v1/verses', view_func=api_verses)
 

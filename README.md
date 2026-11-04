@@ -60,7 +60,7 @@ Free, open-access web tool for biblical textual criticism at [bibcrit.com](https
 | Corpus | Source | Path |
 |---|---|---|
 | **MT** | [ETCBC/BHSA](https://github.com/ETCBC/bhsa) via Text-Fabric | `data/corpora/mt_etcbc/` |
-| **LXX** | Rahlfs (ingested via `ingest_lxx_rahlfs.py`) | `data/corpora/lxx_stepbible/` |
+| **LXX** | Rahlfs (ingested via `ingest_lxx_rahlfs.py`): 39 books, 466,041 words. Lettered verses are separate (`1 Kings 12:24a`). Daniel is Theodotion; Susanna and Bel are excluded | `data/corpora/lxx_stepbible/` |
 | **DSS** | [ETCBC/DSS](https://github.com/ETCBC/dss) via Text-Fabric — 1QIsaᵃ, 4QSamᵃ, 11QPaleoLev, 4QDeutn | `data/corpora/dss/` |
 | **SP** | [dt-ucph/sp](https://github.com/dt-ucph/sp) via Text-Fabric | `data/corpora/sp_etcbc/` |
 | **GNT** | [SBLGNT](https://github.com/LogosBible/SBLGNT) | `data/corpora/gnt_opengnt/` |

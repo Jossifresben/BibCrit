@@ -12,6 +12,7 @@ Render instance even with full OT + NT corpora on disk.
 
 import csv
 import os
+import re
 from collections import OrderedDict
 from dataclasses import dataclass
 
@@ -198,18 +199,20 @@ class BiblicalCorpus:
             if ':' not in span:
                 return self.get_chapter_words(book, int(span), tradition)
             start, _, end = span.partition('-')
-            c1, v1 = (int(x) for x in start.split(':'))
+            first_chapter, first_label = start.split(':')
+            c1 = int(first_chapter)
             if not end:
                 return self.get_verse_words(ref, tradition)
-            c2, v2 = (int(x) for x in end.split(':')) if ':' in end else (c1, int(end))
+            c2, last_label = end.split(':') if ':' in end else (c1, end)
+            c2 = int(c2)
+            low, high = (c1, *_verse_key(first_label)), (c2, *_verse_key(last_label))
         except ValueError:
             return []
         words = []
         for chapter in range(c1, c2 + 1):
-            for v in self.get_verses(book, chapter, tradition):
-                if (chapter, v) < (c1, v1) or (chapter, v) > (c2, v2):
-                    continue
-                words.extend(self.get_verse_words(f'{book} {chapter}:{v}', tradition))
+            for label in self.get_verse_labels(book, chapter, tradition):
+                if low <= (chapter, *_verse_key(str(label))) <= high:
+                    words.extend(self.get_verse_words(f'{book} {chapter}:{label}', tradition))
         return words
 
     def get_chapter_words(self, book: str, chapter: int, tradition: str) -> list:
@@ -218,9 +221,8 @@ class BiblicalCorpus:
         Used for chapter-level references (e.g. 'Genesis 5') where the corpus
         stores individual verse keys like 'Genesis 5:1', 'Genesis 5:2', …
         """
-        verse_nums = self.get_verses(book, chapter, tradition)
         words = []
-        for v in verse_nums:
+        for v in self.get_verse_labels(book, chapter, tradition):
             words.extend(self.get_verse_words(f'{book} {chapter}:{v}', tradition))
         return words
 
@@ -273,17 +275,24 @@ class BiblicalCorpus:
         return sorted(chapters)
 
     def get_verses(self, book: str, chapter: int, tradition: str) -> list:
-        """Return sorted verse numbers for a book+chapter in this tradition."""
+        """Return sorted whole-number verses for a book+chapter in this tradition."""
+        return [v for v in self.get_verse_labels(book, chapter, tradition) if isinstance(v, int)]
+
+    def get_verse_labels(self, book: str, chapter: int, tradition: str) -> list:
+        """Return every verse in order, with Rahlfs' lettered verses as strings: [23, 24, '24a', 25].
+
+        A lettered verse is Greek text with no verse number of its own, such as
+        1 Kings 12:24a-z or the additions to Esther. It is a separate verse, so
+        'Book 12:24' pairs with the Hebrew verse and 'Book 12:24a' asks for the plus.
+        """
         self._ensure_book_loaded(book, tradition)
         prefix = f'{book} {chapter}:'
-        verses: set = set()
+        labels: set = set()
         for (ref, trad) in self._words:
-            if trad != tradition:
-                continue
-            if not ref.startswith(prefix):
-                continue
-            verses.add(int(ref[len(prefix):]))
-        return sorted(verses)
+            if trad == tradition and ref.startswith(prefix):
+                labels.add(ref[len(prefix):])
+        ordered = sorted(labels, key=_verse_key)
+        return [int(v) if v.isdigit() else v for v in ordered]
 
     # Legacy compat: called by old code that expected load_all() ─────────────
 
@@ -331,6 +340,14 @@ def _chapter_from_ref(reference: str) -> int:
     return int(chv.split(':')[0])
 
 
+def _verse_key(label: str) -> tuple:
+    """'24a' → (24, 'a'), so a lettered verse sorts after its base verse. ValueError if neither."""
+    match = re.fullmatch(r'(\d+)([a-z]*)', label.strip())
+    if not match:
+        raise ValueError(f'Not a verse label: {label!r}')
+    return int(match.group(1)), match.group(2)
+
+
 def _norm_ref(reference: str) -> str:
     """Normalize legacy book name variants to match ETCBC canonical names.
 
@@ -338,6 +355,7 @@ def _norm_ref(reference: str) -> str:
     """
     _ALIASES = {
         'Psalm ': 'Psalms ',
+        'Song of songs ': 'Song of Songs ',
     }
     for alias, canonical in _ALIASES.items():
         if reference.startswith(alias):

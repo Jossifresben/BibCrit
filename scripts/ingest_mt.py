@@ -48,7 +48,7 @@ def ingest(out_dir: str) -> None:
 
     for book_node in F.otype.s('book'):  # noqa: F821
         book_name_raw = T.bookName(book_node)  # noqa: F821
-        book_name = book_name_raw.replace('_', ' ')
+        book_name = book_name_raw.replace('_', ' ').replace('Song of songs', 'Song of Songs')
         book_order = BOOK_ORDER.get(book_name_raw, 99)
 
         if book_name != current_book:

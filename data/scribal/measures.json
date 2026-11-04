@@ -8,31 +8,31 @@
   },
   "1 Kings": {
    "kai_share": 0.993,
-   "length_correlation": 0.695,
+   "length_correlation": 0.705,
    "verses_compared": 742,
-   "word_ratio": 1.085
+   "word_ratio": 1.083
   },
   "1 Samuel": {
    "kai_share": 0.996,
-   "length_correlation": 0.868,
+   "length_correlation": 0.871,
    "verses_compared": 772,
    "word_ratio": 1.105
   },
   "2 Chronicles": {
    "kai_share": 0.999,
-   "length_correlation": 0.927,
+   "length_correlation": 0.94,
    "verses_compared": 821,
-   "word_ratio": 1.074
+   "word_ratio": 1.071
   },
   "2 Kings": {
    "kai_share": 0.996,
-   "length_correlation": 0.915,
+   "length_correlation": 0.92,
    "verses_compared": 719,
    "word_ratio": 1.095
   },
   "2 Samuel": {
    "kai_share": 0.991,
-   "length_correlation": 0.93,
+   "length_correlation": 0.931,
    "verses_compared": 695,
    "word_ratio": 1.13
   },
@@ -43,8 +43,8 @@
    "word_ratio": 1.172
   },
   "Daniel": {
-   "kai_share": 0.966,
-   "length_correlation": 0.79,
+   "kai_share": 0.991,
+   "length_correlation": 0.799,
    "verses_compared": 357,
    "word_ratio": 1.148
   },
@@ -61,20 +61,20 @@
    "word_ratio": 1.083
   },
   "Esther": {
-   "kai_share": 0.825,
-   "length_correlation": 0.746,
+   "kai_share": 0.832,
+   "length_correlation": 0.781,
    "verses_compared": 163,
-   "word_ratio": 0.846
+   "word_ratio": 0.826
   },
   "Exodus": {
    "kai_share": 0.858,
-   "length_correlation": 0.827,
+   "length_correlation": 0.83,
    "verses_compared": 1163,
    "word_ratio": 1.087
   },
   "Ezekiel": {
-   "kai_share": 0.979,
-   "length_correlation": 0.869,
+   "kai_share": 0.989,
+   "length_correlation": 0.872,
    "verses_compared": 1267,
    "word_ratio": 1.15
   },
@@ -116,13 +116,13 @@
   },
   "Jeremiah": {
    "kai_share": 0.991,
-   "length_correlation": 0.447,
-   "verses_compared": 1119,
-   "word_ratio": 1.077
+   "length_correlation": 0.449,
+   "verses_compared": 1120,
+   "word_ratio": 1.078
   },
   "Job": {
    "kai_share": 0.445,
-   "length_correlation": 0.561,
+   "length_correlation": 0.574,
    "verses_compared": 1069,
    "word_ratio": 1.25
   },
@@ -133,14 +133,14 @@
    "word_ratio": 1.2
   },
   "Jonah": {
-   "kai_share": 0.96,
-   "length_correlation": 0.936,
+   "kai_share": 0.97,
+   "length_correlation": 0.939,
    "verses_compared": 48,
-   "word_ratio": 1.116
+   "word_ratio": 1.113
   },
   "Joshua": {
    "kai_share": 1.0,
-   "length_correlation": 0.785,
+   "length_correlation": 0.795,
    "verses_compared": 95,
    "word_ratio": 1.0
   },
@@ -180,21 +180,33 @@
    "verses_compared": 47,
    "word_ratio": 1.267
   },
+  "Nehemiah": {
+   "kai_share": 0.999,
+   "length_correlation": 0.938,
+   "verses_compared": 391,
+   "word_ratio": 1.0
+  },
   "Numbers": {
    "kai_share": 0.971,
    "length_correlation": 0.917,
    "verses_compared": 1287,
    "word_ratio": 1.071
   },
+  "Obadiah": {
+   "kai_share": 0.923,
+   "length_correlation": 0.857,
+   "verses_compared": 21,
+   "word_ratio": 1.2
+  },
   "Proverbs": {
    "kai_share": 0.455,
-   "length_correlation": 0.295,
+   "length_correlation": 0.338,
    "verses_compared": 753,
-   "word_ratio": 1.222
+   "word_ratio": 1.2
   },
   "Psalms": {
    "kai_share": 0.946,
-   "length_correlation": 0.696,
+   "length_correlation": 0.697,
    "verses_compared": 2526,
    "word_ratio": 1.4
   },
@@ -203,6 +215,12 @@
    "length_correlation": 0.896,
    "verses_compared": 85,
    "word_ratio": 1.15
+  },
+  "Song of Songs": {
+   "kai_share": 1.0,
+   "length_correlation": 0.914,
+   "verses_compared": 117,
+   "word_ratio": 1.2
   },
   "Zechariah": {
    "kai_share": 0.986,
@@ -220,18 +238,18 @@
  "ranges": {
   "kai_share": {
    "max": 1.0,
-   "median": 0.981,
+   "median": 0.983,
    "min": 0.445
   },
   "length_correlation": {
    "max": 0.98,
-   "median": 0.902,
-   "min": 0.295
+   "median": 0.904,
+   "min": 0.338
   },
   "word_ratio": {
    "max": 1.4,
-   "median": 1.129,
-   "min": 0.846
+   "median": 1.13,
+   "min": 0.826
   }
  }
 }

@@ -8,6 +8,7 @@ Writes one CSV per book, e.g. genesis.csv, matthew.csv.
 Schema: book_order,book,chapter,verse,reference,position,word_text,lemma,morph,strong,manuscript,tradition
 """
 
+from ingest_lxx_rahlfs import _lxx_psalm_ch_vs_to_mt
 import argparse
 import csv
 import io
@@ -160,14 +161,18 @@ def main():
                 verse_text = row['t']
                 if not verse_text:
                     continue
-                reference = f"{book_name} {row['c']}:{row['v']}"
+                chapter, verse = row['c'], row['v']
+                # The Clementine Psalter has Greek numbering; BibCrit's references are Hebrew.
+                if book_name == 'Psalms':
+                    chapter, verse = _lxx_psalm_ch_vs_to_mt(int(chapter), int(verse))
+                reference = f"{book_name} {chapter}:{verse}"
                 words = verse_text.split()
                 for pos, word in enumerate(words, start=1):
                     writer.writerow({
                         'book_order': book_order,
                         'book':       book_name,
-                        'chapter':    row['c'],
-                        'verse':      row['v'],
+                        'chapter':    chapter,
+                        'verse':      verse,
                         'reference':  reference,
                         'position':   pos,
                         'word_text':  word,

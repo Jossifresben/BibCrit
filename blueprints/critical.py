@@ -406,14 +406,25 @@ def api_theological_stream():
         yield event('step', msg=_step(lang, 'load_verse'))
         mt_words  = corpus.get_passage_words(reference, 'MT')  if corpus else []
         lxx_words = corpus.get_passage_words(reference, 'LXX') if corpus else []
-        mt_text   = ' '.join(w.word_text for w in mt_words)  if mt_words  else ''
+        mt_text   = join_words(mt_words)
         lxx_text  = ' '.join(w.word_text for w in lxx_words) if lxx_words else ''
+        targ_words = corpus.get_passage_words(reference, 'TARG') if corpus else []
+        pesh_words = corpus.get_passage_words(reference, 'PESH') if corpus else []
+        texts = {
+            'mt': mt_text, 'lxx': lxx_text,
+            'targ': ' '.join(w.word_text for w in targ_words or []),
+            'pesh': ' '.join(w.word_text for w in pesh_words or []),
+            'sp': join_words(corpus.get_passage_words(reference, 'SP') if corpus else []),
+        }
 
         if mt_text or lxx_text:
             yield event('section', key='_corpus', data={
                 'mt_text':  mt_text,
                 'lxx_text': lxx_text,
             })
+        else:
+            # A book name, or text the corpus lacks: every reading is from memory.
+            yield event('section', key='_no_corpus', data=True)
 
         if lang == 'es':
             cached_es = pipeline.get_cached_es(reference, 'theological', _THEOLOGICAL_PROMPT, THEOLOGICAL_MODEL)
@@ -440,7 +451,7 @@ def api_theological_stream():
 
             def _run_theological():
                 try:
-                    for key, value in pipeline.stream_theological(reference, vul_text):
+                    for key, value in pipeline.stream_theological(reference, vul_text, texts):
                         if key is None:
                             # Epilogue: value is the final result dict
                             q.put(('done', None, value))

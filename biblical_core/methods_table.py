@@ -18,9 +18,9 @@ _NO_CHECK = {'en': 'Nothing. The output is not checked.', 'es': 'Nada. El result
 
 TOOLS = [
     {
-        'key': 'divergence', 'path': 'divergence', 'i18n': 'tool_divergence_title', 'tier': HYBRID, 'status': NOT_YET,
+        'key': 'divergence', 'path': 'divergence', 'i18n': 'tool_divergence_title', 'tier': HYBRID, 'status': REVISED,
         'code': _NO_CHECK,
-        'text': {'en': 'MT and LXX.', 'es': 'TM y LXX.'},
+        'text': {'en': 'MT, LXX, and any scroll text in the corpus.', 'es': 'TM, LXX y el texto de los rollos que haya en el corpus.'},
         'model': {'en': 'Classification of each divergence, hypotheses, citations and confidence.',
                   'es': 'Clasificación de cada divergencia, hipótesis, citas y confianza.'},
     },
@@ -33,7 +33,7 @@ TOOLS = [
                   'es': 'El hebreo sugerido, su base y razonamiento. Rollos fuera del corpus, marcados como tales.'},
     },
     {
-        'key': 'dss', 'path': 'dss', 'i18n': 'tool_dss_title', 'tier': HYBRID, 'status': NOT_YET,
+        'key': 'dss', 'path': 'dss', 'i18n': 'tool_dss_title', 'tier': HYBRID, 'status': REVISED,
         'code': _NO_CHECK,
         'text': {'en': 'MT, LXX, Dead Sea Scrolls, Samaritan Pentateuch, Peshitta and Vulgate, where the corpus has them.',
                  'es': 'TM, LXX, Rollos del Mar Muerto, Pentateuco Samaritano, Peshitta y Vulgata, donde el corpus los tenga.'},
@@ -56,11 +56,12 @@ TOOLS = [
         'model': {'en': 'Competing explanations, unranked.', 'es': 'Explicaciones en competencia, sin jerarquía.'},
     },
     {
-        'key': 'theological', 'path': 'theological', 'i18n': 'tool_theological_title', 'tier': MODEL, 'status': NOT_YET,
+        'key': 'theological', 'path': 'theological', 'i18n': 'tool_theological_title', 'tier': MODEL, 'status': REVISED,
         'code': _NO_CHECK,
-        'text': {'en': 'Vulgate only.', 'es': 'Solo la Vulgata.'},
-        'model': {'en': 'MT and LXX readings from memory, proposed revisions, motives, citations and confidence.',
-                  'es': 'Lecturas del TM y la LXX de memoria, revisiones propuestas, motivos, citas y confianza.'},
+        'text': {'en': 'For a passage: MT, LXX, Targum, Peshitta, Samaritan Pentateuch and Vulgate, where the corpus has them. For a whole book: none.',
+                 'es': 'Para un pasaje: TM, LXX, Targum, Peshitta, Pentateuco Samaritano y Vulgata, donde el corpus los tenga. Para un libro entero: ninguno.'},
+        'model': {'en': 'Whether motive explains a difference better than technique, source or copying, and citations and confidence. For a whole book, every reading is from memory.',
+                  'es': 'Si el motivo explica una diferencia mejor que la técnica, la fuente o la copia, además de citas y confianza. Para un libro entero, cada lectura es de memoria.'},
     },
     {
         'key': 'patristic', 'path': 'patristic', 'i18n': 'tool_patristic_title', 'tier': MODEL, 'status': REVISED,
@@ -95,11 +96,11 @@ TOOLS = [
                   'es': 'Observaciones y lecturas separadas según los marcos documentario, suplementario y compositivo.'},
     },
     {
-        'key': 'targum', 'path': 'targum', 'i18n': 'tool_targum_title', 'tier': HYBRID, 'status': NOT_YET,
-        'code': _NO_CHECK,
-        'text': {'en': 'MT, LXX and the Targum, where the corpus has them. Without Targum text the model works from memory.',
-                 'es': 'TM, LXX y el Targum, donde el corpus los tenga. Sin texto del Targum, el modelo trabaja de memoria.'},
-        'model': {'en': 'Comparison, categories of change, citations and confidence.', 'es': 'Comparación, categorías de cambio, citas y confianza.'},
+        'key': 'targum', 'path': 'targum', 'i18n': 'tool_targum_title', 'tier': HYBRID, 'status': REVISED,
+        'code': {'en': 'Refuses a passage with no Targum text in the corpus, without calling the model. Otherwise checks nothing.',
+                 'es': 'Rechaza un pasaje sin texto del Targum en el corpus, sin llamar al modelo. En lo demás no comprueba nada.'},
+        'text': {'en': 'MT, LXX and the Targum (Torah and Prophets).', 'es': 'TM, LXX y el Targum (Torá y Profetas).'},
+        'model': {'en': 'Comparison, categories of change and confidence.', 'es': 'Comparación, categorías de cambio y confianza.'},
     },
     {
         'key': 'nt_text', 'path': 'nt-text', 'i18n': 'tool_nt_text_title', 'tier': MODEL, 'status': REVISED,
@@ -110,14 +111,16 @@ TOOLS = [
                   'es': 'Toda la evidencia manuscrita y el juicio sobre la estabilidad del texto.'},
     },
     {
-        'key': 'nt_ot', 'path': 'nt-ot', 'i18n': 'nt_ot_tool_title', 'tier': MODEL, 'status': NOT_YET,
-        'code': _NO_CHECK,
-        'text': {'en': 'The New Testament passage only.', 'es': 'Solo el pasaje del Nuevo Testamento.'},
-        'model': {'en': 'Which Old Testament texts are used, their MT and LXX forms from memory, alignment and confidence.',
-                  'es': 'Qué textos del Antiguo Testamento se usan, sus formas del TM y la LXX de memoria, alineación y confianza.'},
+        'key': 'nt_ot', 'path': 'nt-ot', 'i18n': 'nt_ot_tool_title', 'tier': HYBRID, 'status': REVISED,
+        'code': {'en': 'Looks up the MT and Rahlfs text of each passage the model names and shows that text. Does not check the alignment.',
+                 'es': 'Busca el texto del TM y de Rahlfs de cada pasaje que nombra el modelo y muestra ese texto. No comprueba la alineación.'},
+        'text': {'en': 'The New Testament passage, then the MT and LXX of the passages named in a first call.',
+                 'es': 'El pasaje del Nuevo Testamento y luego el TM y la LXX de los pasajes nombrados en una primera llamada.'},
+        'model': {'en': 'Which Old Testament texts are used, alignment and confidence. Greek revisions are from memory.',
+                  'es': 'Qué textos del Antiguo Testamento se usan, alineación y confianza. Las revisiones griegas son de memoria.'},
     },
     {
-        'key': 'stl', 'path': 'stl', 'i18n': 'tool_stl_title', 'tier': MODEL, 'status': PARTLY,
+        'key': 'stl', 'path': 'stl', 'i18n': 'tool_stl_title', 'tier': MODEL, 'status': REVISED,
         'code': {'en': 'Counts the allusions listed per work. Does not verify them.',
                  'es': 'Cuenta las alusiones de la lista por obra. No las verifica.'},
         'text': {'en': 'MT and LXX. No Second Temple texts.', 'es': 'TM y LXX. Ningún texto del Segundo Templo.'},
@@ -125,11 +128,12 @@ TOOLS = [
                   'es': 'Cada alusión y todo lo dicho sobre las obras del Segundo Templo, con confianza.'},
     },
     {
-        'key': 'lxx_ms_variants', 'path': 'lxx-witnesses', 'i18n': 'tool_lxx_ms_title', 'tier': MODEL, 'status': NOT_YET,
-        'code': _NO_CHECK,
+        'key': 'lxx_ms_variants', 'path': 'lxx-witnesses', 'i18n': 'tool_lxx_ms_title', 'tier': MODEL, 'status': REVISED,
+        'code': {'en': 'Works out which codices survive at the passage, overrides the model on this, and flags readings given for a lost codex.',
+                 'es': 'Determina qué códices se conservan en el pasaje, corrige al modelo en esto y señala las lecturas atribuidas a un códice perdido.'},
         'text': {'en': "Rahlfs' edition only. No text of Vaticanus, Sinaiticus or Alexandrinus.",
                  'es': 'Solo la edición de Rahlfs. Ningún texto del Vaticano, el Sinaítico ni el Alejandrino.'},
-        'model': {'en': 'Every reading of the three codices, and confidence.', 'es': 'Cada lectura de los tres códices, y la confianza.'},
+        'model': {'en': 'Every reading of the three codices, from memory, and confidence.', 'es': 'Cada lectura de los tres códices, de memoria, y la confianza.'},
     },
 ]
 

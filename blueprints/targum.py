@@ -8,6 +8,7 @@ from flask import Blueprint, render_template, request, Response, stream_with_con
 from biblical_core.claude_pipeline import TARGUM_MODEL, CACHE_META_KEYS, PROMPT_VERSIONS
 from biblical_core.ref_utils import estimate_verse_count, TOOL_VERSE_LIMITS
 from biblical_core.api_auth import require_api_key
+from biblical_core.hebrew_text import join_words
 from biblical_core.rate_limit import limiter, api_key_or_ip
 import state
 
@@ -105,7 +106,7 @@ def api_targum_stream():
         lxx_words  = corpus.get_passage_words(reference, 'LXX')
         targ_words = corpus.get_passage_words(reference, 'TARG')
 
-        mt_text   = ' '.join(w.word_text for w in mt_words)   if mt_words   else ''
+        mt_text   = join_words(mt_words)
         lxx_text  = ' '.join(w.word_text for w in lxx_words)  if lxx_words  else ''
         targ_text = ' '.join(w.word_text for w in targ_words) if targ_words else ''
         manuscript = targ_words[0].manuscript if targ_words else 'Onkelos'
@@ -117,6 +118,12 @@ def api_targum_stream():
                 'mt_text': mt_text, 'lxx_text': lxx_text,
                 'targ_text': targ_text, 'manuscript': manuscript,
             })
+
+        # No Targum text in the corpus: nothing to compare, so no model call.
+        if not targ_text:
+            yield event('done', data={'reference': reference, 'no_corpus_text': True,
+                                      'mt_text': mt_text, 'lxx_text': lxx_text})
+            return
 
         if lang == 'es':
             cached_es = pipeline.get_cached_es(reference, 'targum', _TARGUM_PROMPT, TARGUM_MODEL)

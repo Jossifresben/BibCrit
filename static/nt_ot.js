@@ -59,6 +59,7 @@
     'independent':   { cls: 'align-indep',    label: 'Independent',  color: '#6c757d' },
     'conflation':    { cls: 'align-conflat',  label: 'Conflation',   color: '#e67e22' },
     'lxx_recension': { cls: 'align-lxx-rec',  label: 'LXX Recension', color: '#7b2d8b' },
+    'undecided':     { cls: 'align-indep',    label: 'Undecided',    color: '#6c757d' },
   };
 
   // ── DOM refs ──────────────────────────────────────────────────────────────
@@ -481,12 +482,12 @@
       // ── MT / LXX two-column comparison ───────────────────────────────────
       '<div class="text-form-columns">' +
         '<div class="text-form-col text-form-mt' + mtHighlight + '">' +
-          '<div class="text-form-col-label">MT form</div>' +
-          '<div class="text-form-col-value">' + _esc(a.ot_mt_form || '\u2014') + '</div>' +
+          '<div class="text-form-col-label">' + window.t('nt_ot_mt_corpus', 'MT (corpus)') + '</div>' +
+          '<div class="text-form-col-value">' + _esc(a.ot_mt_text || window.t('nt_ot_not_in_corpus', 'Not found in the corpus')) + '</div>' +
         '</div>' +
         '<div class="text-form-col text-form-lxx' + lxxHighlight + '">' +
-          '<div class="text-form-col-label">LXX form</div>' +
-          '<div class="text-form-col-value">' + _esc(a.ot_lxx_form || '\u2014') + '</div>' +
+          '<div class="text-form-col-label">' + window.t('nt_ot_lxx_corpus', 'LXX (Rahlfs, corpus)') + '</div>' +
+          '<div class="text-form-col-value">' + _esc(a.ot_lxx_text || window.t('nt_ot_not_in_corpus', 'Not found in the corpus')) + '</div>' +
         '</div>' +
       '</div>' +
 

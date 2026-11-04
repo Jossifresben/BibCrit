@@ -8,6 +8,7 @@ from flask import Blueprint, render_template, request, Response, stream_with_con
 from biblical_core.claude_pipeline import LXX_MS_MODEL, CACHE_META_KEYS, PROMPT_VERSIONS
 from biblical_core.ref_utils import estimate_verse_count, TOOL_VERSE_LIMITS
 from biblical_core.api_auth import require_api_key
+from biblical_core.uncial_coverage import apply_coverage
 from biblical_core.rate_limit import limiter, api_key_or_ip
 import state
 
@@ -109,7 +110,7 @@ def api_lxx_ms_stream():
             if cached_es:
                 yield event('step', msg=_step(lang, 'found_es'))
                 cached_es['lxx_text'] = lxx_text
-                yield event('done', data=cached_es)
+                yield event('done', data=apply_coverage(cached_es, reference))
                 return
 
         # Step 2: check English cache
@@ -190,7 +191,7 @@ def api_lxx_ms_stream():
                     yield ': keepalive\n\n'
             result = _tr_box[0]
 
-        yield event('done', data=result)
+        yield event('done', data=apply_coverage(result, reference))
 
     return Response(
         stream_with_context(generate()),

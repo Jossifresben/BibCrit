@@ -274,7 +274,7 @@ def api_source_stream():
         # Step 1: optionally load MT text for context
         yield event('step', msg=_step(lang, 'load_verse'))
         mt_words = corpus.get_passage_words(reference, 'MT')
-        mt_text  = ' '.join(w.word_text for w in mt_words) if mt_words else ''
+        mt_text  = join_words(mt_words)
 
         if lang == 'es':
             cached_es = pipeline.get_cached_es(reference, 'source', _SOURCE_PROMPT, SOURCE_MODEL)

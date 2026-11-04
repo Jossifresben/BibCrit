@@ -267,16 +267,24 @@
     var btnBibtex = document.getElementById('btn-bibtex');
     var btnShare  = document.getElementById('btn-share');
 
-    if (btnSbl && data.citations && data.citations.sbl) {
+    if (btnSbl) {
       btnSbl.onclick = function () {
-        navigator.clipboard.writeText(data.citations.sbl);
-        showToast(window.t ? window.t('toast_sbl_copied', 'SBL footnote copied!') : 'Copied!');
+        fetch('/api/export/sbl?tool=targum&ref=' + encodeURIComponent(_currentRef))
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            navigator.clipboard.writeText(d.footnote || '');
+            showToast(window.t ? window.t('toast_sbl_copied', 'SBL footnote copied!') : 'Copied!');
+          });
       };
     }
-    if (btnBibtex && data.citations && data.citations.bibtex) {
+    if (btnBibtex) {
       btnBibtex.onclick = function () {
-        navigator.clipboard.writeText(data.citations.bibtex);
-        showToast(window.t ? window.t('toast_bibtex_copied', 'BibTeX copied!') : 'Copied!');
+        fetch('/api/export/bibtex?tool=targum&ref=' + encodeURIComponent(_currentRef))
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            navigator.clipboard.writeText(d.bibtex || '');
+            showToast(window.t ? window.t('toast_bibtex_copied', 'BibTeX copied!') : 'Copied!');
+          });
       };
     }
     if (btnShare) {
@@ -494,6 +502,18 @@
           if (loadStep) loadStep.textContent = msg.msg;
         } else if (msg.type === 'section') {
           _renderSection(msg.key, msg.data);
+        } else if (msg.type === 'done' && msg.data && msg.data.no_corpus_text) {
+          _finalHandled = true;
+          es.close();
+          _hideCompactSpinner();
+          var _res = document.getElementById('results');
+          if (_res) _res.style.display = 'none';
+          var _empty = document.getElementById('empty-state');
+          if (_empty) {
+            _empty.style.display = '';
+            var _p = _empty.querySelector('p');
+            if (_p) _p.textContent = window.t('targum_no_text', 'BibCrit has no Targum text for this passage, so nothing was analysed. It may be missing from the corpus at this verse.');
+          }
         } else if (msg.type === 'done') {
           _finalHandled = true;
           es.close();

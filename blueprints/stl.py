@@ -9,6 +9,7 @@ from flask import Blueprint, render_template, request, Response, stream_with_con
 from biblical_core.claude_pipeline import STL_MODEL, CACHE_META_KEYS, PROMPT_VERSIONS
 from biblical_core.ref_utils import estimate_verse_count, TOOL_VERSE_LIMITS
 from biblical_core.api_auth import require_api_key
+from biblical_core.hebrew_text import join_words
 from biblical_core.rate_limit import limiter, api_key_or_ip
 import state
 
@@ -109,7 +110,7 @@ def api_stl_stream():
         yield event('step', msg=_step(lang, 'load_verse'))
         mt_words  = corpus.get_passage_words(reference, 'MT')
         lxx_words = corpus.get_passage_words(reference, 'LXX')
-        mt_text   = ' '.join(w.word_text for w in mt_words)  if mt_words  else ''
+        mt_text   = join_words(mt_words)
         lxx_text  = ' '.join(w.word_text for w in lxx_words) if lxx_words else ''
 
         # Emit corpus texts so the client can populate text columns immediately

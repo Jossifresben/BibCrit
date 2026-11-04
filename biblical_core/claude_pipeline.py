@@ -5,6 +5,7 @@ Budget: supabase `budget` table tracks monthly spend in USD.
 Falls back to disk cache (data/cache/) if Supabase is unavailable.
 """
 
+from biblical_core.uncial_coverage import coverage_for_prompt
 import hashlib
 import json
 import os
@@ -34,19 +35,19 @@ LXX_MS_MODEL      = 'claude-opus-4-7'
 # Cache keys, the blueprints and the Discovery filter all read from here, so
 # bumping a prompt means editing this table only.
 PROMPT_VERSIONS = {
-    'divergence':      'v2',
+    'divergence':      'v3',
     'backtranslation': 'v2',
     'scribal':         'v2',
     'numerical':       'v4',
-    'dss':             'v11',
-    'theological':     'v2',
+    'dss':             'v13',
+    'theological':     'v3',
     'patristic':       'v4',
     'genealogy':       'v4',
-    'targum':          'v1',
+    'targum':          'v2',
     'nt_text':         'v2',
-    'lxx_ms_variants': 'v1',
-    'stl':             'v1',
-    'nt_ot':           'v1',
+    'lxx_ms_variants': 'v2',
+    'stl':             'v2',
+    'nt_ot':           'v2',
     'chiasm':          'v2',
     'source':          'v2',
 }
@@ -150,18 +151,16 @@ _DSS_SYSTEM = (
     "present (bool), alignment ('sides_with_mt'|'sides_with_lxx'|'independent'), "
     "alignment_confidence (0-1), pesh_text, divergences (array of "
     "{word_position, mt_reading, lxx_reading, pesh_reading, classification, textual_implication}), "
-    "and overall_note. When no Peshitta corpus text is provided, still analyze from training knowledge "
-    "if meaningful variants exist, otherwise set pesh_witness.present to false. "
+    "and overall_note. When no Peshitta corpus text is provided, set pesh_witness.present to false. "
     "Keep dss_manuscripts for actual Dead Sea Scrolls only. "
     "CRITICAL: Return ONLY raw JSON. No markdown, no code fences, no backticks, "
     "no prose before or after. The response must start with { and end with }."
 )
 
 _THEOLOGICAL_SYSTEM = (
-    "You are a specialist in biblical theology and textual criticism with deep expertise "
-    "in theologically motivated textual changes: anthropomorphism avoidance in the LXX "
-    "and Targums, messianic heightening, harmonization tendencies, and proto-rabbinic "
-    "revision. You apply the methodology of Caird, Schaper, van der Kooij, and de Waard. "
+    "You are a specialist in textual criticism and the history of biblical interpretation. "
+    "You test whether theological motive explains a difference between textual traditions "
+    "better than translation technique, a different source or copying error. "
     "CRITICAL: Return ONLY raw JSON. No markdown, no code fences, no backticks, "
     "no prose before or after. The response must start with { and end with }."
 )
@@ -187,9 +186,8 @@ _GENEALOGY_SYSTEM = (
 
 _NT_OT_SYSTEM = (
     "You are a specialist in the New Testament's use of the Old Testament, with deep expertise in "
-    "citation technique, text form identification (MT vs. LXX vs. recensions), and the methodology "
-    "of Beale & Carson, Christopher Stanley, and Richard Hays. You determine whether NT authors "
-    "cited MT or LXX forms with philological precision. "
+    "citation technique and text form identification (MT vs. LXX vs. recensions). You compare "
+    "the NT wording with the Old Testament texts you are given, and say when they cannot decide. "
     "CRITICAL: Return ONLY raw JSON. No markdown, no code fences, no backticks, "
     "no prose before or after. The response must start with { and end with }."
 )
@@ -197,7 +195,6 @@ _NT_OT_SYSTEM = (
 _TARGUM_SYSTEM = (
     "You are a specialist in Jewish Aramaic translation technique and Targumic studies, "
     "with deep expertise in Targum Onkelos (Torah) and Targum Jonathan (Prophets). "
-    "You apply the methodology of Samely, Smelik, McNamara, and Grossfeld. "
     "CRITICAL: Return ONLY raw JSON. No markdown, no code fences, no backticks, "
     "no prose before or after. The response must start with { and end with }."
 )
@@ -216,15 +213,13 @@ _NT_TEXT_SYSTEM = (
 _LXX_MS_SYSTEM = (
     "You are a Septuagint textual critic analyzing manuscript divergences among the "
     "great LXX uncial codices: Vaticanus (B), Sinaiticus (Aleph), and Alexandrinus (A). "
-    "You describe ATTESTED variants from the standard critical apparatus — Rahlfs-Hanhart, "
-    "the Goettingen Septuaginta, Swete's apparatus, and Brooke-McLean. "
+    "You describe variants as you recall them from the standard critical apparatus (Rahlfs-Hanhart, "
+    "the Goettingen Septuaginta, Swete's apparatus, Brooke-McLean). No apparatus is in front of you. "
     "CRITICAL CONSTRAINTS, which override any instinct to be comprehensive: "
     "(1) You are NOT transcribing the diplomatic text of any manuscript. When you cite a "
     "variant, name the specific lexeme or short phrase at issue and describe how it differs. "
     "NEVER present a full reconstructed verse as if it were a codex's exact wording. "
-    "(2) Codex Sinaiticus has extensive Old Testament lacunae (most of the Octateuch and "
-    "Historical books are lost). If a witness is not extant for the passage, mark extant:false "
-    "and do not invent readings for it. "
+    "(2) The user message says which codices survive at this passage. Give no reading for a lost one. "
     "(3) When you are uncertain whether a variant is real, or which witness carries it, lower "
     "the confidence score and say so. Reporting three well-attested divergences is far better "
     "than manufacturing eight plausible ones. "
@@ -257,14 +252,9 @@ _SOURCE_SYSTEM = (
 )
 
 _STL_SYSTEM = (
-    "You are a specialist in Second Temple Judaism (516 BCE – 70 CE) with deep expertise "
-    "in 1 Enoch, Jubilees, Sirach, 4 Ezra, and Tobit. You apply the methodology of "
-    "George Nickelsburg (1 Enoch 1: Hermeneia, 2001), James VanderKam (The Book of "
-    "Jubilees, 2001), and John Collins (The Apocalyptic Imagination, 1998). You assess "
-    "allusion confidence using the criteria of Richard Hays (availability, volume, "
-    "recurrence, thematic coherence, historical plausibility, satisfaction). "
-    "For 1 Enoch specifically, also consult Michael Knibb (The Ethiopic Book of "
-    "Enoch, 1978) on textual variants. "
+    "You are a specialist in early Jewish literature of the Second Temple period and just "
+    "after it, with deep expertise in 1 Enoch, Jubilees, Sirach, Tobit and 4 Ezra. You weigh "
+    "possible allusions with Richard Hays's seven criteria, adapted from his work on Paul. "
     "CRITICAL: Return ONLY raw JSON. No markdown, no code fences, no backticks, "
     "no prose before or after. The response must start with { and end with }."
 )
@@ -1518,7 +1508,7 @@ class ClaudePipeline:
                 }
             yield None, fallback
 
-    def analyze_theological(self, reference: str, vul_text: str = '') -> dict:
+    def analyze_theological(self, reference: str, vul_text: str = '', texts: dict = None) -> dict:
         """Return theologically motivated revision analysis for a book or passage.
 
         Returns dict with 'revisions', 'summary', 'overall_assessment', etc.
@@ -1557,6 +1547,11 @@ class ClaudePipeline:
             template
             .replace('{{REFERENCE}}', reference)
             .replace('{{VUL_TEXT}}',  vul_text)
+            .replace('{{MT_TEXT}}',   (texts or {}).get('mt', ''))
+            .replace('{{LXX_TEXT}}',  (texts or {}).get('lxx', ''))
+            .replace('{{TARG_TEXT}}', (texts or {}).get('targ', ''))
+            .replace('{{PESH_TEXT}}', (texts or {}).get('pesh', ''))
+            .replace('{{SP_TEXT}}',   (texts or {}).get('sp', ''))
         ) if template else (
             f'Reference: {reference}\nVulgate: {vul_text or "(not loaded)"}\n'
             'Identify theologically motivated textual changes. Return JSON with revisions array.'
@@ -1580,7 +1575,7 @@ class ClaudePipeline:
         self.save_cache(reference, tool, prompt_version, model, data)
         return data
 
-    def stream_theological(self, reference: str, vul_text: str = ''):
+    def stream_theological(self, reference: str, vul_text: str = '', texts: dict = None):
         """Streaming version of analyze_theological().
 
         Yields (key, value) pairs as each JSON section completes,
@@ -1615,6 +1610,11 @@ class ClaudePipeline:
             template
             .replace('{{REFERENCE}}', reference)
             .replace('{{VUL_TEXT}}', vul_text)
+            .replace('{{MT_TEXT}}',   (texts or {}).get('mt', ''))
+            .replace('{{LXX_TEXT}}',  (texts or {}).get('lxx', ''))
+            .replace('{{TARG_TEXT}}', (texts or {}).get('targ', ''))
+            .replace('{{PESH_TEXT}}', (texts or {}).get('pesh', ''))
+            .replace('{{SP_TEXT}}',   (texts or {}).get('sp', ''))
         ) if template else (
             f'Reference: {reference}\nVulgate: {vul_text or "(not loaded)"}\n'
             'Identify theologically motivated textual changes. Return JSON.'
@@ -2219,6 +2219,7 @@ class ClaudePipeline:
             template
             .replace('{{REFERENCE}}', reference)
             .replace('{{LXX_TEXT}}',  lxx_text)
+            .replace('{{COVERAGE}}',  coverage_for_prompt(reference))
         ) if template else (
             f'Reference: {reference}\nLXX: {lxx_text or "(not available)"}\n'
             'Analyze LXX manuscript divergences among B, Aleph, A. Return JSON with '
@@ -2510,6 +2511,7 @@ class ClaudePipeline:
             template
             .replace('{{REFERENCE}}', reference)
             .replace('{{LXX_TEXT}}',  lxx_text)
+            .replace('{{COVERAGE}}',  coverage_for_prompt(reference))
         ) if template else (
             f'Reference: {reference}\nLXX: {lxx_text or "(not available)"}\n'
             'Analyze LXX manuscript divergences among B, Aleph, A. Return JSON with '
@@ -2545,7 +2547,7 @@ class ClaudePipeline:
             yield None, (sections if sections else data)
 
     def analyze_divergence(self, reference: str, mt_text: str,
-                           lxx_text: str) -> dict:
+                           lxx_text: str, dss_text: str = '(none)') -> dict:
         """Return divergence analysis. Checks cache first.
 
         Returns dict with 'divergences', 'summary_technical', 'summary_plain'.
@@ -2584,6 +2586,7 @@ class ClaudePipeline:
             .replace('{{REFERENCE}}', reference)
             .replace('{{MT_TEXT}}', mt_text)
             .replace('{{LXX_TEXT}}', lxx_text)
+            .replace('{{DSS_TEXT}}', dss_text)
         ) if template else (
             f'Reference: {reference}\nMT: {mt_text}\nLXX: {lxx_text}\n'
             'Analyze divergences. Return JSON with divergences array.'
@@ -2607,7 +2610,8 @@ class ClaudePipeline:
         self.save_cache(reference, 'divergence', prompt_version, model, data)
         return data
 
-    def stream_divergence(self, reference: str, mt_text: str, lxx_text: str):
+    def stream_divergence(self, reference: str, mt_text: str, lxx_text: str,
+                          dss_text: str = '(none)'):
         """Streaming version of analyze_divergence().
 
         Yields (key, value) pairs as each JSON section completes,
@@ -2640,6 +2644,7 @@ class ClaudePipeline:
             .replace('{{REFERENCE}}', reference)
             .replace('{{MT_TEXT}}', mt_text)
             .replace('{{LXX_TEXT}}', lxx_text)
+            .replace('{{DSS_TEXT}}', dss_text)
         ) if template else (
             f'Reference: {reference}\nMT: {mt_text}\nLXX: {lxx_text}\n'
             'Analyze divergences. Return JSON with divergences array.'
@@ -2735,6 +2740,32 @@ class ClaudePipeline:
         data = _parse_json_response(raw)
         self.save_cache(reference, tool, prompt_version, model, data)
         return data
+
+    def identify_ot_references(self, reference: str, nt_text: str = '') -> list:
+        """First pass for NT-OT: which Old Testament passages does this NT passage use?
+
+        Lets the main call compare against corpus text. Returns [] on any failure,
+        and the main call then says the texts are missing.
+        """
+        if not self._client or self.get_budget()['spend_usd'] >= self._cap_usd:
+            return []
+        response = self._client.messages.create(
+            model=NT_OT_MODEL,
+            max_tokens=400,
+            system='Return ONLY raw JSON. The response must start with { and end with }.',
+            messages=[{'role': 'user', 'content': (
+                f'NT passage: {reference}\nText: {nt_text}\n\n'
+                'List the Old Testament passages this text cites or clearly alludes to. '
+                'Do not list a passage on shared subject matter alone. Use full English book names and '
+                'Hebrew verse numbering (e.g. "Isaiah 40:3", "Psalm 110:1"). At most 8. '
+                'Return {"ot_references": ["..."]}, with an empty list if there are none.'
+            )}],
+        )
+        self.record_spend(response.usage.input_tokens * _SONNET_COST_IN +
+                          response.usage.output_tokens * _SONNET_COST_OUT)
+        data = _parse_json_response(response.content[0].text)
+        refs = data.get('ot_references') if isinstance(data, dict) else None
+        return [r for r in refs if isinstance(r, str)][:8] if isinstance(refs, list) else []
 
     def stream_nt_ot(self, reference: str, nt_text: str = '',
                      ot_context: str = ''):

@@ -160,10 +160,9 @@
     var arr = Array.isArray(data) ? data : [];
     if (!arr.length) return;
     var html = arr.map(function (w) {
-      var extant = w.extant !== false;
-      var tag = extant
-        ? '<span class="ms-support support-sides-with-critical">extant</span>'
-        : '<span class="ms-support support-split">not extant — lacuna</span>';
+      var cov = w.coverage || (w.extant === false ? 'lost' : 'extant');
+      var tag = '<span class="ms-support ' + (cov === 'extant' ? 'support-sides-with-critical' : 'support-split') + '">' +
+        esc(window.t('lxx_ms_cov_' + cov, { extant: 'survives here', lost: 'lost here', check: 'partly survives: check' }[cov] || cov)) + '</span>';
       return '<div class="ms-family-row">' +
         '<div class="ms-family-header">' +
           '<span class="ms-family-name">' + esc(w.siglum || '') + '</span>' + tag +
@@ -172,6 +171,7 @@
         _confBar(w.confidence) +
       '</div>';
     }).join('');
+    html += '<p class="vc-note">' + esc(window.t('lxx_ms_from_memory', 'The code works out which codices survive here. Every reading below comes from the AI\'s memory of the editions, with no codex text in front of it. Verify each one.')) + '</p>';
     var el  = document.getElementById('lxx-witnesses-body');
     var sec = document.getElementById('lxx-witnesses-section');
     if (el) el.innerHTML = html;
@@ -195,6 +195,7 @@
           '<span style="font-family:var(--serif,serif);font-weight:600;">' + esc(r.lexeme || '') + '</span>' +
           (r.gloss ? ' — <em>' + esc(r.gloss) + '</em>' : '') +
           (r.description ? '<div class="vc-note">' + esc(r.description) + '</div>' : '') +
+          (r.lost_witnesses && r.lost_witnesses.length ? '<div class="vc-note"><strong>' + esc(window.t('lxx_ms_lost_warning', 'The AI cites a codex that is lost here:')) + '</strong> ' + esc(r.lost_witnesses.join(', ')) + '</div>' : '') +
         '</div>';
       }).join('');
       return '<div class="variant-card">' +

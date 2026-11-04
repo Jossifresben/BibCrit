@@ -386,7 +386,7 @@ _DISCOVERY_TYPES = {
       "confidence": 0.00,
       "hypotheses": [{"type": "...", "confidence": 0.00, "explanation": "..."}],
       "dss_witness": "fragment ID and reading, or null",
-      "citations": ["Author (year) §N"],
+      "citations": ["Surname, Short Title"],
       "analysis_technical": "3–6 sentence scholarly paragraph",
       "analysis_plain": "2–3 sentence non-specialist explanation"
     }

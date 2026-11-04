@@ -14,6 +14,7 @@ from biblical_core.claude_pipeline import (
 )
 from biblical_core.ref_utils import estimate_verse_count, TOOL_VERSE_LIMITS
 from biblical_core.hebrew_text import join_words
+from biblical_core.nt_ot_texts import attach_forms, context_for_prompt
 from biblical_core.vorlage_check import check_reconstruction, dss_for_prompt
 from biblical_core.genealogy_graph import (
     build_graph, graph_for_prompt, validate_proposed_edges, load_skeleton,
@@ -179,10 +180,11 @@ def api_divergence():
         return jsonify({'error': f'No data found for "{reference}". '
                                   'Check spelling — e.g. "Isaiah 7:14"'}), 404
 
-    mt_text  = ' '.join(w.word_text for w in mt_words)
+    mt_text  = join_words(mt_words)
     lxx_text = ' '.join(w.word_text for w in lxx_words)
+    dss_text = dss_for_prompt(corpus.get_passage_words(reference, 'DSS'))
 
-    result = pipeline.analyze_divergence(reference, mt_text, lxx_text)
+    result = pipeline.analyze_divergence(reference, mt_text, lxx_text, dss_text)
 
     result['mt_words']  = _words_to_dicts(mt_words)
     result['lxx_words'] = _words_to_dicts(lxx_words)
@@ -231,8 +233,9 @@ def api_divergence_stream():
             yield event('error', msg=f'No data found for "{reference}". Check spelling — e.g. "Isaiah 7:14"')
             return
 
-        mt_text  = ' '.join(w.word_text for w in mt_words)
+        mt_text  = join_words(mt_words)
         lxx_text = ' '.join(w.word_text for w in lxx_words)
+        dss_text = dss_for_prompt(corpus.get_passage_words(reference, 'DSS'))
 
         # Emit corpus texts immediately — pure DB lookup, no Claude needed.
         yield event('section', key='_corpus', data={
@@ -268,7 +271,7 @@ def api_divergence_stream():
 
             def _run_divergence():
                 try:
-                    for key, value in pipeline.stream_divergence(reference, mt_text, lxx_text):
+                    for key, value in pipeline.stream_divergence(reference, mt_text, lxx_text, dss_text):
                         if key is None:
                             q.put(('done', None, value))
                             return
@@ -540,12 +543,11 @@ def api_dss_stream():
             sp_words   = corpus.get_passage_words(reference, 'SP')
             pesh_words = corpus.get_passage_words(reference, 'PESH')
             vul_words  = corpus.get_passage_words(reference, 'VUL')
-            mt_text   = ' '.join(w.word_text for w in mt_words)   if mt_words   else ''
+            mt_text   = join_words(mt_words)
             lxx_text  = ' '.join(w.word_text for w in lxx_words)  if lxx_words  else ''
-            _dss_sigla = '/'.join(sorted({w.manuscript for w in dss_words})) if dss_words else ''
-            dss_text  = (f'({_dss_sigla}) ' + ' '.join(w.word_text for w in dss_words)) if dss_words else ''
+            dss_text  = dss_for_prompt(dss_words) if dss_words else ''
             corpus_dss_sigla = {_norm_siglum(w.manuscript) for w in dss_words}
-            sp_text   = ' '.join(w.word_text for w in sp_words)   if sp_words   else ''
+            sp_text   = join_words(sp_words)
             pesh_text = ' '.join(w.word_text for w in pesh_words) if pesh_words else ''
             vul_text  = ' '.join(w.word_text for w in vul_words)  if vul_words  else ''
 
@@ -1080,7 +1082,7 @@ def api_nt_ot_stream():
             if cached_es:
                 yield event('step', msg=_step(lang, 'found_es'))
                 cached_es['reference'] = reference
-                yield event('done', data=cached_es)
+                yield event('done', data=attach_forms(cached_es, corpus))
                 return
 
         # Step 2: check cache
@@ -1101,7 +1103,9 @@ def api_nt_ot_stream():
 
             def _run_nt_ot():
                 try:
-                    for key, value in pipeline.stream_nt_ot(reference, nt_text, ''):
+                    ot_refs = pipeline.identify_ot_references(reference, nt_text)
+                    ot_context = context_for_prompt(corpus, ot_refs)
+                    for key, value in pipeline.stream_nt_ot(reference, nt_text, ot_context):
                         if key is None:
                             q.put(('done', None, value))
                             return
@@ -1160,7 +1164,7 @@ def api_nt_ot_stream():
                     yield ': keepalive\n\n'
             result = _tr_box[0] or result
 
-        yield event('done', data=result)
+        yield event('done', data=attach_forms(result, corpus))
 
     return Response(
         stream_with_context(generate()),

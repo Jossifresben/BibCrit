@@ -670,26 +670,26 @@
     {# ── Confidence scores ── #}
     <h2>Understanding Confidence Scores</h2>
 
-    <p>Each divergence, back-translation item, or numerical interpretation carries a confidence badge reflecting how well-attested the scholarly judgment is:</p>
+    <p>Some results carry a confidence badge or bar. It is the model's own estimate, not a calibrated probability. It is not derived from the corpus or from any count of scholarly opinion, and it says nothing about whether the claim is correct. In our own tests, different tools returned the same figure for very different questions. See <a href="/methods?lang={{ lang }}">Methods</a>.</p>
 
     <div class="conf-grid">
         <div class="conf-card">
             <div class="conf-badge-wrap">
                 <span class="confidence-badge confidence-high">HIGH</span>
             </div>
-            <p>The conclusion is strongly supported by textual evidence and documented in major critical commentaries or critical editions. Multiple independent witnesses or well-established translation pattern.</p>
+            <p>The model rated this highly. Check it against primary sources before relying on it.</p>
         </div>
         <div class="conf-card">
             <div class="conf-badge-wrap">
                 <span class="confidence-badge confidence-medium">MEDIUM</span>
             </div>
-            <p>The interpretation is plausible and consistent with known scribal patterns, but alternative explanations exist. Treat as a working hypothesis for further investigation.</p>
+            <p>The model rated this in the middle range. Check it against primary sources before relying on it.</p>
         </div>
         <div class="conf-card">
             <div class="conf-badge-wrap">
                 <span class="confidence-badge confidence-low">LOW</span>
             </div>
-            <p>The evidence is ambiguous or the judgment involves significant inference. Useful as a starting point but should be checked against primary sources before citation.</p>
+            <p>The model rated this low. Check it against primary sources before relying on it.</p>
         </div>
     </div>
 
@@ -798,8 +798,7 @@ GET /api/cache?discovery_ready=true&amp;limit=50&amp;offset=0</pre>
         <li class="faq-item">
             <div class="faq-q">How should confidence scores be interpreted? <span class="faq-chevron">▾</span></div>
             <div class="faq-a">
-                <p>Confidence scores (0.0–1.0) reflect the model's assessment of scholarly consensus strength for a given classification — not a probability derived from Bayesian inference or a corpus frequency count. A score of 0.85 means the model judges the classification to be well-supported by mainstream critical scholarship; 0.55 indicates genuine scholarly debate or ambiguous evidence.</p>
-                <p>The scores are calibrated against the stated methodology for each tool (e.g. Tov's divergence typology for the Divergence Analyzer, Hays' six criteria for the STL Bridge). They should be read as a proxy for scholarly consensus density, not as a statistical confidence interval. Always consult the <em>scholarly_note</em> fields for the underlying reasoning.</p>
+                <p>As the model's own estimate, not as a probability. It does not come from Bayesian inference, a corpus frequency or a survey of scholars, and it is not calibrated against anything. A high figure is not evidence that a claim is right. Always check the reasoning and the primary sources.</p>
             </div>
         </li>
 

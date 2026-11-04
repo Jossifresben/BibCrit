@@ -274,6 +274,7 @@ python scripts/precache_es.py
 | GET | `/genealogy` | Manuscript Genealogy |
 | GET | `/nt-ot` | NT Use of OT Analyzer |
 | GET | `/chiasm` | Chiasm & Literary Structure Detector |
+| GET | `/methods` | What each tool's results rest on: corpus-computed, hybrid or model knowledge |
 | GET | `/source` | Pentateuchal Source and Redaction Analysis |
 | GET | `/targum` | Targum Comparator |
 | GET | `/nt-text` | NT Textual Tradition Analyzer |

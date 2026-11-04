@@ -182,6 +182,7 @@ def sitemap_xml():
         ('/stl', '0.9', 'weekly'),
         ('/discovery', '0.8', 'monthly'),
         ('/guide', '0.7', 'monthly'),
+        ('/methods', '0.7', 'monthly'),
         ('/paper', '0.6', 'monthly'),
     ]
     lastmod = _sitemap_lastmod()

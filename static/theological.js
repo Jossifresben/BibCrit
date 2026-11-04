@@ -309,9 +309,7 @@
 
     // Revisions: render cards as soon as the array arrives
     if (key === 'revisions') {
-      var revisions = (data || []).slice().sort(function (a, b) {
-        return (b.confidence || 0) - (a.confidence || 0);
-      });
+      var revisions = (data || []).slice();
 
       var types = [];
       revisions.forEach(function (r) {
@@ -487,10 +485,8 @@
       show(summarySection);
     }
 
-    // Revision cards — sorted by confidence desc
-    var revisions = (data.revisions || []).slice().sort(function (a, b) {
-      return (b.confidence || 0) - (a.confidence || 0);
-    });
+    // Revision cards, in the model's order: its self-reported confidence is no basis for ranking
+    var revisions = (data.revisions || []).slice();
 
     // Build filter chips from unique types
     var types = [];

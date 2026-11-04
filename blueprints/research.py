@@ -823,6 +823,13 @@ def guide():
     return render_template(template, lang=lang, t=state.t)
 
 
+@research_bp.route('/methods')
+def methods():
+    from biblical_core.methods_table import CORPORA, rows_for
+    lang = request.args.get('lang', 'en')
+    return render_template('methods.html', lang=lang, t=state.t, rows=rows_for(lang), corpora=CORPORA)
+
+
 @research_bp.route('/paper')
 def paper():
     lang = request.args.get('lang', 'en')

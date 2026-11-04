@@ -549,6 +549,9 @@ class ClaudePipeline:
             translated = _parse_json_response(raw)
             if translated.get('error'):
                 return data  # fallback to English on parse failure
+            for key in ('cached_at', 'model_version', 'prompt_version', 'discovery_ready'):
+                if key in data:
+                    translated[key] = data[key]   # stripped before translating
             return translated
         except Exception:
             return data  # fallback to English on API error

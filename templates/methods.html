@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}{{ _t('methods_title') }} — BibCrit{% endblock %}
+{% block meta_description %}{{ _t('methods_intro') }}{% endblock %}
+
+{% block content %}
+<div class="tool-header">
+  <h1 class="tool-title">{{ _t('methods_title') }}</h1>
+  <p class="tool-subtitle">{{ _t('methods_intro') }}</p>
+</div>
+
+<div class="methods-page">
+  <section class="result-card">
+    <h2 class="result-section-title">{{ _t('methods_tiers_title') }}</h2>
+    <dl class="methods-tiers">
+      <dt>{{ _t('methods_tier_corpus') }}</dt><dd>{{ _t('methods_tier_corpus_desc') }}</dd>
+      <dt>{{ _t('methods_tier_hybrid') }}</dt><dd>{{ _t('methods_tier_hybrid_desc') }}</dd>
+      <dt>{{ _t('methods_tier_model') }}</dt><dd>{{ _t('methods_tier_model_desc') }}</dd>
+    </dl>
+    <p>{{ _t('methods_no_corpus_tool') }}</p>
+  </section>
+
+  <section class="result-card">
+    <h2 class="result-section-title">{{ _t('methods_table_title') }}</h2>
+    <div class="methods-table-wrap">
+      <table class="methods-table">
+        <thead>
+          <tr>
+            <th>{{ _t('methods_col_tool') }}</th>
+            <th>{{ _t('methods_col_code') }}</th>
+            <th>{{ _t('methods_col_text') }}</th>
+            <th>{{ _t('methods_col_model') }}</th>
+            <th>{{ _t('methods_col_status') }}</th>
+            <th>{{ _t('methods_col_version') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in rows %}
+          <tr id="{{ r.path }}">
+            <td>
+              <a href="/{{ r.path }}?lang={{ lang }}"><strong>{{ _t(r.i18n) }}</strong></a><br>
+              <span class="methods-tier methods-tier-{{ r.tier }}">{{ _t('methods_tier_' ~ r.tier) }}</span>
+            </td>
+            <td>{{ r.code }}</td>
+            <td>{{ r.text }}</td>
+            <td>{{ r.model }}</td>
+            <td>{{ _t('methods_status_' ~ r.status) }}</td>
+            <td><code>{{ r.prompt }}</code><br><code>{{ r.model_id }}</code></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">{{ _t('methods_status_note') }}</p>
+  </section>
+
+  <section class="result-card">
+    <h2 class="result-section-title">{{ _t('methods_reading_title') }}</h2>
+    <ul>
+      <li>{{ _t('methods_reading_confidence') }}</li>
+      <li>{{ _t('methods_reading_provenance') }}</li>
+      <li>{{ _t('methods_reading_citations') }}</li>
+      <li>{{ _t('methods_reading_review') }}</li>
+    </ul>
+  </section>
+
+  <section class="result-card">
+    <h2 class="result-section-title">{{ _t('methods_corpora_title') }}</h2>
+    <table class="methods-table methods-corpora">
+      <tbody>
+        {% for name, source, url in corpora %}
+        <tr>
+          <td><strong>{{ name }}</strong></td>
+          <td>{% if url %}<a href="{{ url }}" target="_blank" rel="noopener">{{ source }}</a>{% else %}{{ source }}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <h3>{{ _t('methods_limits_title') }}</h3>
+    <ul>
+      <li>{{ _t('methods_limit_one_text') }}</li>
+      <li>{{ _t('methods_limit_lxx') }}</li>
+      <li>{{ _t('methods_limit_vulgate') }}</li>
+      <li>{{ _t('methods_limit_scrolls') }}</li>
+    </ul>
+  </section>
+</div>
+{% endblock %}

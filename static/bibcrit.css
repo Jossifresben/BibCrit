@@ -2959,3 +2959,32 @@ body[data-persona="student"] .tool-header { border-top-color: #059669; }
 .tt-xseg { display: block; height: 100%; min-width: 1px; }
 .tt-xseg + .tt-xseg { box-shadow: -1px 0 0 var(--bg); }
 @media (max-width: 480px) { .tt-xbar-row, .tt-bar-row { grid-template-columns: minmax(3rem, 5rem) 1fr auto; gap: 6px; } }
+
+/* Provenance footer and /methods */
+.provenance-footer {
+  max-width: 900px;
+  margin: 1.5rem auto 0;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--border, #e0ddd5);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.provenance-footer p { margin: 0 0 0.25rem; }
+.provenance-footer code { font-size: 0.95em; }
+.provenance-item { margin-right: 1rem; display: inline-block; }
+.methods-page { max-width: 1200px; margin: 0 auto; }
+.methods-page .result-card { margin-bottom: 1.25rem; }
+.methods-tiers dt { font-weight: 600; margin-top: 0.5rem; }
+.methods-tiers dd { margin: 0 0 0.25rem; }
+.methods-table-wrap { overflow-x: auto; }
+.methods-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; line-height: 1.45; }
+.methods-table th { text-align: left; border-bottom: 2px solid var(--border, #e0ddd5); padding: 6px 8px; }
+.methods-table td { vertical-align: top; border-bottom: 1px solid var(--border, #e0ddd5); padding: 8px; }
+.methods-table tr:target { background: var(--accent-light, #eef1f4); }
+.methods-table code { font-size: 0.85em; white-space: nowrap; }
+.methods-tier { display: inline-block; margin-top: 4px; padding: 1px 7px; border-radius: 10px; font-size: 0.78em; background: var(--accent-light, #eef1f4); }
+.methods-tier-model { border: 1px dashed var(--muted, #888); background: transparent; }
+@media (max-width: 760px) {
+  .methods-table { min-width: 760px; }
+  .methods-corpora { min-width: 0; }
+}

@@ -17,6 +17,9 @@ RULES
 - Anti-anthropomorphism in the Greek translators and messianic heightening are themselves disputed claims. Do not assume them. "none_found" is a normal answer. Where a Greek rendering could be ordinary translation choice, say so.
 - Do not assume one translator. A book may contain more than one, or a later revision (for instance the kaige sections of Samuel–Kings). Say so where it applies, in "translator_name" and in the assessment.
 - Quote Hebrew and Greek only from the sample passages above. For other passages give the reference and describe the point, leaving "mt_text" and "lxx_text" null.
+- The quoted text of an example must itself show the point in its note. If the point lies in a neighbouring verse you were not given, cite that verse and leave the text null. Do not use a quotation that only sits nearby.
+- The measures count words and verse lengths. They can be consistent with a free translation, but they do not show paraphrase, expansion or motive, and they do not "confirm" any scholarly view.
+- "none_found" describes these samples. Do not say what scholars have not argued. If you know a scholar has argued for the tendency, say so even when the samples do not show it.
 - Name a scholar only for a position you are confident that scholar published. Give no page numbers.
 
 Return JSON (no fences, no prose):

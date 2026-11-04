@@ -10,6 +10,10 @@ RULES
 - Zero citations is a valid answer. There is no minimum. List a citation only if you are confident the Father cites this passage in that work. If you know the Father but not the location, set "chapter_section" to null. If you are unsure of the work, leave the citation out.
 - Never present text as a quotation of a Father. "paraphrase" is your own summary of what the Father says, in your own words.
 - Do not count anything. BibCrit's code counts your list.
+- A paraphrase reports only what that Father says. Do not add names, sources or arguments he does not give, even when you know them from elsewhere (for example, naming Aquila where the Father only says "your teachers").
+- Do not place a work in a controversy that came after it was written.
+- A short or empty list means you recall few citations, not that few exist. Do not conclude that a passage was rarely cited or that one Father is the main witness. Continuous commentaries on the book would treat the verse even if you do not recall what they say; say so where they exist.
+- Your list is a selection from memory and is unchecked. Do not generalise beyond it with words such as "overwhelmingly", "universally" or "remarkably stable".
 - Name a modern scholar only for a position you are confident that scholar published. Give no page numbers.
 
 TEXT FORMS for an Old Testament passage:
@@ -53,7 +57,8 @@ Return JSON (no fences, no prose):
   "notable_variants": [
     {
       "reading": "A reading attested in patristic sources, described in your own words",
-      "fathers_using_it": ["Father 1"],
+      "fathers_reading_it": ["Fathers whose own text has this reading"],
+      "fathers_reporting_it": ["Fathers who mention this reading in others, or reject it, without adopting it"],
       "text_form_alignment": "one text form",
       "significance": "1–2 sentences"
     }

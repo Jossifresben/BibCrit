@@ -5,6 +5,7 @@ import time
 import threading
 from queue import Queue, Empty
 from flask import Blueprint, render_template, request, Response, stream_with_context
+from biblical_core.hebrew_text import join_words
 from biblical_core.claude_pipeline import CHIASM_MODEL, SOURCE_MODEL, CACHE_META_KEYS, PROMPT_VERSIONS
 from biblical_core.ref_utils import estimate_verse_count, is_pentateuch_reference, TOOL_VERSE_LIMITS
 from biblical_core.api_auth import require_api_key
@@ -136,7 +137,7 @@ def api_chiasm_stream():
         # Step 1: optionally load MT text for context
         yield event('step', msg=_step(lang, 'load_verse'))
         mt_words = corpus.get_passage_words(reference, 'MT')
-        mt_text  = ' '.join(w.word_text for w in mt_words) if mt_words else ''
+        mt_text  = join_words(mt_words)
 
         if lang == 'es':
             cached_es = pipeline.get_cached_es(reference, 'chiasm', _CHIASM_PROMPT, CHIASM_MODEL)

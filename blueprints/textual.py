@@ -13,6 +13,7 @@ from biblical_core.claude_pipeline import (
     PROMPT_VERSIONS,
 )
 from biblical_core.ref_utils import estimate_verse_count, TOOL_VERSE_LIMITS
+from biblical_core.hebrew_text import join_words
 from biblical_core.vorlage_check import check_reconstruction, dss_for_prompt
 from biblical_core.genealogy_graph import (
     build_graph, graph_for_prompt, validate_proposed_edges, load_skeleton,
@@ -381,7 +382,7 @@ def api_backtranslation_stream():
             return
 
         lxx_text = ' '.join(w.word_text for w in lxx_words)
-        mt_text  = ' '.join(w.word_text for w in mt_words)
+        mt_text  = join_words(mt_words)
 
         # Emit corpus texts immediately — pure DB lookup, no Claude needed.
         yield event('section', key='_corpus', data={

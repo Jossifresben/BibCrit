@@ -13,6 +13,7 @@ from biblical_core.claude_pipeline import (
 ,
     CACHE_META_KEYS, PROMPT_VERSIONS,
 )
+from biblical_core.hebrew_text import join_words
 from biblical_core.numerals import figures_for_passage, figures_for_prompt
 from biblical_core.translation_measures import measures_for, measures_for_prompt
 from biblical_core.ref_utils import estimate_verse_count, TOOL_VERSE_LIMITS
@@ -561,7 +562,7 @@ def api_patristic_stream():
             try:
                 mt_words  = corpus.get_passage_words(reference, 'MT')
                 lxx_words = corpus.get_passage_words(reference, 'LXX')
-                mt_text   = ' '.join(w.word_text for w in mt_words)  if mt_words  else ''
+                mt_text   = join_words(mt_words)
                 lxx_text  = ' '.join(w.word_text for w in lxx_words) if lxx_words else ''
             except Exception:
                 pass
@@ -725,7 +726,7 @@ def _build_sample_passages(book: str) -> str:
         try:
             mt_words  = state.corpus.get_passage_words(ref, 'MT')
             lxx_words = state.corpus.get_passage_words(ref, 'LXX')
-            mt_text   = ' '.join(w.word_text for w in mt_words)  if mt_words  else '(not found)'
+            mt_text   = join_words(mt_words) or '(not found)'
             lxx_text  = ' '.join(w.word_text for w in lxx_words) if lxx_words else '(not found)'
             lines.append(f'{ref}:\n  MT:  {mt_text}\n  LXX: {lxx_text}')
         except Exception:

@@ -116,3 +116,26 @@ def test_new_strings_have_spanish():
 def test_translation_keeps_status_slugs_in_english():
     from biblical_core import claude_pipeline
     assert 'status, status_from_model, basis' in claude_pipeline._TRANSLATION_SYSTEM
+
+
+def test_undecidable_is_kept_even_when_the_hebrew_equals_the_mt():
+    """Isaiah 53:11 πλάσαι: the Hebrew suggested is the MT's, and the question stays open."""
+    w = check_status(_word('ישבע', 'ישבע', UNDECIDABLE), 'ישבע')
+    assert w['status'] == UNDECIDABLE and 'status_from_model' not in w
+
+
+class _W:
+    def __init__(self, word_text):
+        self.word_text = word_text
+
+
+def test_join_words_attaches_prefixes_and_maqaf():
+    from biblical_core.hebrew_text import join_words
+    words = [_W(t) for t in ['הִנֵּה', 'הָ', 'עַלְמָה', 'הָרָה', 'וּ', 'לְ', 'שָׁלוֹם', 'אֵין־', 'קֵץ', 'ס']]
+    assert join_words(words) == 'הִנֵּה הָעַלְמָה הָרָה וּלְשָׁלוֹם אֵין־קֵץ ס'
+    assert join_words([]) == ''
+
+
+def test_patristic_prompt_separates_readers_from_reporters():
+    text = open('data/prompts/patristic_v4.txt', encoding='utf-8').read()
+    assert 'fathers_reading_it' in text and 'fathers_reporting_it' in text and 'fathers_using_it' not in text

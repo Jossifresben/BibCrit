@@ -8,6 +8,8 @@ wrong is replaced, and the original is kept in "status_from_model".
 import re
 import unicodedata
 
+from biblical_core.hebrew_text import join_words
+
 UNDECIDABLE = 'translator_or_vorlage_undecidable'
 
 
@@ -28,7 +30,11 @@ def check_status(word: dict, dss_consonants: str) -> dict:
     mt      = _consonants(word.get('mt_equivalent'))
     claimed = word.get('status')
 
-    if not vorlage:
+    if claimed == UNDECIDABLE:
+        # The Hebrew may equal the MT and the Greek still leave the question open.
+        # The check corrects false claims of agreement; it never removes caution.
+        status = UNDECIDABLE
+    elif not vorlage:
         status = 'idiom_only'
     elif mt and _spelling_key(vorlage) == _spelling_key(mt):
         status = 'agrees_mt'
@@ -59,5 +65,5 @@ def dss_for_prompt(dss_words: list) -> str:
     """Corpus scroll text, grouped by manuscript, for the prompt."""
     by_ms = {}
     for w in dss_words or []:
-        by_ms.setdefault(w.manuscript, []).append(w.word_text)
-    return '; '.join(f"({ms}) {' '.join(words)}" for ms, words in by_ms.items()) or '(none)'
+        by_ms.setdefault(w.manuscript, []).append(w)
+    return '; '.join(f"({ms}) {join_words(words)}" for ms, words in by_ms.items()) or '(none)'

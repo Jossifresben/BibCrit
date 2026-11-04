@@ -412,7 +412,8 @@
         lines.push('NOTABLE VARIANTS', '');
         nvars.forEach(function(v, i) {
           lines.push((i+1) + '. "' + (v.reading||'') + '"  [' + (v.text_form_alignment||'') + ']');
-          if (v.fathers_using_it) lines.push('   Attested in: ' + (v.fathers_using_it||[]).join(', '));
+          if ((v.fathers_reading_it||[]).length)   lines.push('   Read by: ' + v.fathers_reading_it.join(', '));
+          if ((v.fathers_reporting_it||[]).length) lines.push('   Reported, not adopted, by: ' + v.fathers_reporting_it.join(', '));
           if (v.significance)     lines.push('   ' + v.significance);
           lines.push('');
         });

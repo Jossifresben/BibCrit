@@ -620,11 +620,13 @@
       card.className = 'pat-variant-card';
 
       var tfBadgeClass = 'pat-tf-' + (v.text_form_alignment || 'uncertain').replace(/[^a-z_]/g, '_');
-      var fathers = (v.fathers_using_it || []).join(', ');
+      var readBy = (v.fathers_reading_it || []).join(', ');
+      var reportedBy = (v.fathers_reporting_it || []).join(', ');
 
       card.innerHTML =
         '<div class="pat-variant-reading">' + _esc(v.reading || '') + '</div>' +
-        '<p class="pat-variant-fathers">' + window.t('pat_used_by', 'Used by:') + ' ' + _esc(fathers) + '</p>' +
+        (readBy ? '<p class="pat-variant-fathers">' + window.t('pat_read_by', 'Read by:') + ' ' + _esc(readBy) + '</p>' : '') +
+        (reportedBy ? '<p class="pat-variant-fathers">' + window.t('pat_reported_by', 'Reported, not adopted, by:') + ' ' + _esc(reportedBy) + '</p>' : '') +
         '<span class="pat-text-form-badge ' + tfBadgeClass + '">' + _esc(_textFormLabel(v.text_form_alignment || '')) + '</span>' +
         (v.significance ? '<p style="font-size:0.875rem;margin-top:0.5rem;line-height:1.7;color:var(--fg)">' + _esc(v.significance) + '</p>' : '');
 

@@ -91,3 +91,17 @@ def test_measures_separate_known_extremes():
 def test_measures_listing_for_prompt():
     assert 'median' in measures_for_prompt(measures_for('Isaiah'))
     assert measures_for_prompt(None) == 'Not available for this book.'
+
+
+def test_lxx_plus_verses_with_a_letter_do_not_crash_and_are_not_paired():
+    import os
+    from biblical_core.corpus import BiblicalCorpus
+    from biblical_core.numerals import _verse_order, figures_for_passage
+    assert sorted(['K 6:2', 'K 6:1a', 'K 6:1', 'K 6:10'], key=_verse_order) == ['K 6:1', 'K 6:1a', 'K 6:2', 'K 6:10']
+    c = BiblicalCorpus()
+    c.set_data_dir(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data'))
+    for ref in ('1 Kings 6', '2 Chronicles 36'):
+        table = figures_for_passage(c, ref)
+        for row in table['figures']:
+            if row['name'].rsplit(':', 1)[1][-1].isalpha():
+                assert row['divergence_type'] == 'count_differs'

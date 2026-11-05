@@ -600,8 +600,11 @@ class ClaudePipeline:
 
             # Disk fallback
             disk_budget = {'month': current_month, 'spend_usd': new_spend, 'cap_usd': self._cap_usd}
-            with open(self._budget_path, 'w') as f:
+            # Atomic: get_budget() reads without the lock and must never see a half-written file.
+            tmp_path = self._budget_path + '.tmp'
+            with open(tmp_path, 'w') as f:
                 json.dump(disk_budget, f)
+            os.replace(tmp_path, self._budget_path)
 
     # ── Discovery cards ────────────────────────────────────────────────────
 

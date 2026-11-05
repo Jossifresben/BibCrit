@@ -159,6 +159,13 @@ def _subject(words: list) -> str:
     return ''
 
 
+def _verse_order(reference: str) -> tuple:
+    """Sort key for 'Book 6:1a'. LXX verses with no MT counterpart carry a letter."""
+    chapter, verse = reference.rsplit(' ', 1)[1].split(':')
+    number = re.match(r'\d+', verse).group()
+    return int(chapter), int(number), verse[len(number):]
+
+
 def figures_for_passage(corpus, reference: str) -> dict:
     """Numbers per verse in MT, LXX and SP, with differences computed here.
 
@@ -175,7 +182,7 @@ def figures_for_passage(corpus, reference: str) -> dict:
                 verses.append(word.reference)
             per_verse[word.reference].setdefault(tradition, []).append(word)
 
-    verses.sort(key=lambda r: tuple(int(n) for n in r.rsplit(' ', 1)[1].split(':')))
+    verses.sort(key=_verse_order)
     has_sp = any('SP' in v for v in per_verse.values())
 
     figures, offsets = [], Counter()
@@ -190,7 +197,8 @@ def figures_for_passage(corpus, reference: str) -> dict:
             row = {t.lower() + '_value': (numbers[t][i] if t in numbers and i < len(numbers[t]) else None)
                    for t in ('MT', 'LXX', 'SP')}
             values = {v for v in row.values() if v is not None}
-            if len(counts) > 1:
+            # A verse only one of MT and LXX has, like an LXX plus at 6:1a, cannot be paired.
+            if len(counts) > 1 or 'MT' not in texts or 'LXX' not in texts:
                 kind = 'count_differs'
             elif len(values) > 1:
                 kind = 'differs'

@@ -61,7 +61,7 @@ Free, open-access web tool for biblical textual criticism at [bibcrit.com](https
 |---|---|---|
 | **MT** | [ETCBC/BHSA](https://github.com/ETCBC/bhsa) via Text-Fabric | `data/corpora/mt_etcbc/` |
 | **LXX** | Rahlfs (ingested via `ingest_lxx_rahlfs.py`): 39 books, 466,041 words. Lettered verses are separate (`1 Kings 12:24a`). Daniel is Theodotion; Susanna and Bel are excluded | `data/corpora/lxx_stepbible/` |
-| **DSS** | [ETCBC/DSS](https://github.com/ETCBC/dss) via Text-Fabric — 1QIsaᵃ, 4QSamᵃ, 11QPaleoLev, 4QDeutn | `data/corpora/dss/` |
+| **DSS** | [ETCBC/DSS](https://github.com/ETCBC/dss) via Text-Fabric — 1QIsaᵃ, 1QIsaᵇ, 4QSamᵃ, 11QPaleoLev, 4QDeutn | `data/corpora/dss/` |
 | **SP** | [dt-ucph/sp](https://github.com/dt-ucph/sp) via Text-Fabric | `data/corpora/sp_etcbc/` |
 | **GNT** | [SBLGNT](https://github.com/LogosBible/SBLGNT) | `data/corpora/gnt_opengnt/` |
 | **PESH** | [ETCBC/peshitta](https://github.com/ETCBC/peshitta) via Text-Fabric (SEDRA / Beth Mardutho) — 39 OT books, 308,863 words | `data/corpora/pesh_etcbc/` |
@@ -118,7 +118,7 @@ BibCrit/
 │   └── corpora/
 │       ├── mt_etcbc/           # Masoretic Text (ETCBC/BHSA morphology)
 │       ├── lxx_stepbible/      # Septuagint (Rahlfs)
-│       ├── dss/                # Dead Sea Scrolls — 1QIsaᵃ, 4QSamᵃ, 11QPaleoLev, 4QDeutn
+│       ├── dss/                # Dead Sea Scrolls — 1QIsaᵃ, 1QIsaᵇ, 4QSamᵃ, 11QPaleoLev, 4QDeutn
 │       ├── sp_etcbc/           # Samaritan Pentateuch (dt-ucph/sp via ETCBC)
 │       ├── gnt_opengnt/        # Greek New Testament (SBLGNT)
 │       ├── pesh_etcbc/         # Peshitta (ETCBC/peshitta via Text-Fabric; 39 OT books)
@@ -132,8 +132,7 @@ BibCrit/
 │   ├── push_cache_to_supabase.py  # Push disk cache → Supabase
 │   ├── ingest_mt.py            # ETCBC/BHSA → CSV
 │   ├── ingest_lxx_rahlfs.py    # LXX (Rahlfs) → CSV
-│   ├── ingest_dss_1qisaa.py    # ETCBC/DSS 1QIsaᵃ → CSV
-│   ├── ingest_dss_witnesses.py # ETCBC/DSS extended witnesses → CSV
+│   ├── ingest_dss_witnesses.py # ETCBC/DSS scrolls (1QIsaᵃ, 1QIsaᵇ, 4QSamᵃ, 11QPaleoLev, 4QDeutn) → CSV
 │   ├── ingest_sp.py            # SP (dt-ucph/sp) → CSV
 │   ├── ingest_gnt.py           # SBLGNT → CSV
 │   ├── ingest_peshitta.py      # ETCBC/peshitta → CSV
@@ -224,7 +223,6 @@ Run ingestion scripts once to populate `data/corpora/`. Each script pulls from T
 ```bash
 python scripts/ingest_mt.py
 python scripts/ingest_lxx_rahlfs.py
-python scripts/ingest_dss_1qisaa.py
 python scripts/ingest_dss_witnesses.py
 python scripts/ingest_sp.py
 python scripts/ingest_gnt.py

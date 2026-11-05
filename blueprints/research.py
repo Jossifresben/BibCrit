@@ -103,7 +103,7 @@ _OPENAPI_SPEC = {
             "get": {
                 "tags": ["Analysis"],
                 "summary": "Ancient Witness Bridge",
-                "description": "Cross-tradition alignment across Dead Sea Scrolls (1QIsaᵃ, 4QSamᵃ, 11QPaleoLev, 4QDeutⁿ), Samaritan Pentateuch, Peshitta, MT, and LXX. Based on Ulrich (2010).",
+                "description": "Cross-tradition alignment across Dead Sea Scrolls (1QIsaᵃ, 1QIsaᵇ, 4QSamᵃ, 11QPaleoLev, 4QDeutⁿ), Samaritan Pentateuch, Peshitta, MT, and LXX. Based on Ulrich (2010).",
                 "operationId": "streamDSS",
                 "parameters": [
                     {"name": "ref", "in": "query", "required": True, "schema": {"type": "string"}},

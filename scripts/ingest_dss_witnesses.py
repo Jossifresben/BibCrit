@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
-"""Ingest additional ETCBC DSS scrolls into BibCrit CSV format.
+"""Ingest the ETCBC DSS scrolls into BibCrit CSV format.
+
+Scrolls are matched by their exact ETCBC identifier, with no fallback: an earlier
+name list accepted '1Q8' as 1QIsaA, so 1QIsaB was served under that label.
 
 Scrolls ingested:
+  1Qisaa — 1QIsaᵃ       (Great Isaiah Scroll, all 66 chapters)
+  1Q8    — 1QIsaᵇ       (Isaiah 7-66, fragmentary)
   4Q51  — 4QSamᵃ        (1/2 Samuel fragments)
   11Q1  — 11QPaleoLev   (Leviticus in paleo-Hebrew script)
   4Q41  — 4QDeutn       (Deuteronomy fragments)
@@ -12,17 +17,20 @@ integrated into the verse-keyed corpus without significant additional alignment 
 
 Prerequisites:
   pip install text-fabric
-  # ETCBC/dss already downloaded to ~/text-fabric-data/ (used for 1QIsaᵃ)
+  python -c "from tf.app import use; use('ETCBC/dss', hoist=globals())"
+  # ^ downloads ETCBC/dss to ~/text-fabric-data/
 
 Usage:
   python scripts/ingest_dss_witnesses.py --out data/corpora/dss/
 
-Output (appended to existing dss/ directory):
+Output (written to the dss/ directory):
+  1qisaa.csv        — 1QIsaᵃ words with Isaiah verse references
+  1qisab.csv        — 1QIsaᵇ words with Isaiah verse references
   4qsama.csv        — 4QSamᵃ words with 1/2 Samuel verse references
   11qpaleolev.csv   — 11QPaleoLev words with Leviticus verse references
   4qdeutn.csv       — 4QDeutn words with Deuteronomy verse references
 
-Schema (same as 1qisaa.csv):
+Schema:
   book_order, book, chapter, verse, reference, position,
   word_text, lemma, morph, strong, manuscript, tradition
 
@@ -47,10 +55,13 @@ BOOK_ETCBC_MAP: dict[str, tuple[str, int]] = {
     '2_Samuel':    ('2 Samuel',   10),
     'Leviticus':   ('Leviticus',   3),
     'Deuteronomy': ('Deuteronomy', 5),
+    'Isaiah':      ('Isaiah',     23),
 }
 
 # Scroll definitions: (scroll_id, output_filename, manuscript_label)
 SCROLLS: list[tuple[str, str, str]] = [
+    ('1Qisaa', '1qisaa.csv',       '1QIsaA'),
+    ('1Q8',    '1qisab.csv',       '1QIsaB'),
     ('4Q51',   '4qsama.csv',       '4QSamA'),
     ('11Q1',   '11qpaleolev.csv',  '11QPaleoLev'),
     ('4Q41',   '4qdeutn.csv',      '4QDeutn'),

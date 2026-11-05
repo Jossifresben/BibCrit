@@ -21,7 +21,8 @@ from dataclasses import dataclass
 # (VerseWord dicts × 20k–27k rows). Baseline process is ~195 MB on the
 # 512 MB Render starter plan, leaving ~267 MB for corpus.
 # 6 slots × 30 MB worst-case = 180 MB → total ≤ 375 MB (73 % of limit).
-# A DSS analysis needs 6 traditions for one book, which fits exactly.
+# A DSS analysis needs 6 traditions for one book, which fits exactly: all the
+# scrolls of one book share a slot.
 _LRU_CAP = 6
 
 
@@ -71,9 +72,11 @@ class BiblicalCorpus:
         self._file_index: dict = {}
         # (tradition, book_stem) → canonical book name
         self._book_names: dict = {}
-        # (tradition, canonical_book_name) → csv_path  — primary lookup path
-        self._canonical_to_path: dict = {}
-        # LRU cache: file_path → frozenset of (reference, tradition) keys added.
+        # (tradition, canonical_book_name) → [csv_path, ...]  — primary lookup path.
+        # A book can have several files (two Isaiah scrolls), and a file several
+        # books (4QSamA holds 1 and 2 Samuel).
+        self._book_files: dict = {}
+        # LRU cache: tuple of file paths → set of (reference, tradition) keys added.
         # Oldest entry is evicted when len exceeds _LRU_CAP.
         self._lru: OrderedDict = OrderedDict()
 
@@ -83,6 +86,7 @@ class BiblicalCorpus:
         self._words = {}
         self._file_index = {}
         self._book_names = {}
+        self._book_files = {}
         self._lru = OrderedDict()
         self._build_file_index()
 
@@ -110,64 +114,74 @@ class BiblicalCorpus:
                 canonical = _canonical_book_from_csv(fpath)
                 if canonical:
                     self._book_names[(tradition, stem)] = canonical
-                    # Primary lookup: by canonical name (handles 1qisaa.csv → "Isaiah")
-                    self._canonical_to_path[(tradition, canonical)] = fpath
+                    # Scroll files are named for the scroll, not the book, and
+                    # may hold more than one book. All other files hold one.
+                    books = _books_in_csv(fpath) if tradition == 'DSS' else [canonical]
+                    for book in books:
+                        self._book_files.setdefault((tradition, book), []).append(fpath)
 
     # ── Lazy loading ────────────────────────────────────────────────────────
 
     def _ensure_book_loaded(self, book: str, tradition: str) -> None:
-        """Load the CSV for this (book, tradition) pair if not already cached.
+        """Load every CSV for this (book, tradition) pair if not already cached.
 
-        Uses canonical book name first (handles DSS where 1qisaa.csv → 'Isaiah'),
-        then falls back to stem-based lookup for standard naming conventions.
+        Uses canonical book name first (handles DSS, where files are named for
+        the scroll), then falls back to stem-based lookup for standard naming.
+        The files of a book load and evict together, so a book is never half there.
         """
         # Primary: canonical-name index (handles DSS manuscript filenames)
-        fpath = self._canonical_to_path.get((tradition, book))
+        paths = self._book_files.get((tradition, book))
         # Fallback: stem-based (e.g., 'genesis' → 'genesis.csv')
-        if not fpath:
+        if not paths:
             fpath = self._file_index.get((tradition, _book_to_stem(book)))
-        if fpath:
-            if fpath in self._lru:
-                self._lru.move_to_end(fpath)   # mark as recently used
+            paths = [fpath] if fpath else []
+        if paths:
+            unit = tuple(paths)
+            if unit in self._lru:
+                self._lru.move_to_end(unit)   # mark as recently used
             else:
-                added_keys = self._load_csv(fpath, tradition)
-                self._lru[fpath] = added_keys
+                added_keys = self._load_files(paths, tradition)
+                self._lru[unit] = added_keys
                 # Evict oldest entry when cap exceeded
                 while len(self._lru) > _LRU_CAP:
                     _, evicted = self._lru.popitem(last=False)
                     for k in evicted:
                         self._words.pop(k, None)
 
-    def _load_csv(self, path: str, tradition: str) -> set:
-        """Read one CSV into self._words, sorting words by position.
+    def _load_files(self, paths: list, tradition: str) -> set:
+        """Read CSVs into self._words: position order within a file, files one after another.
 
         Returns the set of (reference, tradition) keys added, so the caller
         can register them in the LRU index for later eviction.
         """
-        tmp: dict = {}
-        with open(path, 'r', encoding='utf-8') as f:
-            reader = csv.DictReader(f)
-            for row in reader:
-                if not row.get('word_text', '').strip():
-                    continue
-                word = VerseWord(
-                    reference=row['reference'],
-                    tradition=tradition,
-                    position=int(row['position']),
-                    word_text=row['word_text'],
-                    lemma=row.get('lemma', ''),
-                    morph=row.get('morph', ''),
-                    strong=row.get('strong', ''),
-                    manuscript=row.get('manuscript', ''),
-                )
-                key = (row['reference'], tradition)
-                tmp.setdefault(key, []).append(word)
-
         added_keys: set = set()
-        for key, words in tmp.items():
-            words.sort(key=lambda w: w.position)
-            self._words[key] = words
-            added_keys.add(key)
+        for path in paths:
+            tmp: dict = {}
+            with open(path, 'r', encoding='utf-8') as f:
+                reader = csv.DictReader(f)
+                for row in reader:
+                    if not row.get('word_text', '').strip():
+                        continue
+                    word = VerseWord(
+                        reference=row['reference'],
+                        tradition=tradition,
+                        position=int(row['position']),
+                        word_text=row['word_text'],
+                        lemma=row.get('lemma', ''),
+                        morph=row.get('morph', ''),
+                        strong=row.get('strong', ''),
+                        manuscript=row.get('manuscript', ''),
+                    )
+                    key = (row['reference'], tradition)
+                    tmp.setdefault(key, []).append(word)
+
+            for key, words in tmp.items():
+                words.sort(key=lambda w: w.position)
+                if key in added_keys:
+                    self._words[key].extend(words)
+                else:
+                    self._words[key] = words
+                    added_keys.add(key)
         return added_keys
 
     # ── Public query API ────────────────────────────────────────────────────
@@ -256,11 +270,7 @@ class BiblicalCorpus:
 
         Uses the file index — no full CSV loading required.
         """
-        books = []
-        for (trad, stem), name in sorted(self._book_names.items()):
-            if trad == tradition:
-                books.append(name)
-        return sorted(set(books))
+        return sorted({book for (trad, book) in self._book_files if trad == tradition})
 
     def get_chapters(self, book: str, tradition: str) -> list:
         """Return sorted chapter numbers for a book in this tradition."""
@@ -316,6 +326,12 @@ def _canonical_book_from_csv(path: str) -> str:
     except Exception:
         pass
     return ''
+
+
+def _books_in_csv(path: str) -> list:
+    """Every distinct 'book' value in a CSV, in order of first appearance."""
+    with open(path, 'r', encoding='utf-8') as f:
+        return list(dict.fromkeys(row['book'] for row in csv.DictReader(f) if row.get('book')))
 
 
 def _book_to_stem(book: str) -> str:

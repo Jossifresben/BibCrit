@@ -580,7 +580,9 @@
     var inner = '';
     if (mt)       inner += rowHtml('Hebrew (MT)',  mt,      'rtl');
     if (lxx)      inner += rowHtml('Greek (LXX)',  lxx,     'ltr');
-    if (dssText)  inner += rowHtml('DSS (' + _esc(dssMs[0].siglum || '1QIsa') + ')', dssText, 'rtl');
+    dssMs.forEach(function(m) {
+      inner += rowHtml('DSS (' + (m.siglum || '') + ')', m.dss_text, 'rtl');
+    });
     if (spText)   inner += rowHtml('Samaritan Pentateuch (SP)', spText, 'rtl');
     if (peshText) inner += rowHtml('Peshitta (Syriac)', peshText, 'rtl');
     body.innerHTML = inner;

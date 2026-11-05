@@ -181,6 +181,7 @@ def main() -> None:
         _SCRIBAL_SAMPLE_REFS,
     )
     from biblical_core.corpus import BiblicalCorpus
+    from biblical_core.vorlage_check import dss_for_prompt
 
     api_key = os.environ.get('ANTHROPIC_API_KEY', '')
     if not api_key and not args.dry_run:
@@ -328,7 +329,7 @@ def main() -> None:
                 pesh_words = corpus.get_verse_words(ref, 'PESH')
                 mt_text   = ' '.join(w.word_text for w in mt_words)   if mt_words   else ''
                 lxx_text  = ' '.join(w.word_text for w in lxx_words)  if lxx_words  else ''
-                dss_text  = ' '.join(w.word_text for w in dss_words)  if dss_words  else ''
+                dss_text  = dss_for_prompt(dss_words) if dss_words else ''
                 sp_text   = ' '.join(w.word_text for w in sp_words)   if sp_words   else ''
                 pesh_text = ' '.join(w.word_text for w in pesh_words) if pesh_words else ''
             except Exception:

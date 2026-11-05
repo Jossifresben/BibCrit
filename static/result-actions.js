@@ -326,8 +326,9 @@
         mss.forEach(function(ms) {
           lines.push(
             (ms.siglum || '') + ' — ' + (ms.full_name || '') +
-            '  [' + (ms.alignment || '') + ']' +
-            (ms.alignment_confidence ? '  self-reported ' + Math.round(ms.alignment_confidence*100) + '%' : '')
+            '  [' + (ms.label || '') + ', derived in code]' +
+            (ms.evidence_confidence != null ? '  self-reported: evidence ' + Math.round(ms.evidence_confidence*100) + '%' : '') +
+            (ms.analysis_confidence != null ? ', analysis ' + Math.round(ms.analysis_confidence*100) + '%' : '')
           );
           if (ms.verse_present && ms.dss_text) lines.push('   Text: ' + ms.dss_text);
           if (ms.overall_note) lines.push('   ' + ms.overall_note);
@@ -335,7 +336,9 @@
           dssDiv.forEach(function(d) {
             lines.push(
               '   • MT: ' + (d.mt_reading||'—') + '  LXX: ' + (d.lxx_reading||'—') +
-              '  DSS: ' + (d.dss_reading||'—') + '  [' + (d.classification||'') + ']'
+              '  DSS: ' + (d.scroll_reading||'—') + '  [' + (d.types||[]).join(', ') + ']' +
+              (d.substantive ? '  substantive' : '') +
+              ((d.shared_with||[]).length ? '  shared with: ' + d.shared_with.join(', ') : '')
             );
             if (d.textual_implication) lines.push('     ' + d.textual_implication);
           });

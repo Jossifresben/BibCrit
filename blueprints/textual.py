@@ -8,6 +8,7 @@ import threading
 from queue import Queue, Empty
 import requests as _requests
 from flask import Blueprint, render_template, request, jsonify, Response, stream_with_context
+from biblical_core.witness_labels import apply_labels, label_manuscripts
 from biblical_core.claude_pipeline import (
     DIVERGENCE_MODEL, DSS_MODEL, GENEALOGY_MODEL, NT_OT_MODEL, CACHE_META_KEYS,
     PROMPT_VERSIONS,
@@ -562,6 +563,8 @@ def api_dss_stream():
             if cached_es:
                 yield event('step', msg=_step(lang, 'found_es'))
                 cached_es['reference'] = reference
+                _tag_dss_provenance(cached_es.get('dss_manuscripts'), corpus_dss_sigla)
+                apply_labels(cached_es)
                 yield event('done', data=cached_es)
                 return
 
@@ -575,6 +578,7 @@ def api_dss_stream():
                 if _key not in CACHE_META_KEYS:
                     if _key == 'dss_manuscripts':
                         _tag_dss_provenance(_val, corpus_dss_sigla)
+                        label_manuscripts(_val)
                     yield event('section', key=_key, data=_val)
                     time.sleep(0.04)
             result = cached
@@ -607,6 +611,9 @@ def api_dss_stream():
                 evt_type, key, data = item
                 if evt_type == 'section':
                     result[key] = data
+                    if key == 'dss_manuscripts':
+                        _tag_dss_provenance(data, corpus_dss_sigla)
+                        label_manuscripts(data)
                     yield event('section', key=key, data=data)
                 elif evt_type == 'done':
                     result = data if data else result
@@ -646,6 +653,8 @@ def api_dss_stream():
                     yield ': keepalive\n\n'
             result = _tr_box[0]
 
+        # After translation, so it holds whatever the translator did. Never cached.
+        apply_labels(result)
         yield event('done', data=result)
 
     return Response(

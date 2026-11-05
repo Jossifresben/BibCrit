@@ -34,11 +34,12 @@ TOOLS = [
     },
     {
         'key': 'dss', 'path': 'dss', 'i18n': 'tool_dss_title', 'tier': HYBRID, 'status': REVISED,
-        'code': _NO_CHECK,
+        'code': {'en': "Works out each witness's label and variant counts from the model's per-variant data, and marks which scrolls are in the corpus. Does not check that data against the texts.",
+                 'es': 'Deduce la etiqueta de cada testimonio y el recuento de variantes a partir de los datos por variante del modelo, y marca qué rollos están en el corpus. No comprueba esos datos con los textos.'},
         'text': {'en': 'MT, LXX, Dead Sea Scrolls, Samaritan Pentateuch, Peshitta and Vulgate, where the corpus has them.',
                  'es': 'TM, LXX, Rollos del Mar Muerto, Pentateuco Samaritano, Peshitta y Vulgata, donde el corpus los tenga.'},
-        'model': {'en': 'Alignments between witnesses, alignment confidence and the assessment.',
-                  'es': 'Alineaciones entre testimonios, confianza de la alineación y la valoración.'},
+        'model': {'en': 'Each variant, its type, whether it is substantive and which traditions share it. Two self-reported confidences, the argument and the assessment.',
+                  'es': 'Cada variante, su tipo, si es sustantiva y qué tradiciones la comparten. Dos confianzas autodeclaradas, el argumento y la valoración.'},
     },
     {
         'key': 'scribal', 'path': 'scribal', 'i18n': 'tool_scribal_title', 'tier': HYBRID, 'status': REVISED,

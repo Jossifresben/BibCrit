@@ -39,7 +39,7 @@ PROMPT_VERSIONS = {
     'backtranslation': 'v2',
     'scribal':         'v2',
     'numerical':       'v4',
-    'dss':             'v13',
+    'dss':             'v14',
     'theological':     'v3',
     'patristic':       'v4',
     'genealogy':       'v4',
@@ -137,21 +137,18 @@ _NUMERICAL_SYSTEM = (
     "no prose before or after. The response must start with { and end with }."
 )
 
+# Two scrolls at one verse run near 10,000 tokens; a cut-off reply is lost.
+_DSS_MAX_TOKENS = 16000
+
 _DSS_SYSTEM = (
     "You are a specialist in Dead Sea Scrolls textual criticism with deep expertise "
     "in the biblical scrolls from Qumran, their relationship to the proto-MT, "
     "proto-LXX, Samaritan Pentateuch, Peshitta (Syriac OT), and independent traditions, "
     "applying the methodology of Emanuel Tov and Eugene Ulrich. "
     "The JSON response must always include 'sp_witness' and 'pesh_witness' fields at the top level. "
-    "When SP corpus text is provided, populate sp_witness with: "
-    "present (bool), alignment ('sides_with_mt'|'sides_with_lxx'|'independent'), "
-    "alignment_confidence (0-1), sp_text, divergences, and overall_note. "
-    "When SP text is NOT provided, set sp_witness to null. "
-    "For pesh_witness: when Peshitta corpus text is provided, populate with: "
-    "present (bool), alignment ('sides_with_mt'|'sides_with_lxx'|'independent'), "
-    "alignment_confidence (0-1), pesh_text, divergences (array of "
-    "{word_position, mt_reading, lxx_reading, pesh_reading, classification, textual_implication}), "
-    "and overall_note. When no Peshitta corpus text is provided, set pesh_witness.present to false. "
+    "Give each witness per-variant data and no overall label: the system derives the label. "
+    "When SP corpus text is NOT provided, set sp_witness to null. "
+    "When no Peshitta corpus text is provided, set pesh_witness.present to false. "
     "Keep dss_manuscripts for actual Dead Sea Scrolls only. "
     "CRITICAL: Return ONLY raw JSON. No markdown, no code fences, no backticks, "
     "no prose before or after. The response must start with { and end with }."
@@ -272,7 +269,8 @@ _TRANSLATION_SYSTEM = (
     "(7) All numbers and numeric values. "
     "(8) Boolean values (true/false) and null. "
     "(9) Values for keys: tool, model, model_version, prompt_version, cached_at, cache_key, "
-    "reference, book, siglum, alignment, classification, revision_type, discovery_ready, "
+    "reference, book, siglum, alignment, classification, types, shared_with, direction, label, "
+    "text_critical_weight, source, revision_type, discovery_ready, "
     "status, status_from_model, basis, evidence, dimension, text_form, text_form_alignment, "
     "slug, divergence_type. "
     "Translate all other English prose text values into fluent, academic Spanish. "
@@ -1301,7 +1299,7 @@ class ClaudePipeline:
 
         response = self._client.messages.create(
             model=model,
-            max_tokens=8192,
+            max_tokens=_DSS_MAX_TOKENS,
             system=_DSS_SYSTEM,
             messages=[
                 {'role': 'user',      'content': user_content},
@@ -1319,13 +1317,12 @@ class ClaudePipeline:
         if sp_text and not data.get('sp_witness'):
             data['sp_witness'] = {
                 'present': True,
-                'alignment': 'independent',
-                'alignment_confidence': 0.0,
+                'analysis_missing': True,
                 'sp_text': sp_text,
                 'divergences': [],
                 'overall_note': (
                     'Samaritan Pentateuch text is available for this passage '
-                    'but alignment analysis could not be generated automatically.'
+                    'but analysis could not be generated automatically.'
                 ),
             }
 
@@ -1333,13 +1330,12 @@ class ClaudePipeline:
         if pesh_text and not data.get('pesh_witness'):
             data['pesh_witness'] = {
                 'present': True,
-                'alignment': 'independent',
-                'alignment_confidence': 0.0,
+                'analysis_missing': True,
                 'pesh_text': pesh_text,
                 'divergences': [],
                 'overall_note': (
                     'Peshitta text is available for this passage '
-                    'but alignment analysis could not be generated automatically.'
+                    'but analysis could not be generated automatically.'
                 ),
             }
 
@@ -1347,13 +1343,12 @@ class ClaudePipeline:
         if vul_text and not data.get('vul_witness'):
             data['vul_witness'] = {
                 'present': True,
-                'alignment': 'independent',
-                'alignment_confidence': 0.0,
+                'analysis_missing': True,
                 'vul_text': vul_text,
-                'key_readings': [],
+                'divergences': [],
                 'overall_note': (
                     'Vulgate text is available for this passage '
-                    'but alignment analysis could not be generated automatically.'
+                    'but analysis could not be generated automatically.'
                 ),
             }
 
@@ -1418,7 +1413,7 @@ class ClaudePipeline:
                 system=_DSS_SYSTEM,
                 user_content=user_content,
                 model=model,
-                max_tokens=8192,
+                max_tokens=_DSS_MAX_TOKENS,
             ):
                 if key is None:
                     in_tok, out_tok, full_text = value
@@ -1437,39 +1432,36 @@ class ClaudePipeline:
         if sp_text and not data.get('sp_witness'):
             data['sp_witness'] = {
                 'present': True,
-                'alignment': 'independent',
-                'alignment_confidence': 0.0,
+                'analysis_missing': True,
                 'sp_text': sp_text,
                 'divergences': [],
                 'overall_note': (
                     'Samaritan Pentateuch text is available for this passage '
-                    'but alignment analysis could not be generated automatically.'
+                    'but analysis could not be generated automatically.'
                 ),
             }
 
         if pesh_text and not data.get('pesh_witness'):
             data['pesh_witness'] = {
                 'present': True,
-                'alignment': 'independent',
-                'alignment_confidence': 0.0,
+                'analysis_missing': True,
                 'pesh_text': pesh_text,
                 'divergences': [],
                 'overall_note': (
                     'Peshitta text is available for this passage '
-                    'but alignment analysis could not be generated automatically.'
+                    'but analysis could not be generated automatically.'
                 ),
             }
 
         if vul_text and not data.get('vul_witness'):
             data['vul_witness'] = {
                 'present': True,
-                'alignment': 'independent',
-                'alignment_confidence': 0.0,
+                'analysis_missing': True,
                 'vul_text': vul_text,
-                'key_readings': [],
+                'divergences': [],
                 'overall_note': (
                     'Vulgate text is available for this passage '
-                    'but alignment analysis could not be generated automatically.'
+                    'but analysis could not be generated automatically.'
                 ),
             }
 
@@ -1481,29 +1473,26 @@ class ClaudePipeline:
             # Ensure witness fallbacks land in partial-sections path too
             if sp_text and not fallback.get('sp_witness'):
                 fallback['sp_witness'] = data.get('sp_witness') or {
-                    'present': True, 'alignment': 'independent',
-                    'alignment_confidence': 0.0, 'sp_text': sp_text,
+                    'present': True, 'analysis_missing': True, 'sp_text': sp_text,
                     'divergences': [], 'overall_note': (
                         'Samaritan Pentateuch text is available for this passage '
-                        'but alignment analysis could not be generated automatically.'
+                        'but analysis could not be generated automatically.'
                     ),
                 }
             if pesh_text and not fallback.get('pesh_witness'):
                 fallback['pesh_witness'] = data.get('pesh_witness') or {
-                    'present': True, 'alignment': 'independent',
-                    'alignment_confidence': 0.0, 'pesh_text': pesh_text,
+                    'present': True, 'analysis_missing': True, 'pesh_text': pesh_text,
                     'divergences': [], 'overall_note': (
                         'Peshitta text is available for this passage '
-                        'but alignment analysis could not be generated automatically.'
+                        'but analysis could not be generated automatically.'
                     ),
                 }
             if vul_text and not fallback.get('vul_witness'):
                 fallback['vul_witness'] = data.get('vul_witness') or {
-                    'present': True, 'alignment': 'independent',
-                    'alignment_confidence': 0.0, 'vul_text': vul_text,
-                    'key_readings': [], 'overall_note': (
+                    'present': True, 'analysis_missing': True, 'vul_text': vul_text,
+                    'divergences': [], 'overall_note': (
                         'Vulgate text is available for this passage '
-                        'but alignment analysis could not be generated automatically.'
+                        'but analysis could not be generated automatically.'
                     ),
                 }
             yield None, fallback

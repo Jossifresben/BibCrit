@@ -24,6 +24,7 @@ _STEPS = {
         'found_es':       '⚡ Found in Spanish cache — loading instantly',
         'generating':     'Analyzing textual tradition — this typically takes 60–90 seconds…',
         'translating':    '🌐 Translating to Spanish…',
+        'rule_violation': 'The model described "Caesarean" as a text group twice, which BibCrit does not accept. No analysis was saved — please try again.',
     },
     'es': {
         'load_verse':     '📖 Cargando texto del versículo…',
@@ -32,6 +33,7 @@ _STEPS = {
         'found_es':       '⚡ Encontrado en caché español — cargando al instante',
         'generating':     'Analizando tradición textual — esto tarda 60–90 segundos…',
         'translating':    '🌐 Traduciendo al español…',
+        'rule_violation': 'El modelo describió dos veces un grupo textual «cesarense», algo que BibCrit no acepta. No se guardó ningún análisis; inténtalo de nuevo.',
     },
 }
 
@@ -171,6 +173,10 @@ def api_nt_text_stream():
 
         if result.get('error'):
             yield event('error', msg=result['error'])
+            return
+
+        if result.get('rule_violation'):
+            yield event('error', msg=_step(lang, 'rule_violation'))
             return
 
         result['gnt_text'] = gnt_text

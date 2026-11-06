@@ -207,6 +207,24 @@ _NT_TEXT_SYSTEM = (
     "no prose before or after. The response must start with { and end with }."
 )
 
+# The NT Text prompt forbids a Caesarean text-type, and the model still wrote one at
+# Matthew 1:16. So code holds the rule: the word never reaches a reader or the cache.
+# "Caesarea" the place is fine. So is the title of Hurtado's book, which the prompt cites.
+_CAESAREAN_RE = re.compile(r'c(?:ae|æ|e)sarean', re.I)
+_HURTADO_TITLE_RE = re.compile(r'Text-Critical Methodology and the Pre-Caesarean Text', re.I)
+_CAESAREAN_CORRECTION = (
+    '\n\nCORRECTION: your previous answer used the word "Caesarean", which is not allowed '
+    'here in any form. Answer again without that word. Name each witness or family '
+    'individually under "other_witnesses".'
+)
+
+
+def _breaks_caesarean_rule(value) -> bool:
+    """True if a parsed answer, or any part of one, uses the word in a key or a value."""
+    text = json.dumps(value, ensure_ascii=False)
+    return bool(_CAESAREAN_RE.search(_HURTADO_TITLE_RE.sub('', text)))
+
+
 _LXX_MS_SYSTEM = (
     "You are a Septuagint textual critic analyzing manuscript divergences among the "
     "great LXX uncial codices: Vaticanus (B), Sinaiticus (Aleph), and Alexandrinus (A). "
@@ -2168,6 +2186,8 @@ class ClaudePipeline:
             if 'parse_error' not in data2:
                 data = data2
 
+        if _breaks_caesarean_rule(data):
+            return {'rule_violation': 'caesarean'}
         if 'parse_error' not in data:
             self.save_cache(reference, tool, prompt_version, model, data)
         return data
@@ -2423,11 +2443,6 @@ class ClaudePipeline:
             yield None, {'error': 'No API key configured.'}
             return
 
-        budget = self.get_budget()
-        if budget['spend_usd'] >= self._cap_usd:
-            yield None, {'error': 'Monthly budget reached.'}
-            return
-
         template = self.load_prompt('nt_text', prompt_version)
         user_content = (
             template
@@ -2440,33 +2455,42 @@ class ClaudePipeline:
             'assessment.'
         )
 
-        sections: dict = {}
-        in_tok = out_tok = 0
-        full_text = '{'   # safe default if _call_streaming drops its terminal yield
-        try:
-            for key, value in self._call_streaming(
-                system=_NT_TEXT_SYSTEM,
-                user_content=user_content,
-                model=model,
-                max_tokens=8192,
-            ):
-                if key is None:
-                    in_tok, out_tok, full_text = value
-                else:
-                    sections[key] = value
-                    yield key, value
-        except Exception as exc:
-            yield None, {'error': str(exc)}
-            return
-        finally:
-            self.record_spend(in_tok * _SONNET_COST_IN + out_tok * _SONNET_COST_OUT)
+        for attempt in range(2):
+            if self.get_budget()['spend_usd'] >= self._cap_usd:
+                yield None, {'error': 'Monthly budget reached.'}
+                return
 
-        data = _parse_json_response(full_text)
-        if 'parse_error' not in data:
-            self.save_cache(reference, tool, prompt_version, model, data)
-            yield None, data
-        else:
-            yield None, (sections if sections else data)
+            sections: dict = {}
+            in_tok = out_tok = 0
+            full_text = '{'   # safe default if _call_streaming drops its terminal yield
+            try:
+                for key, value in self._call_streaming(
+                    system=_NT_TEXT_SYSTEM,
+                    user_content=user_content + (_CAESAREAN_CORRECTION if attempt else ''),
+                    model=model,
+                    max_tokens=8192,
+                ):
+                    if key is None:
+                        in_tok, out_tok, full_text = value
+                    elif not _breaks_caesarean_rule({key: value}):
+                        sections[key] = value
+                        yield key, value
+            except Exception as exc:
+                yield None, {'error': str(exc)}
+                return
+            finally:
+                self.record_spend(in_tok * _SONNET_COST_IN + out_tok * _SONNET_COST_OUT)
+
+            data = _parse_json_response(full_text)
+            if 'parse_error' in data:
+                yield None, (sections if sections else data)
+                return
+            if not _breaks_caesarean_rule(data):
+                self.save_cache(reference, tool, prompt_version, model, data)
+                yield None, data
+                return
+
+        yield None, {'rule_violation': 'caesarean'}
 
     def stream_lxx_ms(self, reference: str, lxx_text: str = ''):
         """Streaming version of analyze_lxx_ms().

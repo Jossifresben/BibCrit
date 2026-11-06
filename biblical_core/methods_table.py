@@ -143,7 +143,7 @@ CORPORA = [
     ('LXX', "Rahlfs", None),
     ('DSS', 'ETCBC / DSS', 'https://github.com/ETCBC/dss'),
     ('SP', 'dt-ucph / sp', 'https://github.com/dt-ucph/sp'),
-    ('GNT', 'SBLGNT', 'https://github.com/LogosBible/SBLGNT'),
+    ('GNT', 'SBLGNT via MorphGNT', 'https://github.com/morphgnt/sblgnt'),
     ('PESH', 'ETCBC / peshitta', 'https://github.com/ETCBC/peshitta'),
     ('TARG', 'Sefaria (Onkelos, Jonathan)', 'https://www.sefaria.org'),
     ('VUL', 'Clementine Vulgate (scrollmapper)', 'https://github.com/scrollmapper/bible_databases'),

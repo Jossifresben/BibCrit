@@ -26,8 +26,11 @@ MorphGNT line format (space-separated, 7 fields):
   e.g.: 010101 N- ----NSF- Βίβλος Βίβλος βίβλος βίβλος
 
 Field mapping:
-  normalized (col 6) → word_text   (lowercase, accent-normalized, no punctuation)
+  word       (col 5) → word_text   (as printed in the SBLGNT, without punctuation)
   lemma      (col 7) → lemma
+
+  Do not use col 6, normalized: it lowercases and rewrites the text (ἐξ → ἐκ,
+  ἐγέννησεν → ἐγέννησε(ν)), and the app shows word_text as the SBLGNT.
   POS.PARSE          → morph       (e.g. 'N-.----NSF-' or 'V-.3AAI-S--')
   manuscript         = 'SBLGNT'
   tradition          = 'GNT'
@@ -132,9 +135,9 @@ def parse_line(line: str) -> dict | None:
     pos    = parts[1]   # POS code e.g. 'N-', 'V-', 'RA'
     parse  = parts[2]   # PARSE code e.g. '----NSF-'
     # parts[3] = text (punctuation attached)
-    # parts[4] = word (punctuation stripped, original case)
-    normalized = parts[5]  # best surface form: lowercase, no punctuation
-    lemma      = parts[6]
+    word   = parts[4]   # as printed, punctuation stripped
+    # parts[5] = normalized: rewrites the text, see the module docstring
+    lemma  = parts[6]
 
     bb = ref[0:2]
     cc = int(ref[2:4])
@@ -146,7 +149,7 @@ def parse_line(line: str) -> dict | None:
         'bb': bb,
         'chapter': cc,
         'verse': vv,
-        'word_text': normalized,
+        'word_text': word,
         'lemma': lemma,
         'morph': morph,
     }

@@ -321,11 +321,25 @@
     var btnSbl    = document.getElementById('btn-sbl');
     var btnBibtex = document.getElementById('btn-bibtex');
     var btnShare  = document.getElementById('btn-share');
-    if (btnSbl && data.citations && data.citations.sbl) {
-      btnSbl.onclick = function () { navigator.clipboard.writeText(data.citations.sbl); showToast(window.t ? window.t('toast_sbl_copied_short', 'SBL copied!') : 'SBL copied!'); };
+    if (btnSbl) {
+      btnSbl.onclick = function () {
+        fetch('/api/export/sbl?tool=nt_text&ref=' + encodeURIComponent(_currentRef))
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            navigator.clipboard.writeText(d.footnote || '');
+            showToast(window.t ? window.t('toast_sbl_copied_short', 'SBL copied!') : 'SBL copied!');
+          });
+      };
     }
-    if (btnBibtex && data.citations && data.citations.bibtex) {
-      btnBibtex.onclick = function () { navigator.clipboard.writeText(data.citations.bibtex); showToast(window.t ? window.t('toast_bibtex_copied_short', 'BibTeX copied!') : 'BibTeX copied!'); };
+    if (btnBibtex) {
+      btnBibtex.onclick = function () {
+        fetch('/api/export/bibtex?tool=nt_text&ref=' + encodeURIComponent(_currentRef))
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            navigator.clipboard.writeText(d.bibtex || '');
+            showToast(window.t ? window.t('toast_bibtex_copied_short', 'BibTeX copied!') : 'BibTeX copied!');
+          });
+      };
     }
     if (btnShare) {
       btnShare.onclick = function () {

@@ -617,8 +617,10 @@
 
         <p><strong>Ejemplos de consultas:</strong></p>
         <div class="guide-code-block" style="background:var(--card-bg,#fff);border:1px solid var(--border);border-radius:8px;padding:1rem 1.25rem;font-family:monospace;font-size:0.85rem;margin:1rem 0;overflow-x:auto;">
-            <span style="color:var(--muted);font-style:italic;"># Todos los análisis en caché (paginados)</span><br>
+            <span style="color:var(--muted);font-style:italic;"># Análisis del prompt y modelo actuales de cada herramienta (paginados)</span><br>
             GET /api/cache<br><br>
+            <span style="color:var(--muted);font-style:italic;"># Incluir también los resultados de prompts y modelos anteriores</span><br>
+            GET /api/cache?include_retired=true<br><br>
             <span style="color:var(--muted);font-style:italic;"># Filtrar por herramienta</span><br>
             GET /api/cache?tool=divergence<br><br>
             <span style="color:var(--muted);font-style:italic;"># Filtrar por herramienta + pasaje</span><br>

@@ -44,7 +44,7 @@ PROMPT_VERSIONS = {
     'patristic':       'v4',
     'genealogy':       'v4',
     'targum':          'v2',
-    'nt_text':         'v2',
+    'nt_text':         'v3',
     'lxx_ms_variants': 'v2',
     'stl':             'v2',
     'nt_ot':           'v2',
@@ -2112,7 +2112,6 @@ class ClaudePipeline:
                 'disputed_passage': None,
                 'synthesis': '',
                 'assessment': {'title': '', 'reasoning': '', 'plain': '', 'confidence': 0.0, 'recommended_reading': '', 'open_questions': ''},
-                'citations': {'sbl': '', 'bibtex': ''},
             }
 
         budget = self.get_budget()
@@ -2127,7 +2126,6 @@ class ClaudePipeline:
                 'disputed_passage': None,
                 'synthesis': '',
                 'assessment': {'title': '', 'reasoning': '', 'plain': '', 'confidence': 0.0, 'recommended_reading': '', 'open_questions': ''},
-                'citations': {'sbl': '', 'bibtex': ''},
             }
 
         template = self.load_prompt('nt_text', prompt_version)
@@ -2139,7 +2137,7 @@ class ClaudePipeline:
             f'Reference: {reference}\nGNT: {gnt_text or "(not available)"}\n'
             'Analyze NT textual tradition. Return JSON with text_basis, witness_groups, '
             'other_witnesses, text_stability, variant_register, disputed_passage, synthesis, '
-            'assessment, citations.'
+            'assessment.'
         )
 
         response = self._client.messages.create(
@@ -2439,7 +2437,7 @@ class ClaudePipeline:
             f'Reference: {reference}\nGNT: {gnt_text or "(not available)"}\n'
             'Analyze NT textual tradition. Return JSON with text_basis, witness_groups, '
             'other_witnesses, text_stability, variant_register, disputed_passage, synthesis, '
-            'assessment, citations.'
+            'assessment.'
         )
 
         sections: dict = {}
@@ -3114,6 +3112,12 @@ def _detect_tool(data: dict) -> str:
     if 'stemma_nodes' in data:        return 'genealogy'
     if 'proposed_edges' in data:      return 'genealogy'
     return 'divergence'
+
+
+def current_rows_filter() -> str:
+    """Supabase filter matching rows made with each tool's current prompt and model."""
+    return ','.join(f'and(tool.eq.{t},prompt_version.eq.{v},model_version.eq.{TOOL_MODELS[t]})'
+                    for t, v in PROMPT_VERSIONS.items())
 
 
 def _is_current(tool, prompt_version, model_version) -> bool:

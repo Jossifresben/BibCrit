@@ -715,8 +715,11 @@
     <p>All cached analyses are freely accessible via a public REST API under the Apache 2.0 license — query, download, and reuse them in your own research or tools.</p>
 
     <p><strong>Example queries:</strong></p>
-    <pre class="guide-pre"><span class="guide-comment"># All cached analyses (paginated)</span>
+    <pre class="guide-pre"><span class="guide-comment"># Analyses from each tool's current prompt and model (paginated)</span>
 GET /api/cache
+
+<span class="guide-comment"># Also include results from earlier prompts and models</span>
+GET /api/cache?include_retired=true
 
 <span class="guide-comment"># Filter by tool</span>
 GET /api/cache?tool=divergence
@@ -876,7 +879,7 @@ GET /api/cache?discovery_ready=true&amp;limit=50&amp;offset=0</pre>
         <li class="faq-item">
             <div class="faq-q">Can I access the raw JSON output or integrate BibCrit into a research pipeline? <span class="faq-chevron">▾</span></div>
             <div class="faq-a">
-                <p>Yes. The full analysis cache is publicly readable via <code>GET /api/cache?tool=divergence&amp;ref=Isaiah+7:14</code>. Each record returns the complete structured JSON with all fields, plus <code>model_version</code>, <code>prompt_version</code>, and <code>cached_at</code> metadata. The SSE stream endpoints (<code>/api/{tool}/stream</code>) can be consumed programmatically — they emit <code>section</code> events as each JSON key completes, then a final <code>done</code> event with the full payload. See <a href="https://github.com/Jossifresben/bibcrit/blob/main/docs/api-reference.md" target="_blank" rel="noopener">docs/api-reference.md</a> for full schema documentation.</p>
+                <p>Yes. The analysis cache is publicly readable, with earlier versions available through <code>include_retired=true</code>, via <code>GET /api/cache?tool=divergence&amp;ref=Isaiah+7:14</code>. Each record returns the complete structured JSON with all fields, plus <code>model_version</code>, <code>prompt_version</code>, and <code>cached_at</code> metadata. The SSE stream endpoints (<code>/api/{tool}/stream</code>) can be consumed programmatically — they emit <code>section</code> events as each JSON key completes, then a final <code>done</code> event with the full payload. See <a href="https://github.com/Jossifresben/bibcrit/blob/main/docs/api-reference.md" target="_blank" rel="noopener">docs/api-reference.md</a> for full schema documentation.</p>
             </div>
         </li>
 

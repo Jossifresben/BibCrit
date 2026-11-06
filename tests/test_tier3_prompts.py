@@ -111,7 +111,7 @@ def test_no_page_references_requested(tool):
     assert 'p.N' not in t and 'p. 00' not in t and 'never give page numbers' in t.lower()
 
 
-@pytest.mark.parametrize('tool', ['targum', 'stl'])
+@pytest.mark.parametrize('tool', ['targum', 'stl', 'nt_text'])
 def test_model_writes_no_citations(tool):
     assert '"bibtex"' not in _prompt(tool)
 

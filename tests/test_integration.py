@@ -257,6 +257,31 @@ def test_cors_header_present_on_tier0_read(client):
     assert rv.headers.get('Access-Control-Allow-Origin') == '*'
 
 
+def _cache_row(cache_dir, name, tool, version, model):
+    with open(os.path.join(cache_dir, f'{name}.json'), 'w', encoding='utf-8') as f:
+        json.dump({'tool': tool, 'reference': name, 'prompt_version': version, 'model_version': model}, f)
+
+
+def test_cache_endpoint_hides_retired_rows_unless_asked(client):
+    import state
+    from biblical_core.claude_pipeline import PROMPT_VERSIONS, TOOL_MODELS
+    cache_dir = state.pipeline._cache_dir
+    os.makedirs(cache_dir, exist_ok=True)
+    _cache_row(cache_dir, 'now', 'dss', PROMPT_VERSIONS['dss'], TOOL_MODELS['dss'])
+    _cache_row(cache_dir, 'old', 'dss', 'v1', TOOL_MODELS['dss'])
+    _cache_row(cache_dir, 'oldmodel', 'dss', PROMPT_VERSIONS['dss'], 'another-model')
+    refs = lambda url: {r['reference'] for r in json.loads(client.get(url).data)['records']}
+    assert refs('/api/cache') == {'now'}
+    assert refs('/api/cache?include_retired=true') == {'now', 'old', 'oldmodel'}
+
+
+def test_current_rows_filter_names_every_tool_once():
+    from biblical_core.claude_pipeline import PROMPT_VERSIONS, TOOL_MODELS, current_rows_filter
+    text = current_rows_filter()
+    assert text.count('and(tool.eq.') == len(PROMPT_VERSIONS)
+    assert f"and(tool.eq.dss,prompt_version.eq.{PROMPT_VERSIONS['dss']},model_version.eq.{TOOL_MODELS['dss']})" in text
+
+
 def test_cors_header_absent_on_vote_post(client):
     rv = client.post('/api/vote', json={'reference': 'Test 1:1', 'tool': 'divergence', 'value': 1})
     assert 'Access-Control-Allow-Origin' not in rv.headers

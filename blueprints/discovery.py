@@ -12,6 +12,7 @@ import threading
 import time
 from flask import Blueprint, render_template, request, jsonify, url_for
 import state
+from biblical_core.claude_pipeline import PROMPT_VERSIONS, TOOL_MODELS, current_rows_filter
 from biblical_core.rate_limit import limiter
 
 discovery_bp = Blueprint('discovery', __name__)
@@ -109,6 +110,7 @@ def api_cache():
                     numerical | dss | theological | patristic | genealogy
         ref       — filter by reference (case-insensitive substring match)
         discovery_ready — "true" | "false" (default: no filter)
+        include_retired — "true" also returns rows from earlier prompts or models
         limit     — max records to return (default 50, max 200)
         offset    — pagination offset (default 0)
 
@@ -122,6 +124,7 @@ def api_cache():
     tool    = request.args.get('tool', '').strip()
     ref     = request.args.get('ref', '').strip()
     dr      = request.args.get('discovery_ready', '').strip().lower()
+    include_retired = request.args.get('include_retired', '').strip().lower() == 'true'
     try:
         limit  = min(int(request.args.get('limit',  50)),  200)
         offset = max(int(request.args.get('offset',  0)),    0)
@@ -134,6 +137,8 @@ def api_cache():
         try:
             q = state.pipeline._supabase.table('analysis_cache') \
                 .select('cache_key, reference, tool, prompt_version, model_version, discovery_ready, cached_at, data')
+            if not include_retired:
+                q = q.or_(current_rows_filter())
             if tool:
                 q = q.eq('tool', tool)
             if dr == 'true':
@@ -161,6 +166,11 @@ def api_cache():
                     with open(os.path.join(cache_dir, fn), encoding='utf-8') as fp:
                         data = _json.load(fp)
                 except Exception:
+                    continue
+                row_tool = data.get('tool', '')
+                if not include_retired and (
+                        data.get('prompt_version') != PROMPT_VERSIONS.get(row_tool)
+                        or (data.get('model_version') or data.get('model')) != TOOL_MODELS.get(row_tool)):
                     continue
                 if tool and data.get('tool', '') != tool:
                     continue

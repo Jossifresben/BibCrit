@@ -331,12 +331,13 @@ _OPENAPI_SPEC = {
             "get": {
                 "tags": ["Cache"],
                 "summary": "Browse cached analyses",
-                "description": "Returns paginated cached analysis records. The accumulated cache is an open dataset — every result ever generated is freely accessible here.",
+                "description": "Returns paginated analyses from each tool's current prompt and model. The accumulated cache is an open dataset: pass include_retired=true to include results from earlier prompts and models.",
                 "operationId": "getCache",
                 "parameters": [
                     {"name": "tool", "in": "query", "schema": {"type": "string"}, "description": "Filter by tool name (e.g. `divergence`, `patristic`)"},
                     {"name": "ref", "in": "query", "schema": {"type": "string"}, "description": "Substring match on reference (e.g. `Isaiah`)"},
                     {"name": "discovery_ready", "in": "query", "schema": {"type": "boolean"}, "description": "Only return discovery-ready passages"},
+                    {"name": "include_retired", "in": "query", "schema": {"type": "boolean"}, "description": "Also return results from earlier prompts and models"},
                     {"name": "limit", "in": "query", "schema": {"type": "integer", "default": 50, "maximum": 200}},
                     {"name": "offset", "in": "query", "schema": {"type": "integer", "default": 0}},
                 ],

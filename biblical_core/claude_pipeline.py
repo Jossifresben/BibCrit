@@ -3099,11 +3099,19 @@ _DISCOVERY_TYPES = {'translation_idiom', 'different_vorlage', 'theological_tende
 
 
 def _detect_tool(data: dict) -> str:
+    # Disk rows have no tool field, so the tool is read from the row's shape.
+    if 'witnesses' in data and 'divergences' in data: return 'lxx_ms_variants'
     if 'divergences' in data:         return 'divergence'
     if 'revisions' in data:           return 'theological'
     if 'dss_manuscripts' in data:     return 'dss'
     if 'back_translations' in data:   return 'backtranslation'
+    if 'reconstructed_words' in data: return 'backtranslation'
     if 'figures' in data:             return 'numerical'
+    if 'theories' in data:            return 'numerical'
+    if 'structure_detected' in data:  return 'chiasm'
+    if 'readings' in data:            return 'source'
+    if 'directionality_summary' in data: return 'stl'
+    if 'allusions' in data:           return 'nt_ot'
     if 'dimensions' in data:          return 'scribal'
     if 'rendering_fidelity' in data:  return 'targum'
     if 'witness_groups' in data:      return 'nt_text'

@@ -275,6 +275,34 @@ def test_cache_endpoint_hides_retired_rows_unless_asked(client):
     assert refs('/api/cache?include_retired=true') == {'now', 'old', 'oldmodel'}
 
 
+def test_cache_endpoint_reads_disk_rows_with_no_tool_field(client):
+    """Saved rows have no tool field: the endpoint must work the tool out from the row."""
+    import state
+    from biblical_core.claude_pipeline import PROMPT_VERSIONS, TOOL_MODELS
+    cache_dir = state.pipeline._cache_dir
+    os.makedirs(cache_dir, exist_ok=True)
+    with open(os.path.join(cache_dir, 'bare.json'), 'w', encoding='utf-8') as f:
+        json.dump({'reference': 'Amos 5:1-17', 'structure_detected': True,
+                   'prompt_version': PROMPT_VERSIONS['chiasm'], 'model_version': TOOL_MODELS['chiasm']}, f)
+    records = json.loads(client.get('/api/cache?tool=chiasm').data)['records']
+    assert [(r['reference'], r['tool']) for r in records] == [('Amos 5:1-17', 'chiasm')]
+
+
+@pytest.mark.parametrize('shape,tool', [
+    ({'witnesses': [], 'divergences': []}, 'lxx_ms_variants'),
+    ({'divergences': []}, 'divergence'),
+    ({'reconstructed_words': []}, 'backtranslation'),
+    ({'theories': []}, 'numerical'),
+    ({'structure_detected': False}, 'chiasm'),
+    ({'readings': []}, 'source'),
+    ({'allusions': [], 'directionality_summary': ''}, 'stl'),
+    ({'allusions': []}, 'nt_ot'),
+])
+def test_detect_tool_knows_current_row_shapes(shape, tool):
+    from biblical_core.claude_pipeline import _detect_tool
+    assert _detect_tool(shape) == tool
+
+
 def test_current_rows_filter_names_every_tool_once():
     from biblical_core.claude_pipeline import PROMPT_VERSIONS, TOOL_MODELS, current_rows_filter
     text = current_rows_filter()

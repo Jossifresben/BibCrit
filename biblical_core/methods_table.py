@@ -140,7 +140,7 @@ TOOLS = [
 
 CORPORA = [
     ('MT', 'ETCBC / BHSA', 'https://github.com/ETCBC/bhsa'),
-    ('LXX', "Rahlfs", None),
+    ('LXX', 'Rahlfs 1935 (eliranwong)', 'https://github.com/eliranwong/LXX-Rahlfs-1935'),
     ('DSS', 'ETCBC / DSS', 'https://github.com/ETCBC/dss'),
     ('SP', 'dt-ucph / sp', 'https://github.com/dt-ucph/sp'),
     ('GNT', 'SBLGNT via MorphGNT', 'https://github.com/morphgnt/sblgnt'),

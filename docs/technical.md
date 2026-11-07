@@ -1166,7 +1166,7 @@ The `python-dotenv` import in `app.py` is wrapped in a `try/except ImportError`,
 
 ### Corpus data
 
-The app ships with demo CSVs in `data/corpora/mt_etcbc/demo.csv` and `data/corpora/lxx_stepbible/demo.csv`. For production, place full ETCBC/STEPBible CSV exports in the corresponding tradition directories. The corpus loads all `*.csv` files it finds on startup.
+The app ships with demo CSVs in `data/corpora/mt_etcbc/demo.csv` and `data/corpora/lxx_stepbible/demo.csv`. For production, place full ETCBC and Rahlfs CSV exports in the corresponding tradition directories. The corpus loads all `*.csv` files it finds on startup.
 
 ### Health check
 

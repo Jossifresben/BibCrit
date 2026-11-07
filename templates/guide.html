@@ -751,9 +751,9 @@ GET /api/cache?discovery_ready=true&amp;limit=50&amp;offset=0</pre>
             <br><a href="https://github.com/ETCBC/bhsa" target="_blank" rel="noopener" class="feature-example-link">ETCBC/BHSA on GitHub →</a>
         </li>
         <li>
-            <strong>STEP Bible — Tyndale House, Cambridge</strong><br>
-            Provides the Septuagint (LXX) text with morphological tagging, Strong's numbers, and manuscript sigla (primarily Vaticanus). Covers the full LXX canon (38 books). BibCrit uses it as its LXX corpus for all Greek-side analysis.
-            <br><a href="https://github.com/tyndale/STEPBible-Data" target="_blank" rel="noopener" class="feature-example-link">STEPBible-Data on GitHub →</a>
+            <strong>LXX-Rahlfs-1935 — Eliran Wong</strong><br>
+            Provides the Septuagint text: Rahlfs's 1935 critical edition in digital form, with lemmas, morphological tags and Strong's numbers, for the 39 books of the Hebrew canon (466,041 words). This is an edition, not a manuscript: BibCrit holds no text of Vaticanus, Sinaiticus or Alexandrinus. For Joshua and Judges, where the source separates the A and B texts, only the A text is loaded. Daniel is Theodotion only (the Old Greek is not loaded), and Susanna and Bel are excluded. The source is licensed CC BY-NC-SA 4.0. BibCrit uses it as its LXX corpus for all Greek-side analysis.
+            <br><a href="https://github.com/eliranwong/LXX-Rahlfs-1935" target="_blank" rel="noopener" class="feature-example-link">eliranwong/LXX-Rahlfs-1935 on GitHub →</a>
         </li>
         <li>
             <strong>SBLGNT — Society of Biblical Literature</strong><br>
@@ -762,12 +762,12 @@ GET /api/cache?discovery_ready=true&amp;limit=50&amp;offset=0</pre>
         </li>
         <li>
             <strong>Sefaria — Targum Onkelos &amp; Targum Jonathan</strong><br>
-            Sefaria's openly licensed export provides the Aramaic Targum text for Torah (Onkelos, 5 books) and Prophets (Jonathan, 21 books) — 26 books and 240,297 Aramaic word tokens in total. Note: Targum uses the Hebrew square script, not Syriac. Attributed per Sefaria's CC BY-SA license.
+            Sefaria's openly licensed export provides the Aramaic Targum text for Torah (Onkelos, 5 books) and Prophets (Jonathan, 21 books) — 26 books and 240,254 Aramaic word tokens in total. Note: Targum uses the Hebrew square script, not Syriac. Attributed per Sefaria's CC BY-SA license.
             <br><a href="https://github.com/Sefaria/Sefaria-Export" target="_blank" rel="noopener" class="feature-example-link">Sefaria-Export on GitHub →</a>
         </li>
         <li>
             <strong>scrollmapper/bible_databases — Clementine Vulgate</strong><br>
-            Provides Jerome's Latin Vulgate (Clementine edition, 1592) across the full Protestant canon — 66 books, 569,588 Latin word tokens. Used by the DSS Bridge, Manuscript Transmission, and Theological Revision Detector to add a 4th-century Latin witness to each analysis.
+            Provides Jerome's Latin Vulgate (Clementine edition, 1592) across the full Protestant canon — 66 books, 541,537 Latin word tokens. Used by the DSS Bridge, Manuscript Transmission, and Theological Revision Detector to add a 4th-century Latin witness to each analysis.
             <br><a href="https://github.com/scrollmapper/bible_databases" target="_blank" rel="noopener" class="feature-example-link">scrollmapper/bible_databases on GitHub →</a>
         </li>
         <li>
@@ -841,7 +841,7 @@ GET /api/cache?discovery_ready=true&amp;limit=50&amp;offset=0</pre>
         <li class="faq-item">
             <div class="faq-q">Which critical editions back the MT and LXX corpora? <span class="faq-chevron">▾</span></div>
             <div class="faq-a">
-                <p>The MT corpus uses the ETCBC BHSA dataset (Biblia Hebraica Stuttgartensia with morphological encoding), the standard computational edition of the Leningrad Codex, distributed via the Text-Fabric framework from the Eep Talstra Centre for Bible and Computer (Vrije Universiteit Amsterdam) under CC BY-NC 4.0. The LXX corpus uses the STEP Bible Rahlfs-Hanhart text with morphological tags, covering 38 books. Neither corpus has been further edited or lemmatized by BibCrit — the word objects are passed to Claude unmodified with reference metadata attached.</p>
+                <p>The MT corpus uses the ETCBC BHSA dataset (Biblia Hebraica Stuttgartensia with morphological encoding), the standard computational edition of the Leningrad Codex, distributed via the Text-Fabric framework from the Eep Talstra Centre for Bible and Computer (Vrije Universiteit Amsterdam) under CC BY-NC 4.0. The LXX corpus uses Rahlfs's 1935 edition as digitised in eliranwong/LXX-Rahlfs-1935, with morphological tags, covering 39 books. Neither corpus has been further edited or lemmatized by BibCrit — the word objects are passed to Claude unmodified with reference metadata attached.</p>
             </div>
         </li>
 

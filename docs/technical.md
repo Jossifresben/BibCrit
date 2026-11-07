@@ -140,7 +140,7 @@ Represents a single morphologically-tagged word in one biblical tradition.
 | `lemma` | `str` | `עַלְמָה` |
 | `morph` | `str` | morphological tag string (tradition-dependent) |
 | `strong` | `str` | `H5959` |
-| `manuscript` | `str` | `"Leningrad"` \| `"Vaticanus"` \| `"1QIsa-a"` |
+| `manuscript` | `str` | `"Leningrad"` \| `"Rahlfs"` \| `"1QIsa-a"` |
 
 ### `BiblicalCorpus` (`biblical_core/corpus.py`)
 

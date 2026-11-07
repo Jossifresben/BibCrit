@@ -747,12 +747,12 @@ GET /api/cache?discovery_ready=true&amp;limit=50&amp;offset=0</pre>
     <ul class="scholar-list">
         <li>
             <strong>ETCBC — Eep Talstra Centre for Bible and Computer</strong> (Vrije Universiteit Amsterdam)<br>
-            Provides the Masoretic Text with full morphological tagging (lemma, part of speech, person/gender/number, clause boundaries) via the BHSA dataset. Also the source for the Dead Sea Scrolls corpus (1QIsaᵃ, 4QSamᵃ, 11QPaleoLev, 4QDeutᵏ) and the Peshitta Syriac OT (all 39 OT books, 308,863 word tokens). Peshitta lexical data derives from the SEDRA database (Beth Mardutho: The Syriac Institute). All three ETCBC modules are accessed via Text-Fabric (Hagen). Licensed CC-BY-NC 4.0.
+            Provides the Masoretic Text with full morphological tagging (lemma, part of speech, person/gender/number, clause boundaries) via the BHSA dataset. Also the source for the Dead Sea Scrolls corpus (1QIsaᵃ, 1QIsaᵇ, 4QSamᵃ, 11QPaleoLev, 4QDeutⁿ) and the Peshitta Syriac OT (all 39 OT books, 308,863 word tokens). Peshitta lexical data derives from the SEDRA database (Beth Mardutho: The Syriac Institute). All three ETCBC modules are accessed via Text-Fabric (Hagen). Licensed CC-BY-NC 4.0.
             <br><a href="https://github.com/ETCBC/bhsa" target="_blank" rel="noopener" class="feature-example-link">ETCBC/BHSA on GitHub →</a>
         </li>
         <li>
             <strong>LXX-Rahlfs-1935 — Eliran Wong</strong><br>
-            Provides the Septuagint text: Rahlfs's 1935 critical edition in digital form, with lemmas, morphological tags and Strong's numbers, for the 39 books of the Hebrew canon (479,873 words). This is an edition, not a manuscript: BibCrit holds no text of Vaticanus, Sinaiticus or Alexandrinus. Joshua is the B text, Rahlfs's main text; the A text he prints beside it in 15:21–62, 18:21–28 and 19:1–48 is not loaded. Judges is the A text; Rahlfs prints both texts in full, and the B text is not loaded. Daniel is Theodotion only (the Old Greek is not loaded), and Susanna and Bel are excluded. The deuterocanonical books and 1 Esdras are not loaded. The source is licensed CC BY-NC-SA 4.0. BibCrit uses it as its LXX corpus for all Greek-side analysis.
+            Provides the Septuagint text: Rahlfs's 1935 critical edition in digital form, with lemmas, morphological tags and Strong's numbers, for the 39 books of the Hebrew canon (479,873 words). This is an edition, not a manuscript: BibCrit holds no text of Vaticanus, Sinaiticus or Alexandrinus. Joshua is the B text, Rahlfs's main text; the A text he prints beside it in 15:21–62, 18:21–28 and 19:1–48 is not loaded. Judges is the A text; Rahlfs prints both texts in full, and the B text is not loaded. Daniel is Theodotion only (the Old Greek is not loaded), and Susanna and Bel are excluded. The deuterocanonical books and 1 Esdras are not loaded. The additions Rahlfs prints inside canonical books are loaded: the Prayer of Azariah and the Song of the Three Young Men in Daniel 3, the additions to Esther as lettered verses (Esther 10:3a), and Psalm 151. The source is licensed CC BY-NC-SA 4.0. BibCrit uses it as its LXX corpus for all Greek-side analysis.
             <br><a href="https://github.com/eliranwong/LXX-Rahlfs-1935" target="_blank" rel="noopener" class="feature-example-link">eliranwong/LXX-Rahlfs-1935 on GitHub →</a>
         </li>
         <li>
@@ -848,7 +848,7 @@ GET /api/cache?discovery_ready=true&amp;limit=50&amp;offset=0</pre>
         <li class="faq-item">
             <div class="faq-q">Which DSS manuscripts are in the corpus? How are lacunae handled? <span class="faq-chevron">▾</span></div>
             <div class="faq-a">
-                <p>Five scrolls are loaded: <strong>1QIsaᵃ</strong> (Isaiah 1–66, ~95% preserved), <strong>1QIsaᵇ</strong> (Isaiah 7–66, fragmentary), <strong>4QSamᵃ</strong> (Samuel fragments), <strong>11QPaleoLev</strong> (Leviticus fragments in paleo-Hebrew script), and <strong>4QDeutⁿ</strong> (Deuteronomy fragments). All are drawn from the ETCBC DSS Text-Fabric module. Lacunose words are represented as empty strings in the corpus; the model is instructed to treat them as absent evidence rather than positive witness. For 1QpHab, the tool filters for verses tagged <code>biblical=True</code> to isolate scriptural quotations from the pesher commentary.</p>
+                <p>Five scrolls are loaded: <strong>1QIsaᵃ</strong> (Isaiah 1–66, ~95% preserved), <strong>1QIsaᵇ</strong> (Isaiah 7–66, fragmentary), <strong>4QSamᵃ</strong> (Samuel fragments), <strong>11QPaleoLev</strong> (Leviticus fragments in paleo-Hebrew script), and <strong>4QDeutⁿ</strong> (Deuteronomy fragments). All are drawn from the ETCBC DSS Text-Fabric module.</p>
             </div>
         </li>
 

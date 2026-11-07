@@ -36,7 +36,7 @@ class VerseWord:
     lemma: str            # dictionary form
     morph: str            # morphological tag string
     strong: str           # Strong's number (H#### or G####)
-    manuscript: str       # "Leningrad" | "Vaticanus" | "1QIsa-a" ...
+    manuscript: str       # "Leningrad" | "Rahlfs" | "1QIsa-a" ...
 
 
 class BiblicalCorpus:

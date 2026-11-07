@@ -159,7 +159,6 @@ PASSAGES: list[tuple[str, str]] = [
     # ── LXX MANUSCRIPT WITNESSES (B / Aleph / A divergences) ──────────────────
     ("lxx_ms_variants", "Judges 5:1"),
     ("lxx_ms_variants", "Daniel 4:1"),
-    ("lxx_ms_variants", "Tobit 1:1"),
     ("lxx_ms_variants", "Isaiah 7:14"),
     ("lxx_ms_variants", "Genesis 1:1"),
     ("lxx_ms_variants", "1 Samuel 17:12"),

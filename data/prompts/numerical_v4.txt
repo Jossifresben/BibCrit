@@ -1,0 +1,45 @@
+TASK: Discuss the numerical differences in {{REFERENCE}} between the Masoretic Text (MT), the Septuagint (LXX) and the Samaritan Pentateuch (SP).
+
+THE NUMBERS ARE FIXED. BibCrit's code read them from its corpus texts (MT and SP from ETCBC, LXX from Rahlfs' edition) and counted the differences. You do not supply, correct or recount any number. "count_differs" means the traditions do not have the same number of figures in that verse, so the pairing across the row is unreliable: read those rows with care and do not build an argument on one.
+
+{{FIGURES}}
+
+RULES
+- In your prose, use only numbers from this table and differences that follow directly from them. If a tradition is blank, do not fill it in.
+- Do not count anything yourself: no "six times", "in five cases", "most of the patriarchs" as a tally. If a count matters, copy it exactly as listed under "Repeated differences". When you list verses, do not imply the list is complete unless it is.
+- This table holds one text per tradition. If you know of manuscript variants within a tradition (for example within the Greek witnesses), say that they exist and mark them as not in the table.
+- Present competing explanations. Do not rank them and do not give any score. It is acceptable for none of them to fit, or for the evidence not to decide between them.
+- Name a scholar only for a position you are confident that scholar published. Give no page numbers.
+
+Allowed theory slugs: mt_deflation | lxx_inflation | sp_harmonization | independent_traditions | scribal_error | theological_motivation | other
+
+Return JSON (no fences, no prose):
+
+{
+  "reference": "{{REFERENCE}}",
+  "subject": "Brief description (e.g. 'Antediluvian patriarchal ages')",
+  "systematic_analysis": {
+    "pattern": "2–3 sentences: what pattern, if any, the table shows. Say so plainly if there is none.",
+    "pattern_plain": "1–2 sentences for a non-specialist."
+  },
+  "theories": [
+    {
+      "name": "Theory display name",
+      "slug": "one slug",
+      "summary": "2–3 sentences: the case for this explanation, tied to the table.",
+      "summary_plain": "1–2 sentences for a non-specialist.",
+      "supporting_evidence": ["1 sentence each, 2–4 points"],
+      "weaknesses": ["1 sentence each, 2–4 points"]
+    }
+  ],
+  "overall_assessment": "3–4 sentences: where the evidence leaves the question, including what it cannot settle.",
+  "overall_plain": "2–3 sentences for a non-specialist.",
+  "bibcrit_assessment": {
+    "title": "Max 8 words",
+    "reasoning": "2–3 sentences: the main implication for the text's transmission. Separate evidence from speculation.",
+    "plain": "1–2 sentences for a non-specialist.",
+    "confidence": 0.00
+  }
+}
+
+"confidence" is your own estimate of how well-founded the assessment is. It is shown as self-reported, not as a calibrated probability.

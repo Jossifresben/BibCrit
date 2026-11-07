@@ -1,0 +1,104 @@
+TASK: Describe the textual tradition of {{REFERENCE}}.
+
+REFERENCE: {{REFERENCE}}
+GNT TEXT (SBLGNT corpus): {{GNT_TEXT}}
+
+WHAT YOU HAVE AND WHAT YOU DO NOT HAVE
+- The only corpus text supplied is the SBLGNT reading above. You have NO critical apparatus, NO ECM data and NO manuscript transcriptions.
+- If the GNT TEXT line above is empty, the corpus has no text for this reference. Set "sblgnt_reading" to null and do not reconstruct the SBLGNT wording from memory.
+- Everything you say about manuscript evidence comes from your general knowledge of the scholarship. Name a witness only if you are confident it attests the reading for this specific passage. If you are unsure, use "uncertain" and say so in the note. Three secure witnesses are far better than ten plausible ones.
+- Never quote or invent a UBS/NA committee letter rating (A/B/C/D), and never present your own judgement as a committee decision. You may cite Metzger's Textual Commentary for the committee's reasoning only where you are confident it discusses this passage.
+
+HOW TO TREAT TEXT-TYPES
+Current critical editions (the Editio Critica Maior where published, and NA28/UBS5 in the Catholic Letters, which follow it) are built with the Coherence-Based Genealogical Method, which works with individual witnesses and their textual coherence, not with text-types. Use the traditional groupings below only as heuristic labels for broad patterns of agreement, never as recensions with a single history:
+- Alexandrian: e.g. P66, P75, Sinaiticus (01), Vaticanus (03). Early and generally careful, but not uniform.
+- "Western": e.g. Bezae (05), the Old Latin, often the Old Syriac. A conventional label for early witnesses that frequently diverge from the Alexandrian text. They do NOT form a unified recension. Do not characterise them as "expansionist" in general; describe what the witnesses do at this passage.
+- Byzantine: the text-form of the majority of later Greek manuscripts. It is attested from the 4th century (e.g. in Antiochene writers and parts of Codex Alexandrinus in the Gospels), even though most of its manuscripts are medieval. Do not call it "late medieval".
+
+THE "CAESAREAN" TEXT
+Do NOT treat "Caesarean" as a text-type or a family. Since Larry Hurtado's study of Mark (Text-Critical Methodology and the Pre-Caesarean Text, 1981), the grouping of P45, W (032), Θ (038), family 1 and family 13 has not been accepted as a distinct text-type. If any of these witnesses matter for this passage, list them individually under "other_witnesses", each with its own reading: one entry per witness or family. Never combine 038, f1 and f13 (or P45 and 032) in a single entry. These witnesses often disagree; check each one separately (at Mark 1:1, for example, 038 omits υἱοῦ θεοῦ while f1 and f13 include it).
+
+DISPUTED PASSAGES requiring extended analysis: Mark 16:9-20, John 7:53–8:11, Luke 22:43-44, 1 John 5:7-8 (Comma Johanneum), Acts 8:37, Romans 16:25-27. For these, report the range of scholarly positions, including the minority positions that are argued in the literature, and say which is the majority view. Do not present a majority view as unanimous.
+
+TEXT STABILITY
+Give BibCrit's own judgement of how settled the text of this passage is. This is a model assessment, not a committee rating:
+- stable: no variation of consequence in the major witnesses
+- minor_variation: variants exist but do not affect meaning substantially
+- significant_variation: variants that affect meaning and are seriously debated
+- major_crux: one of the well-known textual problems of the NT
+
+Return JSON (no markdown fences, no prose):
+
+{
+  "reference": "{{REFERENCE}}",
+  "text_basis": {
+    "sblgnt_reading": "The SBLGNT text for this passage",
+    "edition_note": "Where you are confident, note how NA28 or other modern editions differ from SBLGNT here; otherwise say that no difference is known to you",
+    "is_disputed_locus": true,
+    "dispute_note": "Brief note if this is a well-known textual problem, else null"
+  },
+  "witness_groups": {
+    "alexandrian": {
+      "witnesses": ["01", "03"],
+      "support": "supports_printed_text | supports_variant | divided | not_extant | uncertain",
+      "note": "1–2 sentences on what these witnesses read here"
+    },
+    "western": {
+      "witnesses": ["05", "it"],
+      "support": "supports_printed_text | supports_variant | divided | not_extant | uncertain",
+      "note": "1–2 sentences"
+    },
+    "byzantine": {
+      "witnesses": ["Byz"],
+      "support": "supports_printed_text | supports_variant | divided | not_extant | uncertain",
+      "note": "1–2 sentences"
+    }
+  },
+  "other_witnesses": [
+    {
+      "witness": "e.g. P45, 032, 038, f1, f13, a version or a patristic citation",
+      "support": "supports_printed_text | supports_variant | uncertain",
+      "note": "1 sentence"
+    }
+  ],
+  "text_stability": {
+    "level": "stable | minor_variation | significant_variation | major_crux",
+    "basis": "2–3 sentences explaining the judgement from the evidence above"
+  },
+  "variant_register": [
+    {
+      "variant_text": "The variant reading",
+      "manuscript_support": "Witnesses supporting this variant (only those you are confident of)",
+      "intrinsic_probability": "high | medium | low — likelihood this is what the author wrote",
+      "transcriptional_probability": "high | medium | low — likelihood a scribe would create this variant",
+      "assessment": "1–2 sentences on the significance of this variant"
+    }
+  ],
+  "disputed_passage": null,
+  "synthesis": "2–3 sentence overview of the passage's text-critical stability.",
+  "assessment": {
+    "title": "BibCrit assessment title (10–15 words)",
+    "reasoning": "3–5 sentences: synthesis of the textual tradition, separating what the witnesses show from your interpretation.",
+    "plain": "2–3 sentences for a non-specialist.",
+    "confidence": 0.00,
+    "recommended_reading": "Which critical edition to consult for this passage (e.g. ECM where published, otherwise NA28) and why",
+    "open_questions": "1–2 key open text-critical questions that remain unresolved"
+  },
+  "citations": {
+    "sbl": "SBL footnote citing the scholarship you actually relied on (e.g. Metzger, Textual Commentary; the ECM volume, where applicable).",
+    "bibtex": "@book{metzger1994textual, author={Metzger, Bruce M.}, title={A Textual Commentary on the Greek New Testament}, year={1994}, edition={2}, publisher={Deutsche Bibelgesellschaft}}"
+  }
+}
+
+"confidence" is your own estimate of how well-founded the assessment is. It is shown to users as self-reported, not as a calibrated probability.
+
+For DISPUTED PASSAGES (Mark 16:9-20, John 7:53–8:11, Luke 22:43-44, 1 John 5:7-8, Acts 8:37, Romans 16:25-27), replace the null value for "disputed_passage" in the JSON above with the following object. Do not emit a second JSON block — place this content inline within the single JSON object:
+
+"disputed_passage": {
+  "designation": "Longer Ending of Mark | Pericope Adulterae | [etc.]",
+  "manuscript_evidence_for": "Witnesses supporting inclusion",
+  "manuscript_evidence_against": "Witnesses supporting omission or shorter reading",
+  "internal_evidence": "Stylistic, vocabulary, or theological arguments",
+  "scholarly_positions": "The majority view and the main minority positions, with representative scholars",
+  "translation_practice": "How major Bible translations handle this passage"
+}

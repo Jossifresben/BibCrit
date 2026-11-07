@@ -630,7 +630,7 @@
     }).join('');
 
     var citesHtml = (div.citations && div.citations.length)
-      ? '<div class="div-citations">\uD83D\uDCDA ' + escapeHtml(div.citations.join(' \u00b7 ')) + '</div>'
+      ? '<div class="div-citations">\uD83D\uDCDA ' + window.t('div_sources_unchecked', 'Named by the AI, not checked:') + ' ' + escapeHtml(div.citations.join(' \u00b7 ')) + '</div>'
       : '<div class="div-citations div-no-citations">' + window.t('divergence_no_sources', 'No published sources identified for this divergence.') + '</div>';
 
     var plainHtml = div.analysis_plain

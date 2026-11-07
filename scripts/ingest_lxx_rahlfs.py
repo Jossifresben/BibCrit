@@ -22,6 +22,7 @@ Output:
 import argparse
 import csv
 import os
+import re
 import subprocess
 
 BASE_URL = 'https://raw.githubusercontent.com/eliranwong/LXX-Rahlfs-1935/master'
@@ -41,14 +42,18 @@ BOOK_MAP = {
     'Gen':    ('Genesis', 1),       'Exod':   ('Exodus', 2),
     'Lev':    ('Leviticus', 3),     'Num':    ('Numbers', 4),
     'Deut':   ('Deuteronomy', 5),
-    'JoshA':  ('Joshua', 6),        'JoshB':  None,   # use A recension only
-    'JudgA':  ('Judges', 7),        'JudgB':  None,   # use A recension only
+    # Joshua: JoshB is Rahlfs's main text, the whole book. JoshA holds only the
+    # parallel A text Rahlfs adds in 15:21-62, 18:21-28 and 19:1-48. Keeping JoshA
+    # once dropped 563 of the 659 verses.
+    'JoshB':  ('Joshua', 6),        'JoshA':  None,
+    # Judges: Rahlfs prints the A and B texts in full. Keep A.
+    'JudgA':  ('Judges', 7),        'JudgB':  None,
     'Ruth':   ('Ruth', 8),
     '1Sam/K': ('1 Samuel', 9),      '2Sam/K': ('2 Samuel', 10),
     '1/3Kgs': ('1 Kings', 11),      '2/4Kgs': ('2 Kings', 12),
     '1Chr':   ('1 Chronicles', 13), '2Chr':   ('2 Chronicles', 14),
     '1Esdr':  None,                 # Greek Esdras A (deuterocanonical)
-    '2Esdr':  ('Ezra', 15),         # Greek Esdras B = Hebrew Ezra+Neh
+    '2Esdr':  ('Ezra', 15),         # Greek Esdras B = Hebrew Ezra+Neh (ch 11-23 → Nehemiah, see parser)
     'Esth':   ('Esther', 17),       'Job':    ('Job', 18),
     'Ps':     ('Psalms', 19),       'Prov':   ('Proverbs', 20),
     'Qoh':    ('Ecclesiastes', 21), 'Cant':   ('Song of Songs', 22),
@@ -136,33 +141,48 @@ def _lxx_psalm_ch_vs_to_mt(lxx_ch: int, lxx_vs: int) -> tuple:
 
 
 def parse_verse_ref(raw: str):
-    """Parse 「Gen 1:1」 → (book_name_or_None, book_order, ch, vs, ref) or None.
+    """Parse 「Gen 1:1」 → (book_name_or_None, book_order, ch, verse_label, ref).
 
-    Returns a tuple even for skipped books (where book_name is None) so that
-    verse ranges are computed correctly across all LXX books including
-    deuterocanonical ones.  Callers must check result[0] before writing.
+    Every row of the source index must resolve. A row dropped here would make the
+    previous verse absorb its words, which is how Bel once landed in Ezekiel 48:35.
+    So an excluded book returns a tuple with book_name None (it still ends the range
+    before it), and a form this parser does not know raises ValueError.
+
+    Forms in kept books:
+      Gen 1:1            whole-number verse
+      1/3Kgs 12:24a      lettered verse, kept as its own verse "24a"
+      Obad 1             single-chapter book, read as chapter 1
+      Jer 7:27/28        two verses printed as one, stored under the first
+      Lam                unnumbered prologue, stored as verse 0 of chapter 1
+      2Esdr 11:1         2 Esdras 11-23 is Nehemiah 1-13
     """
     raw = raw.strip().strip('「」').strip()
-    # Format: "Gen 1:1" — split on space and colon
-    parts = raw.replace(':', ' ').split()
-    if len(parts) < 3:
-        return None
-    abbrev = parts[0]
+    abbrev = raw.split()[0] if raw else ''
     if abbrev not in BOOK_MAP:
-        return None  # truly unknown — skip entirely
+        raise ValueError(f'Unknown book in source index: {raw!r}')
     canonical = BOOK_MAP[abbrev]
-    try:
-        ch = int(parts[1])
-        vs = int(parts[2])
-    except (ValueError, IndexError):
-        return None
     if canonical is None:
-        return (None, None, ch, vs, None)  # known but skipped book
+        return (None, None, None, None, None)
     book_name, book_order = canonical
+    rest = raw[len(abbrev):].strip()
+
+    if abbrev == 'Lam' and not rest:
+        ch, num, suffix = 1, 0, ''
+    elif abbrev == 'Obad' and rest.isdigit():
+        ch, num, suffix = 1, int(rest), ''
+    else:
+        match = re.fullmatch(r'(\d+):(\d+)([a-z]*)(?:/\d+)?', rest)
+        if not match:
+            raise ValueError(f'Unrecognised verse reference in source index: {raw!r}')
+        ch, num, suffix = int(match.group(1)), int(match.group(2)), match.group(3)
+
+    if abbrev == '2Esdr' and ch > 10:
+        book_name, book_order, ch = 'Nehemiah', 16, ch - 10
     # Remap LXX Psalm numbers to MT/Hebrew numbering
     if book_name == 'Psalms':
-        ch, vs = _lxx_psalm_ch_vs_to_mt(ch, vs)
-    return (book_name, book_order, ch, vs, f'{book_name} {ch}:{vs}')
+        ch, num = _lxx_psalm_ch_vs_to_mt(ch, num)
+    label = f'{num}{suffix}'
+    return (book_name, book_order, ch, label, f'{book_name} {ch}:{label}')
 
 
 def ingest(out_dir: str, cache_dir: str) -> None:
@@ -246,9 +266,7 @@ def ingest(out_dir: str, cache_dir: str) -> None:
                 start = int(parts[0])
             except ValueError:
                 continue
-            parsed = parse_verse_ref(parts[2])
-            if parsed:
-                verse_starts.append((start, parsed))
+            verse_starts.append((start, parse_verse_ref(parts[2])))
 
     verse_starts.sort(key=lambda x: x[0])
     max_word_id = max(word_text.keys()) if word_text else 0

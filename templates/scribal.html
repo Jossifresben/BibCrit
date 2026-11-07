@@ -7,7 +7,6 @@
 {% block twitter_description %}Measure the scribal tendencies of LXX translators — literalness, anthropomorphism reduction, messianic heightening, and more.{% endblock %}
 
 {% block head %}
-<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 {% endblock %}
 
 {% block content %}
@@ -20,9 +19,9 @@
 <script>
   document.addEventListener('DOMContentLoaded', function() {
     if (window.BibCritPersona) BibCritPersona.setToolSubtitle('scribal', {
-      scholar: 'Five-axis radar analysis of translator tendencies: literalism, lexical consistency, syntactic adaptation, pluses/minuses, and theological revision.',
-      phd:     'Profile the translator\u2019s tendencies for your book \u2014 include the radar chart in your methodology chapter.',
-      student: 'Different books of the Greek Old Testament were translated by different people, and their styles vary enormously \u2014 some translators stuck closely to the Hebrew word for word, while others paraphrased freely or added theological nuance. Select a book to see its translator\u2019s profile visualized as a radar chart across five dimensions: literalness, consistency, theological revision, and more.'
+      scholar: 'Code-computed measures against the Hebrew, across all books, with AI commentary and no scores.',
+      phd:     'A starting point for your book \u2014 check the examples before citing them.',
+      student: 'Different books of the Greek Old Testament were translated by different people, and their styles vary \u2014 some stayed close to the Hebrew, others paraphrased. Select a book to see simple measures from the texts and AI commentary with examples.'
     });
   });
 </script>
@@ -103,34 +102,10 @@
 <!-- Passage heading -->
 <div id="passage-heading" class="passage-heading" style="display:none;"></div>
 
-<!-- Radar chart area -->
+<!-- Measures -->
 <div id="radar-area" style="display:none;">
-  <div class="scribal-radar-wrap">
-    <div class="scribal-radar-chart-wrap">
-      <button id="btn-radar-expand" class="radar-expand-btn" title="Full screen">
-        <span class="material-symbols-outlined">fullscreen</span>
-      </button>
-      <div class="radar-svg-container">
-        <div id="radar-skel" class="scribal-radar-skel" style="display:none;">
-          <div class="scribal-radar-skel-inner"></div>
-        </div>
-        <svg id="radar-chart" viewBox="0 0 720 470" width="720" height="470" preserveAspectRatio="xMidYMid meet" aria-label="Radar chart"></svg>
-      </div>
-    </div>
-    <div id="radar-legend" class="scribal-radar-legend"></div>
-  </div>
+  <div id="scribal-measures" class="scribal-radar-wrap" style="display:block"></div>
   <div id="scribal-overall" class="scribal-overall"></div>
-</div>
-
-<!-- Radar fullscreen modal -->
-<div id="radar-modal" class="radar-modal-overlay" style="display:none;" role="dialog" aria-modal="true">
-  <div class="radar-modal-inner">
-    <button id="radar-modal-close" class="radar-modal-close" aria-label="Close">
-      <span class="material-symbols-outlined">close</span>
-    </button>
-    <div id="radar-modal-legend" class="scribal-radar-legend scribal-radar-legend-modal"></div>
-    <svg id="radar-chart-modal" viewBox="0 0 720 470" width="720" height="470" preserveAspectRatio="xMidYMid meet" aria-label="Radar chart fullscreen"></svg>
-  </div>
 </div>
 
 <!-- Analysis Tabs -->

@@ -1,6 +1,7 @@
 """Tests for the Second Temple Literature Bridge tool."""
 import pytest
 from biblical_core.claude_pipeline import (
+    PROMPT_VERSIONS,
     STL_MODEL, _STL_SYSTEM, ClaudePipeline,
 )
 
@@ -68,8 +69,8 @@ def test_analyze_stl_cache_roundtrip(tmp_path):
         },
         'discovery_ready': True,
     }
-    p.save_cache('Genesis 6:1-4', 'stl', 'v1', STL_MODEL, fake)
-    cached = p.get_cached('Genesis 6:1-4', 'stl', 'v1', STL_MODEL)
+    p.save_cache('Genesis 6:1-4', 'stl', PROMPT_VERSIONS['stl'], STL_MODEL, fake)
+    cached = p.get_cached('Genesis 6:1-4', 'stl', PROMPT_VERSIONS['stl'], STL_MODEL)
     assert cached is not None
     assert cached['allusions'][0]['stl_work'] == '1_enoch'
     assert cached['works_covered']['1_enoch']['present'] is True
@@ -109,7 +110,7 @@ def test_stream_stl_cache_hit_yields_sections_then_epilogue(tmp_path):
         'citations': {'sbl': '', 'bibtex': ''},
         'discovery_ready': False,
     }
-    p.save_cache('Psalm 82:1', 'stl', 'v1', STL_MODEL, fake)
+    p.save_cache('Psalm 82:1', 'stl', PROMPT_VERSIONS['stl'], STL_MODEL, fake)
     items = list(p.stream_stl('Psalm 82:1'))
     keys = [k for k, _ in items]
     # Must end with None epilogue

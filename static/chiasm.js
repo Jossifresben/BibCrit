@@ -4,7 +4,7 @@
  * Responsibilities:
  *   - Corpus browser: cascading book/chapter/verse selects (MT tradition)
  *   - Fetch and render chiasm analysis from /api/chiasm/stream
- *   - Render the A-B-C-X-C'-B'-A' structure diagram with confidence bars
+ *   - Show the code's check of the proposal, then the proposed A-B-C-X-C'-B'-A' diagram
  *   - Render correspondences table and theological significance
  *   - BibCrit hypothesis card
  */
@@ -253,18 +253,21 @@
 
     if (!data.structure_detected) {
       resultsArea.innerHTML = '<div class="result-card"><p class="muted">' +
-        (data.theological_significance || 'No chiastic structure detected in this passage.') +
+        escHtml(data.theological_significance || window.t('chiasm_none', 'No literary structure proposed for this passage.')) +
         '</p></div>';
       show(resultsArea);
       if (window.staggerReveal) staggerReveal(resultsArea, 0);
       return;
     }
 
+    var check = data.structure_check;
+    if (check) resultsArea.appendChild(_renderCheck(check));
+
     // ── Structure diagram ─────────────────────────────────────────────────
     var diagramDiv = document.createElement('div');
     diagramDiv.className = 'result-card';
-    diagramDiv.innerHTML = '<h3 class="result-section-title">Literary Structure \u2014 ' +
-      capitalise(data.structure_type || 'concentric') + '</h3>';
+    diagramDiv.innerHTML = '<h3 class="result-section-title">' + window.t('chiasm_proposed', 'AI-proposed structure') + ' — ' +
+      escHtml(window.t('chiasm_type_' + (data.structure_type || 'concentric'), capitalise(data.structure_type || 'concentric'))) + '</h3>';
 
     var diagram = document.createElement('div');
     diagram.className = 'chiasm-diagram';
@@ -298,15 +301,8 @@
       summary.className = 'chiasm-summary';
       summary.textContent = el.summary;
 
-      var conf = document.createElement('span');
-      conf.className = 'chiasm-conf';
-      var pct = Math.round((el.confidence || 0) * 100);
-      conf.textContent = pct + '%';
-      conf.title = 'Confidence: ' + pct + '%';
-
       content.appendChild(verses);
       content.appendChild(summary);
-      content.appendChild(conf);
       row.appendChild(badge);
       row.appendChild(content);
       diagram.appendChild(row);
@@ -318,43 +314,38 @@
     if (data.pivot) {
       var pivotNote = document.createElement('div');
       pivotNote.className = 'chiasm-pivot-note';
-      pivotNote.innerHTML = '<strong>' + escHtml(data.pivot.label) + ' \u2014 ' +
+      pivotNote.innerHTML = '<strong>' + escHtml(data.pivot.label) + ' — ' +
         escHtml(data.pivot.summary) + '</strong> ' +
         escHtml(data.pivot.theological_weight || '');
       diagramDiv.appendChild(pivotNote);
     }
 
-    // ── Overall confidence ────────────────────────────────────────────────
-    if (data.overall_confidence) {
-      var confRow = document.createElement('div');
-      confRow.className = 'chiasm-overall-conf';
-      var pct = Math.round(data.overall_confidence * 100);
-      confRow.innerHTML = 'Overall confidence: <strong>' + pct + '%</strong>';
-      if (data.confidence_note) {
-        confRow.innerHTML += ' \u2014 <span class="muted">' +
-          escHtml(data.confidence_note) + '</span>';
-      }
-      diagramDiv.appendChild(confRow);
+    if (data.evidence_note) {
+      var noteRow = document.createElement('p');
+      noteRow.className = 'muted chiasm-evidence-note';
+      noteRow.textContent = data.evidence_note;
+      diagramDiv.appendChild(noteRow);
     }
 
     resultsArea.appendChild(diagramDiv);
 
     // ── Correspondences ───────────────────────────────────────────────────
-    var corrList = data.correspondences || [];
-    if (corrList.length) {
+    var corrRows = _corrRows(data.correspondences || [], check);
+    if (corrRows.length) {
       var corrDiv = document.createElement('div');
       corrDiv.className = 'result-card';
-      corrDiv.innerHTML = '<h3 class="result-section-title">Correspondences</h3>';
+      corrDiv.innerHTML = '<h3 class="result-section-title">' + window.t('chiasm_corr', 'Correspondences') + '</h3>';
       var table = document.createElement('table');
       table.className = 'chiasm-corr-table';
-      table.innerHTML = '<thead><tr><th>Pair</th><th>Evidence</th><th>Confidence</th></tr></thead>';
+      table.innerHTML = '<thead><tr><th>' + window.t('chiasm_pair', 'Pair') + '</th><th>' +
+        window.t('chiasm_shared', 'Shared words (counted by code)') + '</th><th>' +
+        window.t('chiasm_ai_evidence', "The AI's evidence") + '</th></tr></thead>';
       var tbody = document.createElement('tbody');
-      corrList.forEach(function (c) {
+      corrRows.forEach(function (c) {
         var tr = document.createElement('tr');
-        var pairLabel = Array.isArray(c.pair) ? c.pair.join(' / ') : (c.pair || '');
-        tr.innerHTML = '<td><strong>' + escHtml(pairLabel) + '</strong></td>' +
-          '<td>' + escHtml(c.evidence || '') + '</td>' +
-          '<td>' + Math.round((c.confidence || 0) * 100) + '%</td>';
+        tr.innerHTML = '<td><strong>' + escHtml(c.label) + '</strong></td>' +
+          '<td>' + c.shared + '</td>' +
+          '<td>' + escHtml(c.evidence) + '</td>';
         tbody.appendChild(tr);
       });
       table.appendChild(tbody);
@@ -366,22 +357,16 @@
     if (data.theological_significance || data.scholarly_citations) {
       var sigDiv = document.createElement('div');
       sigDiv.className = 'result-card';
-      sigDiv.innerHTML = '<h3 class="result-section-title">Theological Significance</h3>';
+      sigDiv.innerHTML = '<h3 class="result-section-title">' + window.t('chiasm_significance', 'Significance, if the structure holds') + '</h3>';
       if (data.theological_significance) {
         var p = document.createElement('p');
         p.textContent = data.theological_significance;
         sigDiv.appendChild(p);
       }
-      if (data.methodology_citations) {
-        var meth = document.createElement('p');
-        meth.className = 'muted';
-        meth.textContent = 'Methodology: ' + data.methodology_citations;
-        sigDiv.appendChild(meth);
-      }
       if (data.scholarly_citations) {
         var schol = document.createElement('p');
         schol.className = 'muted';
-        schol.textContent = data.scholarly_citations;
+        schol.textContent = window.t('chiasm_scholars', 'Scholars named by the AI, not checked:') + ' ' + data.scholarly_citations;
         sigDiv.appendChild(schol);
       }
       resultsArea.appendChild(sigDiv);
@@ -392,23 +377,71 @@
     if (hyp && hyp.title) {
       var hypDiv = document.createElement('div');
       hypDiv.className = 'result-card bibcrit-hypothesis';
-      hypDiv.innerHTML = '<h3 class="result-section-title">BibCrit Assessment</h3>' +
+      hypDiv.innerHTML = '<h3 class="result-section-title">' + window.t('chiasm_hypothesis', 'AI hypothesis') + '</h3>' +
         '<p class="hyp-title">' + escHtml(hyp.title) + '</p>' +
         '<p>' + escHtml(hyp.reasoning || '') + '</p>';
-      if (hyp.confidence) {
-        hypDiv.innerHTML += '<p class="muted">Confidence: ' +
-          Math.round(hyp.confidence * 100) + '%</p>';
-      }
       resultsArea.appendChild(hypDiv);
     }
 
     show(resultsArea);
     if (window.staggerReveal) staggerReveal(resultsArea, 90);
 
-    // Result actions (copy / vote)
-    if (window.ResultActions) {
-      ResultActions.attach(resultsArea, { reference: ref, tool: 'chiasm', data: data });
+  }
+
+  // ── Code check of the proposal ────────────────────────────────────────────
+  function _renderCheck(check) {
+    var card = document.createElement('div');
+    card.className = 'result-card chiasm-check chiasm-check-' + check.verdict;
+    var fallback = {
+      stands_out:        'The repeated words favour this pairing.',
+      not_distinguished: 'The repeated words do not favour this pairing over other ways of pairing the same units.',
+      too_few_units:     'Too few paired units to compare, so this check cannot say whether the repeated words favour this pairing.',
+      no_shared_words:   'The paired units share no content words. Any link between them rests on the AI’s reading.',
+      not_checkable:     'BibCrit could not check this proposal against the Hebrew text.',
+    };
+    var html = '<h3 class="result-section-title">' + window.t('chiasm_check_title', 'Code check of the repeated words') + '</h3>' +
+      '<p class="chiasm-check-verdict">' + window.t('chiasm_verdict_' + check.verdict, fallback[check.verdict] || '') + '</p>';
+    if (check.pairings_total && check.verdict !== 'not_checkable' && check.verdict !== 'too_few_units') {
+      var rank = check.sampled
+        ? window.t('chiasm_rank_sampled', 'In a sample of {compared} of the {total} possible pairings of these units, {n} score at least as well as this one.')
+        : window.t('chiasm_rank', 'Of the {total} ways to pair these units, {n} score at least as well as this one (this one included).');
+      html += '<p>' + rank.replace('{total}', check.pairings_total.toLocaleString(LANG))
+        .replace('{compared}', (check.pairings_compared || 0).toLocaleString(LANG))
+        .replace('{n}', (check.pairings_at_least || 0).toLocaleString(LANG)) + '</p>';
     }
+    html += '<p class="muted">' + window.t('chiasm_check_limits',
+      'This counts repeated lemmas only, leaving out the divine names and \u201csay\u201d, so it neither proves nor rules out a structure. It does not test themes, and the AI chose the units after reading the text. “Favour” means at most 15% of the pairings score as well: a working convention, not a significance test.') + '</p>';
+    if (check.has_half_verses) {
+      html += '<p class="muted">' + window.t('chiasm_check_half', 'Half-verse units are read here as whole verses.') + '</p>';
+    }
+    card.innerHTML = html;
+    return card;
+  }
+
+  function _pairKey(label) {
+    return String(label || '').replace(/\s*\(.*?\)/g, '').replace(/[′ʹ’`´']/g, '').trim();
+  }
+
+  function _sharedHtml(p) {
+    if (!p) return '—';
+    if (!p.shared.length) return '<span class="muted">' + window.t('chiasm_shared_none', 'None') + '</span>';
+    return '<span lang="he" dir="rtl">' + p.shared.map(escHtml).join(' · ') + '</span>';
+  }
+
+  function _corrRows(corrList, check) {
+    var checked = {};
+    ((check && check.pairs) || []).forEach(function (p) { checked[_pairKey(p.pair[0])] = p; });
+    var rows = corrList.map(function (c) {
+      var pair = Array.isArray(c.pair) ? c.pair : [c.pair];
+      var key = _pairKey(pair[0]);
+      var found = checked[key];
+      delete checked[key];
+      return { label: pair.join(' / '), shared: _sharedHtml(found), evidence: c.evidence || '' };
+    });
+    Object.keys(checked).forEach(function (key) {
+      rows.push({ label: checked[key].pair.join(' / '), shared: _sharedHtml(checked[key]), evidence: '' });
+    });
+    return rows;
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────────

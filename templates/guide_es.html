@@ -514,26 +514,26 @@
     {# ── Confidence scores ── #}
     <h2>Interpretación de los Niveles de Confianza</h2>
 
-    <p>Cada divergencia, elemento de retrotraducción o interpretación numérica lleva un indicador de confianza que refleja el grado de respaldo académico del juicio:</p>
+    <p>Algunos resultados llevan un indicador o una barra de confianza. Es la estimación del propio modelo, no una probabilidad calibrada. No procede del corpus ni de ningún recuento de opiniones académicas, y no dice nada sobre si la afirmación es correcta. En nuestras propias pruebas, herramientas distintas devolvieron la misma cifra para preguntas muy diferentes. Véase <a href="/methods?lang={{ lang }}">Métodos</a>.</p>
 
     <div class="conf-grid">
         <div class="conf-card">
             <div class="conf-badge-wrap">
                 <span class="confidence-badge confidence-high">ALTO</span>
             </div>
-            <p>La conclusión cuenta con sólido respaldo textual y está documentada en los principales comentarios críticos o ediciones críticas. Múltiples testimonios independientes o un patrón de traducción bien establecido.</p>
+            <p>El modelo le dio una valoración alta. Compruébalo en las fuentes primarias antes de basarte en ello.</p>
         </div>
         <div class="conf-card">
             <div class="conf-badge-wrap">
                 <span class="confidence-badge confidence-medium">MEDIO</span>
             </div>
-            <p>La interpretación es plausible y coherente con los patrones escribales conocidos, pero existen explicaciones alternativas. Trátala como hipótesis de trabajo para investigación posterior.</p>
+            <p>El modelo le dio una valoración media. Compruébalo en las fuentes primarias antes de basarte en ello.</p>
         </div>
         <div class="conf-card">
             <div class="conf-badge-wrap">
                 <span class="confidence-badge confidence-low">BAJO</span>
             </div>
-            <p>La evidencia es ambigua o el juicio implica una inferencia significativa. Útil como punto de partida, pero debe verificarse con fuentes primarias antes de citarlo.</p>
+            <p>El modelo le dio una valoración baja. Compruébalo en las fuentes primarias antes de basarte en ello.</p>
         </div>
     </div>
 
@@ -566,12 +566,12 @@
         </li>
         <li>
             <strong>LXX-Rahlfs-1935 — Eliran Wong</strong><br>
-            Proporciona el texto de la Septuaginta: la edición crítica de Rahlfs de 1935 en formato digital, con lemas, etiquetado morfológico y números de Strong (469.722 palabras). Es una edición, no un manuscrito: BibCrit no contiene el texto del Códice Vaticano, el Sinaítico ni el Alejandrino. Daniel 1–12 es Teodoción, y no se carga el griego antiguo (Old Greek) de esos capítulos. En Jueces, donde la fuente separa los textos A y B, solo se carga el texto A. No se cargan los libros deuterocanónicos ni 1 Esdras. <strong>Errores conocidos en los datos actuales, pendientes de corrección:</strong> Josué contiene solo 95 versículos, de los capítulos 15, 18 y 19. Los límites de libros y versículos son erróneos en algunos puntos: Nehemías aparece como Esdras 11–23, Abdías está dentro de Jonás 4:11, y Susana y Bel están dentro de Daniel 12:13 y Ezequiel 48:35. La fuente tiene licencia CC BY-NC-SA 4.0. BibCrit la usa como corpus de la LXX para todo análisis del lado griego.
+            Proporciona el texto de la Septuaginta: la edición crítica de Rahlfs de 1935 en formato digital, con lemas, etiquetado morfológico y números de Strong, para los 39 libros del canon hebreo (479.873 palabras). Es una edición, no un manuscrito: BibCrit no contiene el texto del Vaticano, el Sinaítico ni el Alejandrino. Josué es el texto B, el texto principal de Rahlfs; no se carga el texto A que imprime junto a él en 15:21–62, 18:21–28 y 19:1–48. Jueces es el texto A; Rahlfs imprime ambos textos completos, y no se carga el texto B. Daniel es únicamente Teodoción (no se carga el griego antiguo), y se excluyen Susana y Bel. No se cargan los libros deuterocanónicos ni 1 Esdras. La fuente tiene licencia CC BY-NC-SA 4.0. BibCrit la usa como corpus de la LXX para todo análisis del lado griego.
             <br><a href="https://github.com/eliranwong/LXX-Rahlfs-1935" target="_blank" rel="noopener" class="feature-example-link">eliranwong/LXX-Rahlfs-1935 en GitHub →</a>
         </li>
         <li>
             <strong>SBLGNT — Society of Biblical Literature</strong><br>
-            El Nuevo Testamento griego de la SBL (Michael W. Holmes, ed., 2010), tomado de MorphGNT (James Tauber et al.), que añade el etiquetado morfológico, proporciona el texto griego de los 27 libros del NT (137.554 palabras). Por ahora el texto está en la forma normalizada de MorphGNT, sin puntuación, no en la redacción impresa del SBLGNT; se está preparando una corrección. Lo usan las herramientas de tradición textual del NT y de uso del AT en el NT.
+            El Nuevo Testamento griego de la SBL (Michael W. Holmes, ed., 2010), tomado de MorphGNT (James Tauber et al.), que añade el etiquetado morfológico, proporciona el texto griego de los 27 libros del NT (137.554 palabras), sin puntuación. Lo usan las herramientas de tradición textual del NT y de uso del AT en el NT.
             <br><a href="https://github.com/morphgnt/sblgnt" target="_blank" rel="noopener" class="feature-example-link">MorphGNT SBLGNT en GitHub →</a>
         </li>
         <li>
@@ -622,8 +622,10 @@
 
         <p><strong>Ejemplos de consultas:</strong></p>
         <div class="guide-code-block" style="background:var(--card-bg,#fff);border:1px solid var(--border);border-radius:8px;padding:1rem 1.25rem;font-family:monospace;font-size:0.85rem;margin:1rem 0;overflow-x:auto;">
-            <span style="color:var(--muted);font-style:italic;"># Todos los análisis en caché (paginados)</span><br>
+            <span style="color:var(--muted);font-style:italic;"># Análisis del prompt y modelo actuales de cada herramienta (paginados)</span><br>
             GET /api/cache<br><br>
+            <span style="color:var(--muted);font-style:italic;"># Incluir también los resultados de prompts y modelos anteriores</span><br>
+            GET /api/cache?include_retired=true<br><br>
             <span style="color:var(--muted);font-style:italic;"># Filtrar por herramienta</span><br>
             GET /api/cache?tool=divergence<br><br>
             <span style="color:var(--muted);font-style:italic;"># Filtrar por herramienta + pasaje</span><br>

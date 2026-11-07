@@ -101,7 +101,7 @@
     hide(suggestions);
     hide(emptyState);
     loadState.classList.add('is-compact');
-    setLoadingStep('Analyzing \u2014 this may take 40\u201360 seconds\u2026');
+    setLoadingStep(window.t('gen_analyzing', 'Building the diagram and writing the commentary\u2026'));
     show(loadState);
     show(heading);
     heading.innerHTML = '<span class="ph-ref">' + _esc(book) + '</span>';
@@ -209,15 +209,17 @@
       }
     }
 
-    // Stemma nodes/edges — pipeline keys: 'stemma_nodes', 'stemma_edges'
-    if (key === 'stemma_nodes' || key === 'stemma_edges') {
-      // Attempt partial stemma render once both arrays are available
-      var nodes = _partialData.stemma_nodes;
-      var edges = _partialData.stemma_edges;
-      if (nodes && nodes.length && edges) {
-        renderStemma({ stemma_nodes: nodes, stemma_edges: edges });
-      }
+    // The fixed, hand-curated graph — built in code, sent before any model output
+    if (key === 'stemma_graph' && data) {
+      _partialData.stemma_nodes = data.nodes || [];
+      _partialData.stemma_edges = data.edges || [];
+      _partialData.graph_notes  = data.notes || [];
+      _partialData.graph_status = data.status || '';
+      renderStemma(_partialData);
+      renderGraphInfo(_partialData);
     }
+
+    if (key === 'graph_comments') renderGraphInfo(Object.assign({}, _partialData, { graph_comments: data }));
 
     // Transmission narrative — pipeline keys: 'transmission_narrative' and 'transmission_plain'
     if (key === 'transmission_narrative' || key === 'transmission_plain') {
@@ -248,7 +250,7 @@
             (d.title   ? '<div class="div-card-title">'   + _esc(d.title)   + '</div>' : '') +
             (d.passage ? '<div class="div-card-passage">' + _esc(d.passage) + '</div>' : '') +
             (d.plain   ? '<p class="div-analysis">'       + _esc(d.plain)   + '</p>'   : '') +
-            (d.detail  ? '<p class="div-meta" style="font-style:italic;margin-top:6px">' + _esc(d.detail) + '</p>' : '');
+            ((d.technical || d.detail) ? '<p class="div-meta" style="font-style:italic;margin-top:6px">' + _esc(d.technical || d.detail) + '</p>' : '');
           divList.appendChild(card);
         });
         show(divSec);
@@ -282,6 +284,7 @@
 
     // Stemma visualization
     renderStemma(data);
+    renderGraphInfo(data);
 
     // Archetype description
     var archSec  = document.getElementById('archetype-section');
@@ -307,7 +310,7 @@
           (d.title    ? '<div class="div-card-title">'   + _esc(d.title)   + '</div>' : '') +
           (d.passage  ? '<div class="div-card-passage">' + _esc(d.passage) + '</div>' : '') +
           (d.plain    ? '<p class="div-analysis">'       + _esc(d.plain)   + '</p>'   : '') +
-          (d.detail   ? '<p class="div-meta" style="font-style:italic;margin-top:6px">' + _esc(d.detail) + '</p>' : '');
+          ((d.technical || d.detail) ? '<p class="div-meta" style="font-style:italic;margin-top:6px">' + _esc(d.technical || d.detail) + '</p>' : '');
         divList.appendChild(card);
       });
       show(divSec);
@@ -428,36 +431,31 @@
       nodeWidths[n.id] = _nodeWidth(rawLabel, n.date);
     });
 
-    // Build adjacency for layout
-    var childrenMap = {};
-    var parentMap   = {};
-    nodes.forEach(function (n) { childrenMap[n.id] = []; });
+    // Layout: a node sits below every parent it descends from, was revised
+    // toward or was compiled from (longest path). Influence and correction
+    // edges are drawn but do not move nodes.
+    var LAYOUT_RELATIONS = { derived_from: 1, translated_from: 1, revised_toward: 1, compiled_in: 1 };
+    var parentsOf = {};
+    nodes.forEach(function (n) { parentsOf[n.id] = []; });
     edges.forEach(function (e) {
-      if (childrenMap[e.from] !== undefined) childrenMap[e.from].push(e.to);
-      parentMap[e.to] = e.from;
+      var rel = e.relation || 'derived_from';
+      if (LAYOUT_RELATIONS[rel] && e.origin !== 'model' && parentsOf[e.to] && parentsOf[e.from]) {
+        parentsOf[e.to].push(e.from);
+      }
     });
-
-    // Find roots (nodes with no parent)
-    var roots = nodes.filter(function (n) { return !parentMap[n.id]; });
-    if (!roots.length) roots = [nodes[0]];
-
-    // Assign depth (BFS)
     var depth = {};
-    var queue = roots.map(function (r) { return r.id; });
-    roots.forEach(function (r) { depth[r.id] = 0; });
     var maxDepth = 0;
-    while (queue.length) {
-      var cur = queue.shift();
-      (childrenMap[cur] || []).forEach(function (child) {
-        if (depth[child] === undefined) {
-          depth[child] = depth[cur] + 1;
-          if (depth[child] > maxDepth) maxDepth = depth[child];
-          queue.push(child);
-        }
-      });
+    function depthOf(id, seen) {
+      if (depth[id] !== undefined) return depth[id];
+      if (seen[id]) return 0;            // defensive: the graph is validated as acyclic
+      seen[id] = true;
+      var d = 0;
+      (parentsOf[id] || []).forEach(function (p) { d = Math.max(d, depthOf(p, seen) + 1); });
+      depth[id] = d;
+      if (d > maxDepth) maxDepth = d;
+      return d;
     }
-    // Any node without depth gets maxDepth
-    nodes.forEach(function (n) { if (depth[n.id] === undefined) depth[n.id] = maxDepth; });
+    nodes.forEach(function (n) { depthOf(n.id, {}); });
 
     // Group by depth level
     var levels = {};
@@ -516,25 +514,63 @@
 
     var ns = 'http://www.w3.org/2000/svg';
 
+    // Arrowheads, one per edge style
+    var EDGE_STYLE = {
+      derived_from:      { cls: 'edge-descent' },
+      translated_from:   { cls: 'edge-descent' },
+      revised_toward:    { cls: 'edge-revised' },
+      compiled_in:       { cls: 'edge-compiled' },
+      corrected_against: { cls: 'edge-corrected' },
+      influenced_by:     { cls: 'edge-influence' },
+    };
+    var defs = document.createElementNS(ns, 'defs');
+    ['edge-descent', 'edge-revised', 'edge-compiled', 'edge-corrected', 'edge-influence', 'edge-model'].forEach(function (cls) {
+      var marker = document.createElementNS(ns, 'marker');
+      marker.setAttribute('id', 'arrow-' + cls);
+      marker.setAttribute('viewBox', '0 0 10 10');
+      marker.setAttribute('refX', '9');
+      marker.setAttribute('refY', '5');
+      marker.setAttribute('markerWidth', '7');
+      marker.setAttribute('markerHeight', '7');
+      marker.setAttribute('orient', 'auto-start-reverse');
+      var tip = document.createElementNS(ns, 'path');
+      tip.setAttribute('d', 'M0,0 L10,5 L0,10 z');
+      tip.setAttribute('class', 'stemma-arrow ' + cls);
+      marker.appendChild(tip);
+      defs.appendChild(marker);
+    });
+    svg.appendChild(defs);
+
     // Draw edges first (behind nodes)
     edges.forEach(function (e) {
       var from = positions[e.from];
       var to   = positions[e.to];
       if (!from || !to) return;
       var fromH = (nodeLines[e.from] || []).length > 1 ? 52 : 44;
+      var toH   = (nodeLines[e.to]   || []).length > 1 ? 52 : 44;
       var x1 = from.x + (nodeWidths[e.from] || 110) / 2;
-      var y1 = from.y + fromH;
       var x2 = to.x   + (nodeWidths[e.to]   || 110) / 2;
-      var y2 = to.y;
+      var y1, y2;
+      if (to.y > from.y)      { y1 = from.y + fromH; y2 = to.y; }
+      else if (to.y < from.y) { y1 = from.y;         y2 = to.y + toH; }
+      else                    { y1 = from.y + fromH; y2 = to.y + toH; }
+      var cy = (to.y === from.y) ? from.y + fromH + 40 : (y1 + y2) / 2;
+      var cls = e.origin === 'model' ? 'edge-model' : (EDGE_STYLE[e.relation] || EDGE_STYLE.derived_from).cls;
       var path = document.createElementNS(ns, 'path');
-      var cy   = (y1 + y2) / 2;
       path.setAttribute('d',
         'M' + x1 + ',' + y1 +
         ' C' + x1 + ',' + cy +
         ' ' + x2 + ',' + cy +
         ' ' + x2 + ',' + y2
       );
-      path.setAttribute('class', 'stemma-edge');
+      path.setAttribute('class', 'stemma-edge ' + cls + (e.debated ? ' edge-debated' : ''));
+      path.setAttribute('marker-end', 'url(#arrow-' + cls + ')');
+      var tipText = (e.relation_label || e.relation || '') +
+        (e.origin === 'model' ? ' — ' + window.t('gen_legend_model', 'model suggestion, not verified') : '') +
+        (e.note ? '\n' + e.note : '');
+      var title = document.createElementNS(ns, 'title');
+      title.textContent = tipText;
+      path.appendChild(title);
       svg.appendChild(path);
     });
 
@@ -690,6 +726,87 @@
     });
   }
 
+  // ── Graph status, legend, sources, model comments ────────────────────────
+  var RELATION_KEYS = ['derived_from', 'translated_from', 'revised_toward',
+                       'compiled_in', 'corrected_against', 'influenced_by'];
+  var REASON_FALLBACK = {
+    unknown_node:      'refers to a node that is not in the diagram',
+    unknown_relation:  'uses an unknown relation',
+    self_loop:         'connects a node to itself',
+    duplicate:         'duplicates a curated link',
+    descends_from_hexapla: 'makes a text descend from the Hexapla',
+    jewish_revision_from_lxx_tradition: 'makes a Jewish revision depend on the Christian Septuagint tradition',
+    cycle:             'would create a cycle',
+  };
+
+  function renderGraphInfo(data) {
+    var el = document.getElementById('graph-info');
+    if (!el) return;
+    var edges = data.stemma_edges || [];
+    var html = '';
+
+    if (data.graph_status) {
+      html += '<div class="gen-status"><strong>' + _esc(window.t('gen_graph_status_label', 'Diagram status')) +
+        ':</strong> ' + _esc(data.graph_status) + '. ' +
+        _esc(window.t('gen_graph_status_explain', 'The diagram is drawn from a hand-curated file in which every link cites a published source. The model writes only the commentary.')) +
+        ' <a href="/genealogy/skeleton.json" target="_blank" rel="noopener">' +
+        _esc(window.t('gen_view_skeleton', 'View the curated file (JSON)')) + '</a></div>';
+    }
+
+    html += '<div class="gen-legend">';
+    RELATION_KEYS.forEach(function (r) {
+      var cls = (r === 'derived_from' || r === 'translated_from') ? 'edge-descent'
+              : r === 'revised_toward' ? 'edge-revised'
+              : r === 'compiled_in' ? 'edge-compiled'
+              : r === 'corrected_against' ? 'edge-corrected' : 'edge-influence';
+      html += '<span class="gen-legend-item"><svg width="34" height="10"><line x1="0" y1="5" x2="34" y2="5" class="stemma-edge ' +
+        cls + '"/></svg> ' + _esc(window.t('gen_rel_' + r, r.replace('_', ' '))) + '</span>';
+    });
+    html += '<span class="gen-legend-item"><svg width="34" height="10"><line x1="0" y1="5" x2="34" y2="5" class="stemma-edge edge-model"/></svg> ' +
+      _esc(window.t('gen_legend_model', 'model suggestion, not verified')) + '</span></div>';
+
+    (data.graph_notes || []).forEach(function (n) {
+      html += '<p class="gen-note">' + _esc(n.text) + '</p>';
+    });
+
+    var comments = (data.graph_comments || []).filter(function (c) { return c && String(c).trim(); });
+    if (comments.length) {
+      html += '<div class="gen-comments"><strong>' + _esc(window.t('gen_graph_comments', "The model's comments on the diagram")) +
+        '</strong><ul>' + comments.map(function (c) { return '<li>' + _esc(c) + '</li>'; }).join('') + '</ul></div>';
+    }
+
+    var curated = edges.filter(function (e) { return e.origin !== 'model'; });
+    if (curated.length) {
+      var labelOf = {};
+      (data.stemma_nodes || []).forEach(function (n) { labelOf[n.id] = n.label; });
+      html += '<details class="gen-sources"><summary>' + _esc(window.t('gen_sources_title', 'Sources for each link')) + '</summary><ul>';
+      curated.forEach(function (e) {
+        html += '<li><strong>' + _esc(labelOf[e.from] || e.from) + ' → ' + _esc(labelOf[e.to] || e.to) +
+          '</strong> (' + _esc(e.relation_label || e.relation) + ')' +
+          (e.note ? '. ' + _esc(e.note) : '') + '<br>' +
+          (e.sources || []).map(function (src) {
+            return _esc(src.citation) + ', ' + _esc(src.locus) +
+              (e.locus_checked ? '' : ' <span class="muted">(' + _esc(window.t('gen_locus_unchecked', 'page not yet checked')) + ')</span>');
+          }).join('<br>') + '</li>';
+      });
+      html += '</ul></details>';
+    }
+
+    var rejected = data.rejected_edges || [];
+    if (rejected.length) {
+      html += '<details class="gen-sources"><summary>' + _esc(window.t('gen_rejected_title', 'Model suggestions rejected by the validator')) +
+        ' (' + rejected.length + ')</summary><ul>';
+      rejected.forEach(function (e) {
+        html += '<li>' + _esc(e.from) + ' → ' + _esc(e.to) + ' (' + _esc(e.relation) + '): ' +
+          _esc(window.t('gen_reject_' + e.reason, REASON_FALLBACK[e.reason] || e.reason)) + '</li>';
+      });
+      html += '</ul></details>';
+    }
+
+    el.innerHTML = html;
+    el.style.display = html ? '' : 'none';
+  }
+
   // ── BibCrit assessment ───────────────────────────────────────────────────
   function renderAssessment(data) {
     var ass = data.bibcrit_assessment || {};
@@ -705,8 +822,8 @@
           (ass.title ? '<h3 style="margin:0 0 12px;font-size:16px">' + _esc(ass.title) + '</h3>' : '') +
           '<p class="div-analysis">' + _esc(ass.plain || '') + '</p>' +
           (ass.reasoning ? '<p class="div-meta" style="font-style:italic;margin-top:8px">' + _esc(ass.reasoning) + '</p>' : '') +
-          (pct ? '<p style="margin-top:10px"><span class="conf-badge ' + confCls + '">' + window.t('num_confidence_label', 'Confidence:') + ' ' + pct + '%</span></p>' : '') +
-          '<p class="analysis-model-attr">Performed by ' + _esc(_friendlyModel(data.model_version)) + (_formatCached(data.cached_at) ? ' · ' + _esc(_formatCached(data.cached_at)) : '') + '</p>' +
+          (pct ? '<p style="margin-top:10px"><span class="conf-badge ' + confCls + '">' + _esc(window.t('gen_self_reported_confidence', 'Self-reported confidence: {n}%').replace('{n}', pct)) + '</span></p>' : '') +
+          '<p class="analysis-model-attr">' + _esc(window.t('gen_commentary_by', 'Commentary by {model}').replace('{model}', _friendlyModel(data.model_version))) + (_formatCached(data.cached_at) ? ' · ' + _esc(_formatCached(data.cached_at)) : '') + '</p>' +
         '</div>';
     }
     if (bibSec) show(bibSec);

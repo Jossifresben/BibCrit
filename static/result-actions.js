@@ -209,7 +209,7 @@
         divs.forEach(function(d, i) {
           lines.push(
             (i + 1) + '. MT: ' + (d.mt_word || '—') + '  →  LXX: ' + (d.lxx_word || '—') +
-            '  [' + (d.divergence_type || '') + '  conf: ' + Math.round((d.confidence||0)*100) + '%]'
+            '  [' + (d.divergence_type || '') + '  self-reported conf: ' + Math.round((d.confidence||0)*100) + '%]'
           );
           if (d.analysis_plain)    lines.push('   ' + d.analysis_plain);
           if (d.analysis_technical) lines.push('   Technical: ' + d.analysis_technical);
@@ -218,7 +218,7 @@
           if (hyps.length) {
             lines.push('   Hypotheses:');
             hyps.forEach(function(h) {
-              lines.push('     [' + Math.round((h.confidence||0)*100) + '%] ' + (h.type||'') + ' — ' + (h.explanation||''));
+              lines.push('     [self-reported ' + Math.round((h.confidence||0)*100) + '%] ' + (h.type||'') + ' — ' + (h.explanation||''));
             });
           }
           var cits = d.citations || [];
@@ -241,7 +241,7 @@
             '  →  Vorlage: ' + (w.vorlage_word || '—') +
             '  MT: ' + (w.mt_equivalent || '—') +
             (w.status ? '  [' + w.status + ']' : '') +
-            (w.confidence ? '  conf: ' + Math.round(w.confidence*100) + '%' : '')
+            (w.confidence ? '  self-reported conf: ' + Math.round(w.confidence*100) + '%' : '')
           );
           if (w.reasoning) lines.push('   ' + w.reasoning);
           lines.push('');
@@ -253,19 +253,12 @@
     else if (tool === 'scribal') {
       if (data.translator_name) lines.push('Translator: ' + data.translator_name, '');
       if (data.overall_plain)   lines.push('OVERALL ASSESSMENT', data.overall_plain, '');
-      // Radar scores
-      var profile = data.translator_profile || {};
-      var profileKeys = ['literalness','anthropomorphism_reduction','messianic_heightening','harmonization','paraphrase_rate'];
-      var profileLabels = ['Literalness','Anthropomorphism Reduction','Messianic Heightening','Harmonization','Paraphrase Rate'];
-      var hasProfile = profileKeys.some(function(k) { return profile[k] !== undefined; });
-      if (hasProfile) {
-        lines.push('DIMENSION SCORES');
-        profileKeys.forEach(function(k, i) {
-          if (profile[k] !== undefined) {
-            lines.push('  ' + profileLabels[i] + ': ' + Math.round(profile[k]*100) + '%');
-          }
-        });
-        lines.push('');
+      if (data.measures && data.measures.values) {
+        var mv = data.measures.values;
+        lines.push('MEASURES (computed by code)',
+          '  Verse-length rank correlation: ' + mv.length_correlation,
+          '  Greek words per Hebrew word: ' + mv.word_ratio,
+          '  Share of kai among kai and de: ' + mv.kai_share, '');
       }
       // Full dimension analysis
       var dims = data.dimensions || [];
@@ -273,7 +266,7 @@
         lines.push('DIMENSION ANALYSIS', '');
         dims.forEach(function(d) {
           var label = (d.dimension || '').replace(/_/g,' ').replace(/\b\w/g, function(c){ return c.toUpperCase(); });
-          lines.push(label + ': ' + (d.score !== undefined ? Math.round(d.score*100) + '%' : ''));
+          lines.push(label + (d.evidence ? ' [' + d.evidence + ']' : ''));
           if (d.summary_plain) lines.push('   ' + d.summary_plain);
           if (d.summary)       lines.push('   Technical: ' + d.summary);
           var examples = d.examples || [];
@@ -308,7 +301,6 @@
             (f.sp_value !== undefined && f.sp_value !== null ? '  SP=' + f.sp_value : '') +
             (f.divergence_type ? '  [' + f.divergence_type + ']' : '')
           );
-          if (f.plain_note) lines.push('   ' + f.plain_note);
         });
         lines.push('');
       }
@@ -316,11 +308,7 @@
       if (theories.length) {
         lines.push('COMPETING THEORIES', '');
         theories.forEach(function(t, i) {
-          lines.push(
-            (i + 1) + '. ' + (t.name || '') +
-            '  score=' + (t.score !== undefined ? t.score : '—') +
-            '  conf=' + Math.round((t.confidence||0)*100) + '%'
-          );
+          lines.push((i + 1) + '. ' + (t.name || ''));
           if (t.summary_plain) lines.push('   ' + t.summary_plain);
           if (t.summary)       lines.push('   Technical: ' + t.summary);
           lines.push('');
@@ -338,8 +326,9 @@
         mss.forEach(function(ms) {
           lines.push(
             (ms.siglum || '') + ' — ' + (ms.full_name || '') +
-            '  [' + (ms.alignment || '') + ']' +
-            (ms.alignment_confidence ? '  ' + Math.round(ms.alignment_confidence*100) + '%' : '')
+            '  [' + (ms.label || '') + ', derived in code]' +
+            (ms.evidence_confidence != null ? '  self-reported: evidence ' + Math.round(ms.evidence_confidence*100) + '%' : '') +
+            (ms.analysis_confidence != null ? ', analysis ' + Math.round(ms.analysis_confidence*100) + '%' : '')
           );
           if (ms.verse_present && ms.dss_text) lines.push('   Text: ' + ms.dss_text);
           if (ms.overall_note) lines.push('   ' + ms.overall_note);
@@ -347,7 +336,9 @@
           dssDiv.forEach(function(d) {
             lines.push(
               '   • MT: ' + (d.mt_reading||'—') + '  LXX: ' + (d.lxx_reading||'—') +
-              '  DSS: ' + (d.dss_reading||'—') + '  [' + (d.classification||'') + ']'
+              '  DSS: ' + (d.scroll_reading||'—') + '  [' + (d.types||[]).join(', ') + ']' +
+              (d.substantive ? '  substantive' : '') +
+              ((d.shared_with||[]).length ? '  shared with: ' + d.shared_with.join(', ') : '')
             );
             if (d.textual_implication) lines.push('     ' + d.textual_implication);
           });
@@ -369,7 +360,7 @@
           lines.push(
             (i + 1) + '. [' + (r.revision_type || r.category || '') + ']' +
             (r.tradition ? '  ' + r.tradition : '') +
-            '  conf=' + Math.round((r.confidence||0)*100) + '%'
+            '  self-reported conf=' + Math.round((r.confidence||0)*100) + '%'
           );
           if (r.reference || r.passage) lines.push('   Passage: ' + (r.reference || r.passage));
           if (r.mt_reading)     lines.push('   MT reading: ' + r.mt_reading);
@@ -409,9 +400,9 @@
             '  — ' + (c.work || '') +
             (c.chapter_section ? ' ' + c.chapter_section : '') +
             '  [' + (c.text_form || '') + ']' +
-            (c.text_form_confidence ? '  ' + Math.round(c.text_form_confidence*100) + '%' : '')
+''
           );
-          if (c.cited_text)           lines.push('   "' + c.cited_text + '"');
+          if (c.paraphrase)           lines.push('   "' + c.paraphrase + '"');
           if (c.text_form_note)       lines.push('   Text form: ' + c.text_form_note);
           if (c.theological_use)      lines.push('   Theological use: ' + c.theological_use);
           if (c.transmission_implication) lines.push('   Transmission: ' + c.transmission_implication);
@@ -424,7 +415,8 @@
         lines.push('NOTABLE VARIANTS', '');
         nvars.forEach(function(v, i) {
           lines.push((i+1) + '. "' + (v.reading||'') + '"  [' + (v.text_form_alignment||'') + ']');
-          if (v.fathers_using_it) lines.push('   Attested in: ' + (v.fathers_using_it||[]).join(', '));
+          if ((v.fathers_reading_it||[]).length)   lines.push('   Read by: ' + v.fathers_reading_it.join(', '));
+          if ((v.fathers_reporting_it||[]).length) lines.push('   Reported, not adopted, by: ' + v.fathers_reporting_it.join(', '));
           if (v.significance)     lines.push('   ' + v.significance);
           lines.push('');
         });
@@ -434,7 +426,7 @@
 
     else if (tool === 'genealogy') {
       if (data.period_range)         lines.push('Period: ' + data.period_range, '');
-      if (data.archetype_description) lines.push('ARCHETYPE', data.archetype_description, '');
+      if (data.archetype_description) lines.push('EARLIEST RECOVERABLE TEXT', data.archetype_description, '');
       if (data.transmission_plain)   lines.push('TRANSMISSION HISTORY', data.transmission_plain, '');
       if (data.transmission_narrative) lines.push('TECHNICAL NARRATIVE', data.transmission_narrative, '');
       var nodes = data.stemma_nodes || [];
@@ -453,11 +445,19 @@
         });
         lines.push('');
       }
+      if (data.graph_status) lines.push('GRAPH STATUS: ' + data.graph_status + (data.skeleton_version ? ' (skeleton v' + data.skeleton_version + ')' : ''), '');
       var edges = data.stemma_edges || [];
       if (edges.length) {
         lines.push('STEMMA EDGES');
         edges.forEach(function(e) {
-          lines.push('  ' + (e.from||'') + ' → ' + (e.to||''));
+          lines.push('  ' + (e.from||'') + ' → ' + (e.to||'') +
+            (e.relation ? '  [' + (e.relation_label || e.relation) + ']' : '') +
+            (e.origin === 'model' ? '  (model suggestion)' : '') +
+            (e.debated ? '  (debated)' : ''));
+          if (e.note) lines.push('    ' + e.note);
+          (e.sources || []).forEach(function(src) {
+            lines.push('    Source: ' + src.citation + ', ' + src.locus + (e.locus_checked ? '' : ' (locus not yet checked)'));
+          });
         });
         lines.push('');
       }
@@ -484,7 +484,7 @@
           lines.push(
             (i + 1) + '. [' + (a.stl_work || '').replace(/_/g,' ').toUpperCase() + '] ' +
             (a.stl_passage || '') + '  —  ' + (a.allusion_type || '') +
-            '  conf: ' + Math.round((a.confidence || 0) * 100) + '%'
+            '  self-reported conf: ' + Math.round((a.confidence || 0) * 100) + '%'
           );
           if (a.stl_content)      lines.push('   ' + a.stl_content);
           if (a.canonical_element) lines.push('   Canonical element: ' + a.canonical_element);
@@ -502,7 +502,7 @@
         if (ass.title)     lines.push(ass.title);
         if (ass.reasoning) lines.push(ass.reasoning);
         if (ass.plain)     lines.push(ass.plain);
-        if (ass.confidence !== undefined) lines.push('Confidence: ' + Math.round(ass.confidence * 100) + '%');
+        if (ass.confidence !== undefined) lines.push('Self-reported confidence: ' + Math.round(ass.confidence * 100) + '%');
         if (ass.next_steps) lines.push('Next steps: ' + ass.next_steps);
         lines.push('');
       }
@@ -518,6 +518,10 @@
     }
 
     lines.push(hr);
+    if (data.model_version || data.prompt_version) {
+      lines.push('Model: ' + (data.model_version || 'not recorded') + ' · Prompt: ' + (data.prompt_version || 'not recorded') +
+                 (data.cached_at ? ' · Generated: ' + String(data.cached_at).slice(0, 10) : ''));
+    }
     lines.push('Generated by BibCrit · bibcrit.app · powered by Claude');
     lines.push('Citation: Fresco Benaim, J. (2026). BibCrit. ORCID:0009-0000-2026-0836. DOI: https://doi.org/10.5281/zenodo.19358424');
     return lines.join('\n');
@@ -529,7 +533,7 @@
       lines.push('BIBCRIT ASSESSMENT');
       if (ass.title) lines.push(ass.title);
       if (ass.plain) lines.push(ass.plain);
-      if (ass.confidence) lines.push('Confidence: ' + Math.round(ass.confidence * 100) + '%');
+      if (ass.confidence) lines.push('Self-reported confidence: ' + Math.round(ass.confidence * 100) + '%');
       lines.push('');
     }
   }

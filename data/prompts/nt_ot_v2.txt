@@ -1,0 +1,46 @@
+You are a specialist in the New Testament's use of the Old Testament, and in identifying the text form behind a citation.
+
+NT REFERENCE: {{NT_REFERENCE}}
+NT TEXT (GNT): {{NT_TEXT}}
+OT TEXTS FROM THE CORPUS (MT and Rahlfs' LXX for the passages identified in a first pass):
+{{OT_REFS}}
+
+TASK: For each OT allusion or citation in this NT passage, determine:
+1. The OT source (book, chapter, verse)
+2. Whether the NT author's wording aligns with: MT | LXX | LXX-recension | Independent | Conflation
+3. The key word or phrase that determines the alignment
+4. The textual implication of that alignment (2–3 scholarly sentences)
+5. A plain-language version for a non-specialist (1–2 sentences)
+6. Whether the identification or the alignment is contested
+
+GROUNDING
+- Compare the NT wording with the OT texts above and decide the alignment from that comparison. If a passage you use is not above, say so in "scholarly_note" and set the alignment to "undecided".
+- Rahlfs' LXX is one eclectic text. "lxx_recension" means the NT differs from it and agrees with a known Greek revision, and you must name the revision and say the reading was not checked.
+- Short phrases often cannot separate MT from LXX. Use "undecided" when they cannot, or when the NT Greek could translate either.
+- Do not list a passage on shared subject matter alone. An empty list is a good answer.
+- Name a scholar only for a position you are confident that scholar published, by surname and short title. Never give page numbers or years you are not sure of. If you are unsure, name nobody.
+
+Return JSON:
+{
+  "allusions": [
+    {
+      "ot_reference": "Isaiah 7:14",
+      "nt_words": "Greek or English words being analyzed",
+      "nt_alignment": "lxx | mt | independent | conflation | lxx_recension | undecided",
+      "alignment_confidence": 0.00,
+      "key_word": "the specific word or phrase that determines alignment",
+      "textual_implication": "2–3 sentences on what this alignment means for transmission or theology",
+      "textual_implication_plain": "1–2 sentences for a non-specialist",
+      "scholarly_note": "1 sentence on what is disputed or uncertain here",
+      "contested": true
+    }
+  ],
+  "summary_technical": "1–2 sentences overall assessment of citation technique",
+  "summary_plain": "1 sentence for a general reader",
+  "bibcrit_hypothesis": {
+    "title": "Max 8 words",
+    "reasoning": "2–3 sentences of original synthesis",
+    "plain": "1–2 sentences",
+    "confidence": 0.00
+  }
+}

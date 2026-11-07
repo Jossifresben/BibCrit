@@ -146,6 +146,8 @@
 
                 <a href="/guide?lang={{ lang }}" class="nav-guide-link">{{ _t('nav_guide') }}</a>
 
+                <a href="/methods?lang={{ lang }}" class="nav-guide-link">{{ _t('nav_methods') }}</a>
+
                 <a href="/paper?lang={{ lang }}" class="nav-guide-link">Paper</a>
 
             </div>
@@ -258,6 +260,7 @@
 
     <main class="main">
         {% block content %}{% endblock %}
+        <div id="provenance-footer" class="provenance-footer" hidden></div>
     </main>
 
     <footer class="footer">
@@ -299,6 +302,7 @@
     </script>
     <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
     <script src="{{ url_for('static', filename='js/global.js') }}"></script>
+    <script src="{{ url_for('static', filename='provenance.js') }}"></script>
     <script src="{{ url_for('static', filename='result-actions.js') }}"></script>
     <script src="{{ url_for('static', filename='persona.js') }}"></script>
     {% block scripts %}{% endblock %}

@@ -205,6 +205,8 @@
 
     history.replaceState(null, '', '/theological?ref=' + encodeURIComponent(ref));
 
+    var _oldNote = document.getElementById('theo-memory-note');
+    if (_oldNote) _oldNote.remove();
     _es = new EventSource('/api/theological/stream?ref=' + encodeURIComponent(ref) + '&lang=' + (window.bibcritLang || 'en'));
 
     _es.addEventListener('message', function (e) {
@@ -264,6 +266,17 @@
     _partialData[key] = data;
     _sectionReceived  = true;
 
+    if (key === '_no_corpus') {
+      if (revisionList && !document.getElementById('theo-memory-note')) {
+        var _note = document.createElement('p');
+        _note.id = 'theo-memory-note';
+        _note.className = 'div-meta';
+        _note.textContent = window.t('theo_from_memory', 'No text was given to the AI for this request, so every reading below comes from its memory. Check each one against an edition.');
+        revisionList.parentNode.insertBefore(_note, revisionList);
+      }
+      return;
+    }
+
     if (key === '_corpus') {
       _renderCorpusPanel(data.mt_text || '', data.lxx_text || '');
       return;
@@ -309,9 +322,7 @@
 
     // Revisions: render cards as soon as the array arrives
     if (key === 'revisions') {
-      var revisions = (data || []).slice().sort(function (a, b) {
-        return (b.confidence || 0) - (a.confidence || 0);
-      });
+      var revisions = (data || []).slice();
 
       var types = [];
       revisions.forEach(function (r) {
@@ -487,10 +498,8 @@
       show(summarySection);
     }
 
-    // Revision cards — sorted by confidence desc
-    var revisions = (data.revisions || []).slice().sort(function (a, b) {
-      return (b.confidence || 0) - (a.confidence || 0);
-    });
+    // Revision cards, in the model's order: its self-reported confidence is no basis for ranking
+    var revisions = (data.revisions || []).slice();
 
     // Build filter chips from unique types
     var types = [];
@@ -646,6 +655,9 @@
         '</div>' +
       '</div>' +
 
+      (rev.other_explanations
+        ? '<p class="div-meta"><strong>' + window.t('theo_other_explanations', 'Other explanations:') + '</strong> ' + _esc(rev.other_explanations) + '</p>'
+        : '') +
       '<p class="div-analysis">' + _esc(rev.evidence_plain || '') + '</p>' +
       (rev.evidence && rev.evidence !== rev.evidence_plain
         ? '<p class="div-meta" style="font-style:italic;margin-top:6px">' + _esc(rev.evidence) + '</p>'
@@ -696,6 +708,7 @@
       softening:                  'theo_type_softening',
       proto_rabbinic:             'theo_type_proto_rabbinic',
       eschatological_sharpening:  'theo_type_eschatological_sharpening',
+      no_clear_motive:            'theo_type_no_clear_motive',
     };
     var fallbacks = {
       anthropomorphism_avoidance: 'Anthropomorphism Avoidance',
@@ -704,6 +717,7 @@
       softening:                  'Softening',
       proto_rabbinic:             'Proto-Rabbinic',
       eschatological_sharpening:  'Eschatological Sharpening',
+      no_clear_motive:            'No Clear Motive',
     };
     if (map[slug]) return window.t(map[slug], fallbacks[slug]);
     return (slug || '').replace(/_/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });

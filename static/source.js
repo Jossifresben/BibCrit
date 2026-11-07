@@ -1,10 +1,11 @@
 /**
- * source.js — BibCrit Source Criticism Tool (J/E/D/P)
+ * source.js — BibCrit Pentateuchal Source and Redaction Analysis
  *
  * Responsibilities:
  *   - Corpus browser: cascading book/chapter/verse selects (MT tradition)
- *   - Fetch and render source analysis from /api/source/stream
- *   - Render color-coded source units, doublets table, competing positions
+ *   - Fetch and render the analysis from /api/source/stream
+ *   - Render model-neutral observations, three parallel readings
+ *     (documentary, supplementary, compositional), points of disagreement
  *   - BibCrit hypothesis card
  */
 
@@ -18,6 +19,9 @@
     'E': { bg: '#dcfce7', border: '#16a34a', text: '#14532d', badge: '#16a34a' },
     'D': { bg: '#dbeafe', border: '#2563eb', text: '#1e40af', badge: '#2563eb' },
     'P': { bg: '#f3e8ff', border: '#7c3aed', text: '#4c1d95', badge: '#7c3aed' },
+    'H': { bg: '#fce7f3', border: '#db2777', text: '#831843', badge: '#db2777' },
+    'non-P':  { bg: '#ffedd5', border: '#ea580c', text: '#7c2d12', badge: '#ea580c' },
+    'post-P': { bg: '#e0f2fe', border: '#0284c7', text: '#0c4a6e', badge: '#0284c7' },
     'R': { bg: '#f1f5f9', border: '#64748b', text: '#334155', badge: '#64748b' },
   };
 
@@ -92,9 +96,9 @@
   }
 
   selBook.addEventListener('change', function () {
-    selChapter.innerHTML = '<option value="">Ch\u2026</option>';
+    selChapter.innerHTML = '<option value="">' + escHtml(_t('passage_ch', 'Ch\u2026')) + '</option>';
     selChapter.disabled = true;
-    selVerse.innerHTML = '<option value="">Vs\u2026</option>';
+    selVerse.innerHTML = '<option value="">' + escHtml(_t('passage_vs', 'Vs\u2026')) + '</option>';
     selVerse.disabled = true;
     if (!selBook.value) return;
     fetch('/api/chapters?tradition=MT&book=' + encodeURIComponent(selBook.value))
@@ -110,7 +114,7 @@
   });
 
   selChapter.addEventListener('change', function () {
-    selVerse.innerHTML = '<option value="">Vs\u2026</option>';
+    selVerse.innerHTML = '<option value="">' + escHtml(_t('passage_vs', 'Vs\u2026')) + '</option>';
     selVerse.disabled = true;
     if (!selBook.value || !selChapter.value) return;
     refInput.value = selBook.value + ' ' + selChapter.value;
@@ -159,7 +163,7 @@
     var timerInterval = setInterval(function () {
       var sec = Math.floor((Date.now() - startTime) / 1000);
       document.getElementById('loading-timer').textContent =
-        sec > 5 ? sec + 's elapsed' : '';
+        sec > 5 ? _t('source_elapsed', '{n}s elapsed').replace('{n}', sec) : '';
     }, 1000);
     _timer = timerInterval;
     _renderSkeleton();
@@ -183,7 +187,7 @@
         if (_sectionReceived) {
           _finalize(msg.data, ref);
         } else {
-          renderResults(msg.data, ref);
+          renderResults(msg.data, ref, true);
         }
       }
     };
@@ -191,213 +195,184 @@
     es.onerror = function () {
       if (_finalHandled) return;
       _hideCompactSpinner(); es.close();
-      showToast('Connection error. Please try again.');
+      showToast(_t('source_connection_error', 'Connection error. Please try again.'));
       show(emptyState);
     };
   }
 
   // ── Progressive section rendering ─────────────────────────────────────────
+  // Every top-level key of the analysis arrives as its own section; re-render
+  // the accumulated result so each part appears as soon as it is complete.
   function _renderSection(key, data) {
     _partialData[key] = data;
     _sectionReceived  = true;
-
-    if (key === 'units') {
-      // Hide loading and reveal results only when content is ready to show
-      if (emptyState)   emptyState.style.display   = 'none';
-      if (resultsArea)  resultsArea.style.display  = '';
-      if (passageHdr) { passageHdr.innerHTML = '<span class="ph-ref">' + escHtml(_currentRef) + '</span>'; show(passageHdr); }
-      // Render source units
-      var units = Array.isArray(data) ? data : (data && data.source_units) || [];
-      var partial = { source_units: units };
-      renderResults(partial, _currentRef);
-    }
-
-    if (key === 'source_summary') {
-      // re-render with accumulated units + summary
-      var acc = Object.assign({}, _partialData.units ? { source_units: _partialData.units } : {},
-        { synthesis: typeof data === 'string' ? data : (data && (data.synthesis || data.summary || '')) });
-      renderResults(acc, _currentRef);
-    }
-
-    if (key === 'redaction_notes') {
-      var accRed = Object.assign({},
-        _partialData.units ? { source_units: _partialData.units } : {},
-        { competing_positions: Array.isArray(data) ? data : (data && data.competing_positions) || [] });
-      renderResults(accRed, _currentRef);
-    }
-
-    if (key === 'assessment') {
-      var hypData = {
-        bibcrit_hypothesis: data,
-      };
-      renderResults(hypData, _currentRef);
-    }
+    renderResults(_partialData, _currentRef, false);
   }
 
   function _finalize(data, ref) {
     _hideCompactSpinner();
-    renderResults(data || _partialData, ref || _currentRef);
+    renderResults(data || _partialData, ref || _currentRef, true);
   }
 
   // ── Render ────────────────────────────────────────────────────────────────
-  function renderResults(data, ref) {
+  var MODEL_ORDER = ['documentary', 'supplementary', 'compositional'];
+  var MODEL_FALLBACK = {
+    documentary:   'Documentary / neo-documentarian',
+    supplementary: 'Supplementary',
+    compositional: 'Compositional (P / non-P)',
+  };
+  var STATUS_FALLBACK = {
+    standard: 'Usual assignment',
+    debated:  'Debated within this model',
+    uncertain: 'Uncertain',
+  };
+  var FEATURE_FALLBACK = {
+    divine_name:           'Divine name',
+    doublet:               'Doublet',
+    narrative_tension:     'Narrative tension',
+    resumptive_repetition: 'Resumptive repetition',
+    vocabulary_style:      'Vocabulary and style',
+    chronology:            'Chronology',
+    other:                 'Other',
+  };
+
+  function _t(key, fb) { return window.t ? window.t(key, fb) : fb; }
+
+  function _card(titleKey, titleFb, extraClass) {
+    var div = document.createElement('div');
+    div.className = 'result-card' + (extraClass ? ' ' + extraClass : '');
+    div.innerHTML = '<h3 class="result-section-title">' + escHtml(_t(titleKey, titleFb)) + '</h3>';
+    return div;
+  }
+
+  function _layerBadge(layer) {
+    var colors = SOURCE_COLORS[layer] || SOURCE_COLORS['R'];
+    return '<span class="src-badge" style="background:' + colors.badge + ';color:#fff">' +
+      escHtml(layer || '?') + '</span>';
+  }
+
+  function _readingHtml(r) {
+    var units = r.units || [];
+    var html = '<div class="source-reading">' +
+      '<h4 class="source-reading-title">' +
+      escHtml(_t('source_model_' + r.model, MODEL_FALLBACK[r.model] || r.model || '')) + '</h4>';
+    if (r.representatives) {
+      html += '<p class="source-meta"><strong>' + escHtml(_t('source_representatives', 'Following')) +
+        ':</strong> ' + escHtml(r.representatives) + '</p>';
+    }
+    if (units.length) {
+      units.forEach(function (u) {
+        var colors = SOURCE_COLORS[u.layer] || SOURCE_COLORS['R'];
+        html += '<div class="source-unit" style="border-left-color:' + colors.border +
+          ';background:' + colors.bg + '">' +
+          '<div class="source-unit-header">' + _layerBadge(u.layer) +
+          '<span class="source-unit-verses">' + escHtml(u.verses || '') + '</span>' +
+          '<span class="source-unit-conf source-status-' + escHtml(u.status || 'uncertain') + '">' +
+          escHtml(_t('source_status_' + u.status, STATUS_FALLBACK[u.status] || u.status || '')) +
+          '</span></div>' +
+          '<p>' + escHtml(u.basis || '') + '</p></div>';
+      });
+    } else {
+      html += '<p class="muted">' + escHtml(_t('source_no_units',
+        'This model has no unit-by-unit assignment for this passage.')) + '</p>';
+    }
+    if (r.summary) html += '<p>' + escHtml(r.summary) + '</p>';
+    return html + '</div>';
+  }
+
+  function renderResults(data, ref, isFinal) {
     passageHdr.innerHTML = '<span class="ph-ref">' + escHtml(data.passage || ref) + '</span>';
     show(passageHdr);
     resultsArea.innerHTML = '';
 
-    // ── Scope note ────────────────────────────────────────────────────────
-    if (data.scope_note) {
-      var scopeDiv = document.createElement('div');
-      scopeDiv.className = 'result-card';
-      var scopeP = document.createElement('p');
-      scopeP.className = 'muted';
-      scopeP.textContent = data.scope_note;
-      scopeDiv.appendChild(scopeP);
-      resultsArea.appendChild(scopeDiv);
-    }
+    // ── Framework notice: part of every result, not a page footnote ─────────
+    var notice = document.createElement('div');
+    notice.className = 'result-card source-framework-notice';
+    notice.innerHTML = '<p>' + escHtml(_t('source_framework_notice',
+      'There is no consensus model of how the Pentateuch was composed. Each result gives three parallel readings.')) +
+      (data.scope_note ? '</p><p class="muted">' + escHtml(data.scope_note) : '') + '</p>';
+    resultsArea.appendChild(notice);
 
-    // ── Source units ──────────────────────────────────────────────────────
-    var units = data.source_units || [];
-    if (units.length) {
-      var unitsDiv = document.createElement('div');
-      unitsDiv.className = 'result-card';
-      unitsDiv.innerHTML = '<h3 class="result-section-title">Source Attribution</h3>';
-
-      units.forEach(function (u) {
-        var colors = SOURCE_COLORS[u.source] || SOURCE_COLORS['R'];
-        var unitDiv = document.createElement('div');
-        unitDiv.className = 'source-unit';
-        unitDiv.style.borderLeftColor = colors.border;
-        unitDiv.style.background = colors.bg;
-
-        var header = document.createElement('div');
-        header.className = 'source-unit-header';
-
-        var badge = document.createElement('span');
-        badge.className = 'src-badge';
-        badge.textContent = u.source || '?';
-        badge.style.background = colors.badge;
-        badge.style.color = '#fff';
-
-        var verses = document.createElement('span');
-        verses.className = 'source-unit-verses';
-        verses.textContent = u.verses || '';
-
-        var conf = document.createElement('span');
-        conf.className = 'source-unit-conf';
-        conf.textContent = Math.round((u.confidence || 0) * 100) + '% confidence';
-
-        header.appendChild(badge);
-        header.appendChild(verses);
-        header.appendChild(conf);
-        unitDiv.appendChild(header);
-
-        if (u.divine_name_used) {
-          var dname = document.createElement('p');
-          dname.className = 'source-meta';
-          dname.innerHTML = '<strong>Divine name:</strong> ' + escHtml(u.divine_name_used);
-          unitDiv.appendChild(dname);
-        }
-
-        if (u.key_vocabulary && u.key_vocabulary.length) {
-          var vocab = document.createElement('p');
-          vocab.className = 'source-meta';
-          vocab.innerHTML = '<strong>Key vocabulary:</strong> ' +
-            u.key_vocabulary.map(escHtml).join(', ');
-          unitDiv.appendChild(vocab);
-        }
-
-        if (u.theological_concerns) {
-          var theo = document.createElement('p');
-          theo.className = 'source-meta';
-          theo.innerHTML = '<strong>Theological concerns:</strong> ' +
-            escHtml(u.theological_concerns);
-          unitDiv.appendChild(theo);
-        }
-
-        var summ = document.createElement('p');
-        summ.textContent = u.summary || '';
-        unitDiv.appendChild(summ);
-
-        unitsDiv.appendChild(unitDiv);
-      });
-
-      resultsArea.appendChild(unitsDiv);
-    }
-
-    // ── Doublets ──────────────────────────────────────────────────────────
-    var doublets = data.doublets || [];
-    if (doublets.length) {
-      var dDiv = document.createElement('div');
-      dDiv.className = 'result-card';
-      dDiv.innerHTML = '<h3 class="result-section-title">Doublets</h3>';
-      doublets.forEach(function (d) {
+    // ── Model-neutral observations ────────────────────────────────────────
+    var obs = data.observations || [];
+    if (obs.length) {
+      var obsDiv = _card('source_observations', 'Textual observations');
+      obs.forEach(function (o) {
         var row = document.createElement('div');
         row.className = 'doublet-row';
-        row.innerHTML = '<strong>' + escHtml(d.unit_1_verses || '') + ' / ' +
-          escHtml(d.unit_2_verses || '') + '</strong> \u2014 ' +
-          escHtml(d.description || '') +
-          '<br><span class="muted">' + escHtml(d.significance || '') + '</span>';
-        dDiv.appendChild(row);
+        row.innerHTML = '<strong>' + escHtml(o.verses || '') + '</strong> · ' +
+          '<span class="muted">' + escHtml(_t('source_feature_' + o.feature,
+            FEATURE_FALLBACK[o.feature] || o.feature || '')) + '</span><br>' +
+          escHtml(o.description || '');
+        obsDiv.appendChild(row);
       });
-      resultsArea.appendChild(dDiv);
+      resultsArea.appendChild(obsDiv);
     }
 
-    // ── Competing positions ───────────────────────────────────────────────
-    var positions = data.competing_positions || [];
-    if (positions.length) {
-      var posDiv = document.createElement('div');
-      posDiv.className = 'result-card';
-      posDiv.innerHTML = '<h3 class="result-section-title">Scholarly Positions</h3>';
-      positions.forEach(function (pos) {
+    // ── Three parallel readings ───────────────────────────────────────────
+    var readings = (data.readings || []).slice().sort(function (a, b) {
+      return MODEL_ORDER.indexOf(a.model) - MODEL_ORDER.indexOf(b.model);
+    });
+    if (readings.length) {
+      var rDiv = _card('source_readings', 'Three readings of the passage');
+      var note = document.createElement('p');
+      note.className = 'muted';
+      note.textContent = _t('source_readings_note',
+        'Each model divides and assigns the passage in its own terms. None of them is a consensus position.');
+      rDiv.appendChild(note);
+      var grid = document.createElement('div');
+      grid.className = 'source-readings-grid';
+      grid.innerHTML = readings.map(_readingHtml).join('');
+      rDiv.appendChild(grid);
+      resultsArea.appendChild(rDiv);
+    }
+
+    // ── Where the models disagree ─────────────────────────────────────────
+    var points = data.points_of_disagreement || [];
+    if (points.length || data.contested_criteria) {
+      var pDiv = _card('source_points_of_disagreement', 'Where the models disagree');
+      points.forEach(function (pt) {
         var row = document.createElement('div');
         row.className = 'competing-position';
-        row.innerHTML = '<strong>' + escHtml(pos.scholar || '') + ':</strong> ' +
-          escHtml(pos.attribution || '') +
-          (pos.note ? ' <span class="muted">(' + escHtml(pos.note) + ')</span>' : '');
-        posDiv.appendChild(row);
+        row.innerHTML = '<strong>' + escHtml(pt.issue || '') + '</strong><br>' + escHtml(pt.positions || '');
+        pDiv.appendChild(row);
       });
-      resultsArea.appendChild(posDiv);
+      if (data.contested_criteria) {
+        var cc = document.createElement('p');
+        cc.className = 'muted';
+        cc.innerHTML = '<strong>' + escHtml(_t('source_contested_criteria', 'Contested criteria')) +
+          ':</strong> ' + escHtml(data.contested_criteria);
+        pDiv.appendChild(cc);
+      }
+      resultsArea.appendChild(pDiv);
     }
 
-    // ── Synthesis + framework note ────────────────────────────────────────
+    // ── Synthesis ─────────────────────────────────────────────────────────
     if (data.synthesis) {
-      var synthDiv = document.createElement('div');
-      synthDiv.className = 'result-card';
-      synthDiv.innerHTML = '<h3 class="result-section-title">Synthesis</h3>';
+      var synthDiv = _card('source_synthesis', 'Synthesis');
       var synthP = document.createElement('p');
       synthP.textContent = data.synthesis;
       synthDiv.appendChild(synthP);
-      if (data.framework_note) {
-        var fwNote = document.createElement('p');
-        fwNote.className = 'muted';
-        fwNote.textContent = data.framework_note;
-        synthDiv.appendChild(fwNote);
-      }
       resultsArea.appendChild(synthDiv);
     }
 
     // ── BibCrit hypothesis ────────────────────────────────────────────────
     var hyp = data.bibcrit_hypothesis;
     if (hyp && hyp.title) {
-      var hypDiv = document.createElement('div');
-      hypDiv.className = 'result-card bibcrit-hypothesis';
-      hypDiv.innerHTML = '<h3 class="result-section-title">BibCrit Assessment</h3>' +
-        '<p class="hyp-title">' + escHtml(hyp.title) + '</p>' +
+      var hypDiv = _card('source_bibcrit_hypothesis', 'BibCrit hypothesis', 'bibcrit-hypothesis');
+      hypDiv.innerHTML += '<p class="hyp-title">' + escHtml(hyp.title) + '</p>' +
         '<p>' + escHtml(hyp.reasoning || '') + '</p>';
       if (hyp.confidence) {
-        hypDiv.innerHTML += '<p class="muted">Confidence: ' +
-          Math.round(hyp.confidence * 100) + '%</p>';
+        hypDiv.innerHTML += '<p class="muted">' + escHtml(
+          _t('source_self_reported_confidence', 'Self-reported confidence: {n}%')
+            .replace('{n}', Math.round(hyp.confidence * 100))) + '</p>';
       }
       resultsArea.appendChild(hypDiv);
     }
 
     show(resultsArea);
+    if (isFinal === false) return;
     if (window.staggerReveal) staggerReveal(resultsArea, 90);
-
-    if (window.ResultActions) {
-      ResultActions.attach(resultsArea, { reference: ref, tool: 'source', data: data });
-    }
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────────

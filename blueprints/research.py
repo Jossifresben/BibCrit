@@ -90,7 +90,7 @@ _OPENAPI_SPEC = {
             "get": {
                 "tags": ["Analysis"],
                 "summary": "Back-Translation Workbench",
-                "description": "Retroversion of the Septuagint into its probable Hebrew Vorlage, with per-word confidence ratings. Based on Tov (1981).",
+                "description": "Suggested Hebrew behind the Septuagint, word by word, as a hypothesis. Each unit has a stated basis; statuses are checked by code against the MT and BibCrit's scrolls.",
                 "operationId": "streamBacktranslation",
                 "parameters": [
                     {"name": "ref", "in": "query", "required": True, "schema": {"type": "string"}, "description": "Verse reference (e.g. `Isaiah 53:7`, `Psalm 2:7`)"},
@@ -103,7 +103,7 @@ _OPENAPI_SPEC = {
             "get": {
                 "tags": ["Analysis"],
                 "summary": "Ancient Witness Bridge",
-                "description": "Cross-tradition alignment across Dead Sea Scrolls (1QIsaᵃ, 4QSamᵃ, 11QPaleoLev, 4QDeutⁿ), Samaritan Pentateuch, Peshitta, MT, and LXX. Based on Ulrich (2010).",
+                "description": "Cross-tradition alignment across Dead Sea Scrolls (1QIsaᵃ, 1QIsaᵇ, 4QSamᵃ, 11QPaleoLev, 4QDeutⁿ), Samaritan Pentateuch, Peshitta, MT, and LXX. Based on Ulrich (2010).",
                 "operationId": "streamDSS",
                 "parameters": [
                     {"name": "ref", "in": "query", "required": True, "schema": {"type": "string"}},
@@ -116,7 +116,7 @@ _OPENAPI_SPEC = {
             "get": {
                 "tags": ["Analysis"],
                 "summary": "Manuscript Genealogy",
-                "description": "Stemmatic visualization from proto-text through recensions to modern critical editions.",
+                "description": "Hand-curated transmission graph for a book (typed, sourced edges; per-book overlays applied in code) plus model-written commentary. The model cannot change the graph: its proposed edges are validated in code and returned as unverified, with rejected ones listed in rejected_edges. The curated file is at /genealogy/skeleton.json.",
                 "operationId": "streamGenealogy",
                 "parameters": [
                     {"name": "book", "in": "query", "required": True, "schema": {"type": "string"}, "description": "Biblical book name (e.g. `Isaiah`, `Genesis`)"},
@@ -142,7 +142,7 @@ _OPENAPI_SPEC = {
             "get": {
                 "tags": ["Analysis"],
                 "summary": "Scribal Tendency Profiler",
-                "description": "Five-axis radar chart analysis: literalness, anthropomorphism reduction, messianic heightening, harmonization, paraphrase rate. Based on Sollamo (1979).",
+                "description": "Code-computed measures of an LXX book against the Hebrew and across all books, with AI commentary on literalness, anthropomorphism, messianic readings, harmonization and paraphrase. No model scores.",
                 "operationId": "streamScribal",
                 "parameters": [
                     {"name": "book", "in": "query", "required": True, "schema": {"type": "string"}, "description": "Biblical book name (e.g. `Isaiah`, `Genesis`)"},
@@ -155,7 +155,7 @@ _OPENAPI_SPEC = {
             "get": {
                 "tags": ["Analysis"],
                 "summary": "Numerical Discrepancy Modeler",
-                "description": "Models numerical divergences between MT, LXX, and SP (patriarchal ages, census figures, temple dimensions, military counts). Competing theories ranked by plausibility.",
+                "description": "Numbers read from the MT, LXX and SP corpus texts by code, with differences computed (section figures_table). The model discusses competing explanations without ranking them and supplies no numbers.",
                 "operationId": "streamNumerical",
                 "parameters": [
                     {"name": "ref", "in": "query", "required": True, "schema": {"type": "string"}},
@@ -181,7 +181,7 @@ _OPENAPI_SPEC = {
             "get": {
                 "tags": ["Analysis"],
                 "summary": "Patristic Citation Tracker",
-                "description": "Tracks Church Father quotations of a passage through the 5th century, with text-form distribution across MT, LXX, and other traditions. Based on Kraft (2009).",
+                "description": "AI suggestions of how Church Fathers cited a passage through the 5th century and which text form they may reflect. No patristic corpus: citations are unchecked paraphrases. Counts are computed by code.",
                 "operationId": "streamPatristic",
                 "parameters": [
                     {"name": "ref", "in": "query", "required": True, "schema": {"type": "string"}},
@@ -194,7 +194,7 @@ _OPENAPI_SPEC = {
             "get": {
                 "tags": ["Analysis"],
                 "summary": "Chiasm & Literary Structure Detector",
-                "description": "Detects concentric structures (A-B-C-Bʹ-Aʹ), parallel panels, inclusios, and refrains. Based on Lund (1942), Welch (1981), Dorsey (1999).",
+                "description": "The model proposes a concentric structure, parallel panels or an inclusio, or none. Code checks the proposal by comparing the lemmas shared by paired units with every other pairing of those units, returned as structure_check.",
                 "operationId": "streamChiasm",
                 "parameters": [
                     {"name": "ref", "in": "query", "required": True, "schema": {"type": "string"}},
@@ -206,8 +206,8 @@ _OPENAPI_SPEC = {
         "/api/source/stream": {
             "get": {
                 "tags": ["Analysis"],
-                "summary": "Documentary Source Criticism",
-                "description": "Attributes Pentateuchal passages to J, E, D, P, or Redactor via divine name usage, vocabulary patterns, doublets, and narrative tensions. Based on Wellhausen (1883), Friedman (1987), Baden (2012).",
+                "summary": "Pentateuchal Source and Redaction Analysis",
+                "description": "Genesis–Deuteronomy only. Returns model-neutral observations and three parallel readings of the passage: documentary/neo-documentarian (Friedman; Baden, Stackert, Schwartz), supplementary (Van Seters) and P/non-P compositional (Blum, Schmid, Gertz, Carr), with points_of_disagreement. No single verdict.",
                 "operationId": "streamSource",
                 "parameters": [
                     {"name": "ref", "in": "query", "required": True, "schema": {"type": "string"}},
@@ -233,7 +233,7 @@ _OPENAPI_SPEC = {
             "get": {
                 "tags": ["Analysis"],
                 "summary": "NT Textual Tradition Analyzer",
-                "description": "Manuscript family attestation for NT passages (Alexandrian, Western, Byzantine, Caesarean), Metzger A/B/C/D confidence ratings, and variant register. Based on Metzger (1994).",
+                "description": "Witness-group support for NT passages (Alexandrian, \"Western\", Byzantine as heuristic labels), individual witnesses, a model-generated text-stability judgement (not a UBS committee rating), and variant register.",
                 "operationId": "streamNtText",
                 "parameters": [
                     {"name": "ref", "in": "query", "required": True, "schema": {"type": "string"}, "description": "NT verse reference (e.g. `Romans 3:10`, `John 1:1`)"},
@@ -331,12 +331,13 @@ _OPENAPI_SPEC = {
             "get": {
                 "tags": ["Cache"],
                 "summary": "Browse cached analyses",
-                "description": "Returns paginated cached analysis records. The accumulated cache is an open dataset — every result ever generated is freely accessible here.",
+                "description": "Returns paginated analyses from each tool's current prompt and model. The accumulated cache is an open dataset: pass include_retired=true to include results from earlier prompts and models.",
                 "operationId": "getCache",
                 "parameters": [
                     {"name": "tool", "in": "query", "schema": {"type": "string"}, "description": "Filter by tool name (e.g. `divergence`, `patristic`)"},
                     {"name": "ref", "in": "query", "schema": {"type": "string"}, "description": "Substring match on reference (e.g. `Isaiah`)"},
                     {"name": "discovery_ready", "in": "query", "schema": {"type": "boolean"}, "description": "Only return discovery-ready passages"},
+                    {"name": "include_retired", "in": "query", "schema": {"type": "boolean"}, "description": "Also return results from earlier prompts and models"},
                     {"name": "limit", "in": "query", "schema": {"type": "integer", "default": 50, "maximum": 200}},
                     {"name": "offset", "in": "query", "schema": {"type": "integer", "default": 0}},
                 ],
@@ -821,6 +822,13 @@ def guide():
     lang = request.args.get('lang', 'en')
     template = 'guide_es.html' if lang == 'es' else 'guide.html'
     return render_template(template, lang=lang, t=state.t)
+
+
+@research_bp.route('/methods')
+def methods():
+    from biblical_core.methods_table import CORPORA, rows_for
+    lang = request.args.get('lang', 'en')
+    return render_template('methods.html', lang=lang, t=state.t, rows=rows_for(lang), corpora=CORPORA)
 
 
 @research_bp.route('/paper')

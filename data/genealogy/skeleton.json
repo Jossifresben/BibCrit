@@ -1,0 +1,1194 @@
+{
+  "version": "1",
+  "status": "author-curated, specialist review pending",
+  "status_es": "curado por el autor, revisión especializada pendiente",
+  "curated_by": "Jossi Fresco Benaim",
+  "signed_off": null,
+  "note": "Shared graph of how the textual traditions of the Hebrew Bible relate. Per-book changes are applied in code (biblical_core/genealogy_graph.py). Every edge cites a published work; 'locus_checked' stays false until the cited section or page has been checked by hand.",
+  "relations": {
+    "derived_from": {
+      "en": "derived from",
+      "es": "deriva de"
+    },
+    "translated_from": {
+      "en": "translated from",
+      "es": "traducido de"
+    },
+    "revised_toward": {
+      "en": "revised toward",
+      "es": "revisado hacia"
+    },
+    "compiled_in": {
+      "en": "compiled in",
+      "es": "compilado en"
+    },
+    "corrected_against": {
+      "en": "corrected against",
+      "es": "corregido según"
+    },
+    "influenced_by": {
+      "en": "influenced by",
+      "es": "influido por"
+    }
+  },
+  "sources": {
+    "tov2012": "Emanuel Tov, Textual Criticism of the Hebrew Bible, 3rd ed., rev. and exp. (Minneapolis: Fortress, 2012).",
+    "ulrich1999": "Eugene Ulrich, The Dead Sea Scrolls and the Origins of the Bible (Grand Rapids: Eerdmans, 1999).",
+    "ulrich2010": "Eugene Ulrich, ed., The Biblical Qumran Scrolls: Transcriptions and Textual Variants, VTSup 134 (Leiden: Brill, 2010).",
+    "fm2000": "Natalio Fernández Marcos, The Septuagint in Context: Introduction to the Greek Version of the Bible (Leiden: Brill, 2000).",
+    "barthelemy1963": "Dominique Barthélemy, Les Devanciers d'Aquila, VTSup 10 (Leiden: Brill, 1963).",
+    "jellicoe1968": "Sidney Jellicoe, The Septuagint and Modern Study (Oxford: Clarendon, 1968).",
+    "milneskeat1938": "H. J. M. Milne and T. C. Skeat, Scribes and Correctors of the Codex Sinaiticus (London: British Museum, 1938).",
+    "weitzman1999": "M. P. Weitzman, The Syriac Version of the Old Testament: An Introduction (Cambridge: Cambridge University Press, 1999).",
+    "parker2010": "D. C. Parker, Codex Sinaiticus: The Story of the World's Oldest Bible (London: British Library, 2010)."
+  },
+  "nodes": [
+    {
+      "id": "hebrew_2tp",
+      "type": "intermediate",
+      "label": {
+        "en": "Hebrew text-forms (Second Temple period)",
+        "es": "Formas textuales hebreas (Segundo Templo)"
+      },
+      "date": "c. 3rd c. BCE – 1st c. CE",
+      "description": {
+        "en": "Several Hebrew text-forms circulated side by side; no single archetype is assumed.",
+        "es": "Circulaban varias formas textuales hebreas a la vez; no se presupone un arquetipo único."
+      }
+    },
+    {
+      "id": "proto_mt",
+      "type": "intermediate",
+      "tradition": "MT",
+      "label": {
+        "en": "Proto-Masoretic text",
+        "es": "Texto protomasorético"
+      },
+      "date": "from 3rd c. BCE",
+      "description": {
+        "en": "The consonantal text that became the Masoretic Text; the Hebrew base of the later Jewish revisions and of most ancient versions.",
+        "es": "El texto consonántico que llegó a ser el Texto Masorético; base hebrea de las revisiones judías posteriores y de la mayoría de las versiones antiguas."
+      }
+    },
+    {
+      "id": "lxx_vorlage",
+      "type": "intermediate",
+      "tradition": "LXX",
+      "label": {
+        "en": "Hebrew Vorlage of the Old Greek",
+        "es": "Vorlage hebrea del griego antiguo"
+      },
+      "date": "3rd–2nd c. BCE",
+      "description": {
+        "en": "The Hebrew text the Greek translators worked from; in some books it differs markedly from the proto-Masoretic text.",
+        "es": "El texto hebreo que usaron los traductores griegos; en algunos libros difiere notablemente del texto protomasorético."
+      }
+    },
+    {
+      "id": "dss",
+      "type": "tradition",
+      "tradition": "DSS",
+      "label": {
+        "en": "Judean Desert scrolls of {book}",
+        "es": "Rollos del desierto de Judea de {book}"
+      },
+      "date": "c. 250 BCE – 135 CE",
+      "description": {
+        "en": "The scrolls of this book reflect more than one text-form. Check the full list in Ulrich, The Biblical Qumran Scrolls (2010).",
+        "es": "Los rollos de este libro reflejan más de una forma textual. La lista completa está en Ulrich, The Biblical Qumran Scrolls (2010)."
+      }
+    },
+    {
+      "id": "mt",
+      "type": "tradition",
+      "tradition": "MT",
+      "label": {
+        "en": "Masoretic Text",
+        "es": "Texto Masorético"
+      },
+      "date": "Masoretic work c. 7th–10th c. CE",
+      "description": {
+        "en": "The proto-Masoretic consonantal text with the vowels, accents and notes added by the Masoretes.",
+        "es": "El texto consonántico protomasorético con las vocales, los acentos y las notas que añadieron los masoretas."
+      }
+    },
+    {
+      "id": "aleppo",
+      "type": "edition",
+      "tradition": "MT",
+      "label": {
+        "en": "Aleppo Codex",
+        "es": "Códice de Alepo"
+      },
+      "date": "c. 930 CE",
+      "description": {
+        "en": "Tiberian Masoretic codex; partly lost since 1947.",
+        "es": "Códice masorético tiberiense; parcialmente perdido desde 1947."
+      }
+    },
+    {
+      "id": "leningrad",
+      "type": "edition",
+      "tradition": "MT",
+      "label": {
+        "en": "Leningrad Codex (B19A)",
+        "es": "Códice de Leningrado (B19A)"
+      },
+      "date": "1008 CE",
+      "description": {
+        "en": "The oldest complete Masoretic codex of the Hebrew Bible.",
+        "es": "El códice masorético completo más antiguo de la Biblia hebrea."
+      }
+    },
+    {
+      "id": "bhs",
+      "type": "edition",
+      "tradition": "MT",
+      "label": {
+        "en": "BHS / BHQ",
+        "es": "BHS / BHQ"
+      },
+      "date": "1977; BHQ in progress",
+      "description": {
+        "en": "Diplomatic editions of the Leningrad Codex with a critical apparatus.",
+        "es": "Ediciones diplomáticas del Códice de Leningrado con aparato crítico."
+      }
+    },
+    {
+      "id": "og",
+      "type": "tradition",
+      "tradition": "LXX",
+      "label": {
+        "en": "Old Greek (Septuagint)",
+        "es": "Griego antiguo (Septuaginta)"
+      },
+      "date": "3rd c. BCE (Torah) – 1st c. BCE",
+      "description": {
+        "en": "The original Greek translation, book by book; it survives only through later, partly revised manuscripts.",
+        "es": "La traducción griega original, libro por libro; solo se conserva a través de manuscritos posteriores, en parte revisados."
+      }
+    },
+    {
+      "id": "kaige",
+      "type": "recension",
+      "tradition": "LXX",
+      "label": {
+        "en": "kaige-Theodotion",
+        "es": "kaige-Teodoción"
+      },
+      "date": "1st c. BCE – 1st c. CE",
+      "description": {
+        "en": "A Jewish revision of the Old Greek toward the proto-Masoretic text, identified by Barthélemy.",
+        "es": "Una revisión judía del griego antiguo hacia el texto protomasorético, identificada por Barthélemy."
+      }
+    },
+    {
+      "id": "aquila",
+      "type": "recension",
+      "tradition": "LXX",
+      "label": {
+        "en": "Aquila",
+        "es": "Áquila"
+      },
+      "date": "c. 125–130 CE",
+      "description": {
+        "en": "A highly literal Jewish revision that continues the kaige approach.",
+        "es": "Una revisión judía muy literal que continúa el enfoque de kaige."
+      }
+    },
+    {
+      "id": "symmachus",
+      "type": "recension",
+      "tradition": "LXX",
+      "label": {
+        "en": "Symmachus",
+        "es": "Símaco"
+      },
+      "date": "late 2nd – early 3rd c. CE",
+      "description": {
+        "en": "A revision toward the Hebrew in idiomatic Greek.",
+        "es": "Una revisión hacia el hebreo en un griego idiomático."
+      }
+    },
+    {
+      "id": "hexapla",
+      "type": "recension",
+      "tradition": "LXX",
+      "label": {
+        "en": "Origen's Hexapla",
+        "es": "Hexapla de Orígenes"
+      },
+      "date": "c. 230–245 CE",
+      "description": {
+        "en": "A six-column compilation: Hebrew, Hebrew in Greek letters, Aquila, Symmachus, the LXX (fifth column, revised toward the Hebrew) and Theodotion.",
+        "es": "Una compilación en seis columnas: hebreo, hebreo en letras griegas, Áquila, Símaco, la LXX (quinta columna, revisada hacia el hebreo) y Teodoción."
+      }
+    },
+    {
+      "id": "antiochene",
+      "type": "recension",
+      "tradition": "LXX",
+      "label": {
+        "en": "Antiochene (Lucianic) text",
+        "es": "Texto antioqueno (luciánico)"
+      },
+      "date": "c. 300 CE, with an earlier layer",
+      "description": {
+        "en": "A revision of the Old Greek associated with Lucian of Antioch; it preserves an earlier ('proto-Lucianic') layer.",
+        "es": "Una revisión del griego antiguo asociada a Luciano de Antioquía; conserva un estrato anterior («protoluciánico»)."
+      }
+    },
+    {
+      "id": "vaticanus",
+      "type": "edition",
+      "tradition": "LXX",
+      "label": {
+        "en": "Codex Vaticanus (B)",
+        "es": "Códice Vaticano (B)"
+      },
+      "date": "4th c. CE",
+      "description": {
+        "en": "Greek Bible codex; its text type varies from book to book.",
+        "es": "Códice de la Biblia griega; su tipo textual varía de un libro a otro."
+      }
+    },
+    {
+      "id": "sinaiticus",
+      "type": "edition",
+      "tradition": "LXX",
+      "label": {
+        "en": "Codex Sinaiticus (ℵ)",
+        "es": "Códice Sinaítico (ℵ)"
+      },
+      "date": "4th c. CE",
+      "description": {
+        "en": "Greek Bible codex, extensively corrected by later hands.",
+        "es": "Códice de la Biblia griega, muy corregido por manos posteriores."
+      }
+    },
+    {
+      "id": "alexandrinus",
+      "type": "edition",
+      "tradition": "LXX",
+      "label": {
+        "en": "Codex Alexandrinus (A)",
+        "es": "Códice Alejandrino (A)"
+      },
+      "date": "5th c. CE",
+      "description": {
+        "en": "Greek Bible codex; its text type varies from book to book.",
+        "es": "Códice de la Biblia griega; su tipo textual varía de un libro a otro."
+      }
+    },
+    {
+      "id": "rahlfs",
+      "type": "edition",
+      "tradition": "LXX",
+      "label": {
+        "en": "Rahlfs–Hanhart Septuaginta",
+        "es": "Septuaginta de Rahlfs–Hanhart"
+      },
+      "date": "1935; rev. 2006",
+      "description": {
+        "en": "Hand edition based mainly on B, ℵ and A. The Göttingen editions are fuller where published.",
+        "es": "Edición manual basada sobre todo en B, ℵ y A. Las ediciones de Gotinga son más completas donde se han publicado."
+      }
+    },
+    {
+      "id": "old_latin",
+      "type": "translation",
+      "tradition": "Vulgate",
+      "label": {
+        "en": "Old Latin (Vetus Latina)",
+        "es": "Latina antigua (Vetus Latina)"
+      },
+      "date": "2nd–4th c. CE",
+      "description": {
+        "en": "Latin translations made from the Greek before Jerome.",
+        "es": "Traducciones latinas hechas del griego antes de Jerónimo."
+      }
+    },
+    {
+      "id": "peshitta",
+      "type": "translation",
+      "tradition": "Peshitta",
+      "label": {
+        "en": "Peshitta",
+        "es": "Peshitta"
+      },
+      "date": "c. 2nd c. CE",
+      "description": {
+        "en": "Syriac translation from a Hebrew text close to the proto-Masoretic text, with some influence from the Greek in certain books.",
+        "es": "Traducción siríaca de un texto hebreo cercano al protomasorético, con algo de influencia griega en ciertos libros."
+      }
+    },
+    {
+      "id": "targum",
+      "type": "translation",
+      "tradition": "Targum",
+      "label": {
+        "en": "Targum",
+        "es": "Targum"
+      },
+      "date": "varies by book",
+      "description": {
+        "en": "Aramaic translation from the proto-Masoretic text.",
+        "es": "Traducción aramea del texto protomasorético."
+      }
+    },
+    {
+      "id": "vulgate",
+      "type": "translation",
+      "tradition": "Vulgate",
+      "label": {
+        "en": "Vulgate (Jerome)",
+        "es": "Vulgata (Jerónimo)"
+      },
+      "date": "c. 390–405 CE",
+      "description": {
+        "en": "Jerome's Latin translation from the Hebrew of his day (iuxta Hebraeos).",
+        "es": "Traducción latina de Jerónimo a partir del hebreo de su tiempo (iuxta Hebraeos)."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "hebrew_2tp",
+      "to": "proto_mt",
+      "relation": "derived_from",
+      "sources": [
+        {
+          "key": "tov2012",
+          "locus": "ch. 2, on the Masoretic Text and its forerunners"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "hebrew_2tp",
+      "to": "lxx_vorlage",
+      "relation": "derived_from",
+      "sources": [
+        {
+          "key": "tov2012",
+          "locus": "ch. 2, on the Hebrew source of the Septuagint"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "hebrew_2tp",
+      "to": "dss",
+      "relation": "derived_from",
+      "note": {
+        "en": "The scrolls attest several text-forms, not one branch.",
+        "es": "Los rollos atestiguan varias formas textuales, no una sola rama."
+      },
+      "sources": [
+        {
+          "key": "ulrich1999",
+          "locus": "the chapters on multiple literary editions"
+        },
+        {
+          "key": "tov2012",
+          "locus": "ch. 2, on the Qumran texts"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "proto_mt",
+      "to": "mt",
+      "relation": "derived_from",
+      "sources": [
+        {
+          "key": "tov2012",
+          "locus": "ch. 2, on the Masoretic Text"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "mt",
+      "to": "aleppo",
+      "relation": "derived_from",
+      "sources": [
+        {
+          "key": "tov2012",
+          "locus": "ch. 2, on the Masoretic Text (codices)"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "mt",
+      "to": "leningrad",
+      "relation": "derived_from",
+      "sources": [
+        {
+          "key": "tov2012",
+          "locus": "ch. 2, on the Masoretic Text (codices)"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "leningrad",
+      "to": "bhs",
+      "relation": "derived_from",
+      "sources": [
+        {
+          "key": "tov2012",
+          "locus": "the chapter on critical editions"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "lxx_vorlage",
+      "to": "og",
+      "relation": "translated_from",
+      "sources": [
+        {
+          "key": "tov2012",
+          "locus": "ch. 2, on the Septuagint"
+        },
+        {
+          "key": "fm2000",
+          "locus": "the chapters on the origins of the Septuagint"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "og",
+      "to": "kaige",
+      "relation": "derived_from",
+      "sources": [
+        {
+          "key": "barthelemy1963",
+          "locus": "the main argument of the book"
+        },
+        {
+          "key": "fm2000",
+          "locus": "the chapter on the kaige revision"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "proto_mt",
+      "to": "kaige",
+      "relation": "revised_toward",
+      "sources": [
+        {
+          "key": "barthelemy1963",
+          "locus": "the main argument of the book"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "kaige",
+      "to": "aquila",
+      "relation": "derived_from",
+      "sources": [
+        {
+          "key": "barthelemy1963",
+          "locus": "the main argument of the book"
+        },
+        {
+          "key": "fm2000",
+          "locus": "the chapter on Aquila"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "proto_mt",
+      "to": "aquila",
+      "relation": "revised_toward",
+      "sources": [
+        {
+          "key": "fm2000",
+          "locus": "the chapter on Aquila"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "kaige",
+      "to": "symmachus",
+      "relation": "derived_from",
+      "debated": true,
+      "note": {
+        "en": "Symmachus' Greek base is debated.",
+        "es": "La base griega de Símaco es discutida."
+      },
+      "sources": [
+        {
+          "key": "fm2000",
+          "locus": "the chapter on Symmachus"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "proto_mt",
+      "to": "symmachus",
+      "relation": "revised_toward",
+      "sources": [
+        {
+          "key": "fm2000",
+          "locus": "the chapter on Symmachus"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "proto_mt",
+      "to": "hexapla",
+      "relation": "compiled_in",
+      "note": {
+        "en": "Columns 1–2: the Hebrew and its transliteration.",
+        "es": "Columnas 1–2: el hebreo y su transliteración."
+      },
+      "sources": [
+        {
+          "key": "jellicoe1968",
+          "locus": "the chapter on Origen's Hexapla"
+        },
+        {
+          "key": "fm2000",
+          "locus": "the chapter on the Hexapla"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "aquila",
+      "to": "hexapla",
+      "relation": "compiled_in",
+      "note": {
+        "en": "Column 3.",
+        "es": "Columna 3."
+      },
+      "sources": [
+        {
+          "key": "jellicoe1968",
+          "locus": "the chapter on Origen's Hexapla"
+        },
+        {
+          "key": "fm2000",
+          "locus": "the chapter on the Hexapla"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "symmachus",
+      "to": "hexapla",
+      "relation": "compiled_in",
+      "note": {
+        "en": "Column 4.",
+        "es": "Columna 4."
+      },
+      "sources": [
+        {
+          "key": "jellicoe1968",
+          "locus": "the chapter on Origen's Hexapla"
+        },
+        {
+          "key": "fm2000",
+          "locus": "the chapter on the Hexapla"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "og",
+      "to": "hexapla",
+      "relation": "compiled_in",
+      "note": {
+        "en": "Column 5, revised toward the Hebrew with Aristarchian signs.",
+        "es": "Columna 5, revisada hacia el hebreo con signos aristarqueos."
+      },
+      "sources": [
+        {
+          "key": "jellicoe1968",
+          "locus": "the chapter on Origen's Hexapla"
+        },
+        {
+          "key": "fm2000",
+          "locus": "the chapter on the Hexapla"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "kaige",
+      "to": "hexapla",
+      "relation": "compiled_in",
+      "note": {
+        "en": "Column 6 (\"Theodotion\").",
+        "es": "Columna 6 («Teodoción»)."
+      },
+      "sources": [
+        {
+          "key": "jellicoe1968",
+          "locus": "the chapter on Origen's Hexapla"
+        },
+        {
+          "key": "fm2000",
+          "locus": "the chapter on the Hexapla"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "og",
+      "to": "antiochene",
+      "relation": "derived_from",
+      "sources": [
+        {
+          "key": "fm2000",
+          "locus": "the chapter on the Antiochene (Lucianic) text"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "hexapla",
+      "to": "antiochene",
+      "relation": "influenced_by",
+      "sources": [
+        {
+          "key": "fm2000",
+          "locus": "the chapter on the Antiochene (Lucianic) text"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "og",
+      "to": "vaticanus",
+      "relation": "derived_from",
+      "sources": [
+        {
+          "key": "fm2000",
+          "locus": "the chapter on the Greek manuscripts"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "og",
+      "to": "sinaiticus",
+      "relation": "derived_from",
+      "sources": [
+        {
+          "key": "fm2000",
+          "locus": "the chapter on the Greek manuscripts"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "og",
+      "to": "alexandrinus",
+      "relation": "derived_from",
+      "sources": [
+        {
+          "key": "fm2000",
+          "locus": "the chapter on the Greek manuscripts"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "vaticanus",
+      "to": "rahlfs",
+      "relation": "derived_from",
+      "sources": [
+        {
+          "key": "fm2000",
+          "locus": "the chapter on editions of the Septuagint"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "sinaiticus",
+      "to": "rahlfs",
+      "relation": "derived_from",
+      "sources": [
+        {
+          "key": "fm2000",
+          "locus": "the chapter on editions of the Septuagint"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "alexandrinus",
+      "to": "rahlfs",
+      "relation": "derived_from",
+      "sources": [
+        {
+          "key": "fm2000",
+          "locus": "the chapter on editions of the Septuagint"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "og",
+      "to": "old_latin",
+      "relation": "translated_from",
+      "sources": [
+        {
+          "key": "fm2000",
+          "locus": "the chapter on the Old Latin"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "proto_mt",
+      "to": "peshitta",
+      "relation": "translated_from",
+      "sources": [
+        {
+          "key": "weitzman1999",
+          "locus": "the chapters on the Hebrew Vorlage"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "og",
+      "to": "peshitta",
+      "relation": "influenced_by",
+      "debated": true,
+      "note": {
+        "en": "The degree of Greek influence varies by book.",
+        "es": "El grado de influencia griega varía según el libro."
+      },
+      "sources": [
+        {
+          "key": "weitzman1999",
+          "locus": "the chapter on the Septuagint's influence"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "proto_mt",
+      "to": "targum",
+      "relation": "translated_from",
+      "sources": [
+        {
+          "key": "tov2012",
+          "locus": "ch. 2, on the Targumim"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "proto_mt",
+      "to": "vulgate",
+      "relation": "translated_from",
+      "sources": [
+        {
+          "key": "tov2012",
+          "locus": "ch. 2, on the Vulgate"
+        }
+      ],
+      "locus_checked": false
+    },
+    {
+      "from": "old_latin",
+      "to": "vulgate",
+      "relation": "influenced_by",
+      "sources": [
+        {
+          "key": "fm2000",
+          "locus": "the chapter on the Old Latin"
+        }
+      ],
+      "locus_checked": false
+    }
+  ],
+  "overlays": {
+    "pentateuch": {
+      "books": [
+        "Genesis",
+        "Exodus",
+        "Leviticus",
+        "Numbers",
+        "Deuteronomy"
+      ],
+      "add_nodes": [
+        {
+          "id": "pre_samaritan",
+          "type": "intermediate",
+          "tradition": "SP",
+          "label": {
+            "en": "Pre-Samaritan texts",
+            "es": "Textos presamaritanos"
+          },
+          "date": "2nd–1st c. BCE",
+          "description": {
+            "en": "Harmonizing Hebrew texts found at Qumran (e.g. 4QpaleoExod-m) that the Samaritan Pentateuch builds on.",
+            "es": "Textos hebreos armonizadores hallados en Qumrán (p. ej. 4QpaleoExod-m) sobre los que se construye el Pentateuco Samaritano."
+          }
+        },
+        {
+          "id": "sp",
+          "type": "tradition",
+          "tradition": "SP",
+          "label": {
+            "en": "Samaritan Pentateuch",
+            "es": "Pentateuco Samaritano"
+          },
+          "date": "c. 2nd–1st c. BCE",
+          "description": {
+            "en": "A pre-Samaritan text with a small number of sectarian changes.",
+            "es": "Un texto presamaritano con un pequeño número de cambios sectarios."
+          }
+        }
+      ],
+      "add_edges": [
+        {
+          "from": "hebrew_2tp",
+          "to": "pre_samaritan",
+          "relation": "derived_from",
+          "sources": [
+            {
+              "key": "tov2012",
+              "locus": "ch. 2, on the pre-Samaritan texts"
+            }
+          ],
+          "locus_checked": false
+        },
+        {
+          "from": "pre_samaritan",
+          "to": "sp",
+          "relation": "derived_from",
+          "sources": [
+            {
+              "key": "tov2012",
+              "locus": "ch. 2, on the Samaritan Pentateuch"
+            }
+          ],
+          "locus_checked": false
+        }
+      ],
+      "targum_label": {
+        "en": "Targum Onkelos (also Neofiti, Pseudo-Jonathan)",
+        "es": "Targum Onqelos (también Neofiti, Pseudo-Jonatán)"
+      }
+    },
+    "prophets": {
+      "books": [
+        "Joshua",
+        "Judges",
+        "1 Samuel",
+        "2 Samuel",
+        "1 Kings",
+        "2 Kings",
+        "Isaiah",
+        "Jeremiah",
+        "Ezekiel",
+        "Hosea",
+        "Joel",
+        "Amos",
+        "Obadiah",
+        "Jonah",
+        "Micah",
+        "Nahum",
+        "Habakkuk",
+        "Zephaniah",
+        "Haggai",
+        "Zechariah",
+        "Malachi"
+      ],
+      "targum_label": {
+        "en": "Targum Jonathan",
+        "es": "Targum Jonatán"
+      }
+    },
+    "writings_with_targum": {
+      "books": [
+        "Psalms",
+        "Proverbs",
+        "Job",
+        "Song of Songs",
+        "Ruth",
+        "Lamentations",
+        "Ecclesiastes",
+        "Esther",
+        "1 Chronicles",
+        "2 Chronicles"
+      ],
+      "targum_label": {
+        "en": "Targum of the Writings",
+        "es": "Targum de los Escritos"
+      }
+    },
+    "no_targum": {
+      "books": [
+        "Daniel",
+        "Ezra",
+        "Nehemiah"
+      ],
+      "remove_nodes": [
+        "targum"
+      ],
+      "reason": {
+        "en": "There is no ancient Targum of Daniel or Ezra–Nehemiah.",
+        "es": "No hay Targum antiguo de Daniel ni de Esdras–Nehemías."
+      },
+      "sources": [
+        {
+          "key": "tov2012",
+          "locus": "ch. 2, on the Targumim"
+        }
+      ]
+    },
+    "no_dss": {
+      "books": [
+        "Esther"
+      ],
+      "remove_nodes": [
+        "dss"
+      ],
+      "reason": {
+        "en": "Esther is the only book of the Hebrew Bible not found among the Judean Desert scrolls.",
+        "es": "Ester es el único libro de la Biblia hebrea que no aparece entre los rollos del desierto de Judea."
+      },
+      "sources": [
+        {
+          "key": "ulrich2010",
+          "locus": "the list of scrolls by book"
+        }
+      ]
+    },
+    "sinaiticus_colophons": {
+      "books": [
+        "Esther",
+        "Ezra",
+        "Nehemiah"
+      ],
+      "add_edges": [
+        {
+          "from": "hexapla",
+          "to": "sinaiticus",
+          "relation": "corrected_against",
+          "note": {
+            "en": "Colophons after 2 Esdras and Esther record collation against a copy corrected by Pamphilus from the Hexapla.",
+            "es": "Los colofones tras 2 Esdras y Ester registran el cotejo con una copia corregida por Pánfilo a partir de la Hexapla."
+          },
+          "sources": [
+            {
+              "key": "milneskeat1938",
+              "locus": "the discussion of the colophons"
+            }
+          ],
+          "locus_checked": false
+        }
+      ]
+    },
+    "psalms_vulgate": {
+      "books": [
+        "Psalms"
+      ],
+      "remove_edges": [
+        {
+          "from": "proto_mt",
+          "to": "vulgate"
+        },
+        {
+          "from": "old_latin",
+          "to": "vulgate"
+        }
+      ],
+      "add_edges": [
+        {
+          "from": "old_latin",
+          "to": "vulgate",
+          "relation": "derived_from",
+          "note": {
+            "en": "The Vulgate Psalter is the Gallican Psalter: the Old Latin revised by Jerome against the Hexaplaric Greek. His translation from the Hebrew (iuxta Hebraeos) did not enter the Vulgate.",
+            "es": "El Salterio de la Vulgata es el Salterio galicano: la latina antigua revisada por Jerónimo según el griego hexaplar. Su traducción del hebreo (iuxta Hebraeos) no entró en la Vulgata."
+          },
+          "sources": [
+            {
+              "key": "fm2000",
+              "locus": "the chapter on the Old Latin"
+            }
+          ],
+          "locus_checked": false
+        },
+        {
+          "from": "hexapla",
+          "to": "vulgate",
+          "relation": "revised_toward",
+          "sources": [
+            {
+              "key": "fm2000",
+              "locus": "the chapter on the Old Latin"
+            }
+          ],
+          "locus_checked": false
+        }
+      ],
+      "vulgate_label": {
+        "en": "Vulgate (Gallican Psalter)",
+        "es": "Vulgata (Salterio galicano)"
+      }
+    },
+    "daniel_theodotion": {
+      "books": [
+        "Daniel"
+      ],
+      "remove_edges": [
+        {
+          "from": "og",
+          "to": "vaticanus"
+        },
+        {
+          "from": "og",
+          "to": "sinaiticus"
+        },
+        {
+          "from": "og",
+          "to": "alexandrinus"
+        }
+      ],
+      "add_nodes": [
+        {
+          "id": "og_daniel",
+          "type": "edition",
+          "tradition": "LXX",
+          "label": {
+            "en": "Old Greek Daniel (Papyrus 967, MS 88, Syro-Hexapla)",
+            "es": "Daniel griego antiguo (Papiro 967, ms. 88, Siro-hexaplar)"
+          },
+          "date": "3rd c. CE onward",
+          "description": {
+            "en": "The few witnesses in which the Old Greek of Daniel survives.",
+            "es": "Los pocos testigos en que se conserva el griego antiguo de Daniel."
+          }
+        }
+      ],
+      "add_edges": [
+        {
+          "from": "kaige",
+          "to": "vaticanus",
+          "relation": "derived_from",
+          "note": {
+            "en": "In Daniel, Theodotion's text replaced the Old Greek in the Church's manuscripts.",
+            "es": "En Daniel, el texto de Teodoción sustituyó al griego antiguo en los manuscritos de la Iglesia."
+          },
+          "sources": [
+            {
+              "key": "fm2000",
+              "locus": "the chapter on Theodotion"
+            }
+          ],
+          "locus_checked": false
+        },
+        {
+          "from": "kaige",
+          "to": "sinaiticus",
+          "relation": "derived_from",
+          "sources": [
+            {
+              "key": "fm2000",
+              "locus": "the chapter on Theodotion"
+            }
+          ],
+          "locus_checked": false
+        },
+        {
+          "from": "kaige",
+          "to": "alexandrinus",
+          "relation": "derived_from",
+          "sources": [
+            {
+              "key": "fm2000",
+              "locus": "the chapter on Theodotion"
+            }
+          ],
+          "locus_checked": false
+        },
+        {
+          "from": "og",
+          "to": "og_daniel",
+          "relation": "derived_from",
+          "sources": [
+            {
+              "key": "fm2000",
+              "locus": "the chapter on Theodotion"
+            }
+          ],
+          "locus_checked": false
+        }
+      ]
+    },
+    "sinaiticus_extant": {
+      "keep_node_only_for": "sinaiticus",
+      "books": [
+        "Genesis",
+        "Numbers",
+        "1 Chronicles",
+        "Ezra",
+        "Nehemiah",
+        "Esther",
+        "Isaiah",
+        "Jeremiah",
+        "Lamentations",
+        "Joel",
+        "Obadiah",
+        "Jonah",
+        "Nahum",
+        "Habakkuk",
+        "Zephaniah",
+        "Haggai",
+        "Zechariah",
+        "Malachi",
+        "Psalms",
+        "Proverbs",
+        "Ecclesiastes",
+        "Song of Songs",
+        "Job"
+      ],
+      "fragmentary": [
+        "Genesis",
+        "Numbers",
+        "1 Chronicles",
+        "Ezra",
+        "Lamentations"
+      ],
+      "fragment_note": {
+        "en": "Only part of this book survives in ℵ.",
+        "es": "En ℵ solo se conserva parte de este libro."
+      },
+      "reason": {
+        "en": "Codex Sinaiticus survives only in part; the other Old Testament books are lost.",
+        "es": "El Códice Sinaítico se conserva solo en parte; los demás libros del Antiguo Testamento se han perdido."
+      },
+      "sources": [
+        {
+          "key": "parker2010",
+          "locus": "the description of the codex's surviving contents"
+        },
+        {
+          "key": "milneskeat1938",
+          "locus": "the description of the codex"
+        }
+      ]
+    }
+  }
+}

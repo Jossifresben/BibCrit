@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ _t('discovery_page_title') }}{% endblock %}
 
+{% macro provenance(c) %}{% if c.model_version %}<div class="disc-provenance">{{ _t('disc_provenance') | replace('{model}', c.model_version) | replace('{tool}', c.tool or '') | replace('{version}', c.prompt_version or '') }}</div>{% endif %}{% endmacro %}
 {% macro typebadge(ty) %}{% set lbl = _t('disc_type_' ~ ty) %}{{ lbl if (lbl and lbl != ('disc_type_' ~ ty)) else (ty | replace('_', ' ') | title) }}{% endmacro %}
 
 {% block content %}
@@ -13,6 +14,7 @@
     <p class="disc-hero-sub" id="disc-hero-sub">
       {{ _t('disc_hero_sub') }}
     </p>
+    <p class="disc-ai-notice" role="note">{{ _t('disc_ai_notice') }}</p>
     {% if stats.passages %}
     <div class="disc-stats-bar">
       <div class="disc-stat">
@@ -46,7 +48,7 @@
 
 {% if cards %}
 
-<!-- Featured card (highest confidence) -->
+<!-- Featured card -->
 {% set featured = cards[0] %}
 <div class="disc-featured-wrap">
   <div class="disc-featured">
@@ -70,6 +72,7 @@
     {% if featured.summary_plain %}
     <p class="disc-feat-summary">{{ featured.summary_plain }}</p>
     {% endif %}
+    {{ provenance(featured) }}
     <a href="{{ featured.link or ('/divergence?ref=' ~ featured.reference | urlencode) }}" class="disc-feat-link">
       {{ _t('disc_feat_link') }}
     </a>
@@ -98,6 +101,7 @@
     <div class="disc-card-headline">{{ card.headline }}</div>
     {% endif %}
     <p class="disc-card-plain">{{ card.analysis_plain }}</p>
+    {{ provenance(card) }}
     <a href="{{ card.link or ('/divergence?ref=' ~ card.reference | urlencode) }}" class="disc-card-link">
       {{ _t('disc_explore') }}
     </a>
@@ -147,11 +151,11 @@
   // ── Persona-aware hero text + card reordering ───────────────────────────
   var t = window.t || function(k, fb){ return fb || k; };
   var HERO = {
-    scholar: { title: t('disc_hero_scholar_title', 'Research-Grade Textual Findings'),
+    scholar: { title: t('disc_hero_scholar_title', 'Readings to Check Against the Sources'),
                sub:   t('disc_hero_scholar_sub', '') },
-    phd:     { title: t('disc_hero_phd_title', 'Dissertation-Ready Textual Evidence'),
+    phd:     { title: t('disc_hero_phd_title', 'Leads for Further Research'),
                sub:   t('disc_hero_phd_sub', '') },
-    student: { title: t('disc_hero_student_title', 'Discoveries from the Ancient Manuscripts'),
+    student: { title: t('disc_hero_student_title', 'Readings from the Ancient Manuscripts'),
                sub:   t('disc_hero_student_sub', '') }
   };
 
@@ -231,6 +235,12 @@
       wordsHtml = '<div class="disc-card-headline">' + _esc(card.headline) + '</div>';
     }
     var link = card.link || ('/divergence?ref=' + encodeURIComponent(card.reference));
+    var provHtml = card.model_version
+      ? '<div class="disc-provenance">' + _esc(t('disc_provenance', 'AI-generated · {model} · prompt {tool}/{version}')
+          .replace('{model}', card.model_version)
+          .replace('{tool}', card.tool || '')
+          .replace('{version}', card.prompt_version || '')) + '</div>'
+      : '';
     el.innerHTML =
       '<div class="disc-card-head">' +
         '<span class="disc-card-ref">' + _esc(card.reference) + '</span>' +
@@ -240,6 +250,7 @@
       '</div>' +
       wordsHtml +
       '<p class="disc-card-plain">' + _esc(card.analysis_plain) + '</p>' +
+      provHtml +
       '<a href="' + _esc(link) + '" class="disc-card-link">' + _esc(t('disc_explore', 'Explore →')) + '</a>';
     return el;
   }
@@ -263,7 +274,7 @@
         btn.dataset.offset = newOffset;
 
         if (data.has_more) {
-          btn.textContent = t('disc_load_more', 'Load more findings');
+          btn.textContent = t('disc_load_more', 'Load more readings');
           btn.disabled = false;
           if (count) count.textContent = t('disc_showing', 'Showing {shown} of {total}')
                                             .replace('{shown}', newOffset).replace('{total}', total);
@@ -273,7 +284,7 @@
         }
       })
       .catch(function() {
-        btn.textContent = t('disc_load_more', 'Load more findings');
+        btn.textContent = t('disc_load_more', 'Load more readings');
         btn.disabled = false;
       });
   });

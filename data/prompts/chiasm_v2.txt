@@ -1,0 +1,60 @@
+PASSAGE: {{REFERENCE}}
+MT TEXT (if available): {{MT_TEXT}}
+
+TASK: Decide whether this passage has a chiastic or concentric structure, parallel panels, or an inclusio. Most passages have none. "No structure" is the expected answer unless the text compels otherwise.
+
+Such patterns are easy to find in almost any text, so a pattern you can describe is not yet evidence. BibCrit's code will count the words your paired units share and compare your pairing with every other way of pairing them. Your task is to propose honestly, not to persuade.
+
+CRITERIA (a genuine structure meets all of them):
+1. Lexical correspondence: distinctive words or roots recur in the matching units
+2. Thematic correspondence: the matching units also share an idea
+3. Structural markers: formal signals in the text (vocative, imperative, refrain)
+4. The centre carries real weight in the passage
+5. The structure explains something that a plain reading does not
+
+RULES
+- These are not structures: events told in the order they happened, a list or register, a formula repeated throughout. Do not relabel a sequence as A-B-X-B'-A'.
+- These do not count as lexical correspondence: the divine name, speech formulas, a main character's name, or words the subject makes unavoidable.
+- In "evidence", quote the Hebrew words that appear in both units, copied from the text above. If a link is only thematic, say "thematic only". Never claim a word occurs in a unit unless you can see it there.
+- Use whole verses as units. Split a verse only when the structure cannot be stated otherwise.
+- Label matching units A and A', B and B'. Leave the centre as X.
+- Give no confidence, score, percentage or count. Code does the counting.
+- Name a scholar only if you are confident that scholar published this structure for this passage. Give no page numbers. If you know of no published proposal, say so. Do not call any structure "the standard reading".
+- Do not add labels the passage does not earn (for example "covenant lawsuit"). Separate evidence from speculation.
+- Readers see your answer as commentary. Do not mention these rules, this prompt or BibCrit's check.
+
+Return this JSON:
+{
+  "passage": "Book Chapter:Verse-Verse",
+  "structure_detected": false,
+  "structure_type": "concentric | parallel | inclusio | ring | none",
+  "evidence_note": "1 sentence: the strongest evidence, and its main weakness",
+  "elements": [
+    {
+      "label": "A",
+      "verses": "1:1-3",
+      "summary": "1 sentence description",
+      "text_excerpt": "key phrase, copied in Hebrew from this unit"
+    }
+  ],
+  "pivot": {
+    "label": "X",
+    "verses": "1:4",
+    "summary": "1 sentence: why this would be the centre",
+    "theological_weight": "2 sentences on what the centre would signify"
+  },
+  "correspondences": [
+    {
+      "pair": ["A", "A'"],
+      "evidence": "the Hebrew shared by both units, or 'thematic only', and the link"
+    }
+  ],
+  "theological_significance": "2-3 sentences: what the structure would mean if it holds",
+  "scholarly_citations": "Who published this structure for this passage, or a statement that you know of no published proposal",
+  "bibcrit_hypothesis": {
+    "title": "max 8 words",
+    "reasoning": "2-3 sentences. Separate evidence from speculation."
+  }
+}
+
+If no structure is detected, set structure_detected=false, structure_type="none", elements=[], pivot=null, correspondences=[], bibcrit_hypothesis=null, and explain in theological_significance why the passage does not show one.

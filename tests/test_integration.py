@@ -135,11 +135,11 @@ def test_api_divergence_serves_cached_result(authed_client, tmp_path):
         'summary_plain': '',
         'cached_at': '2026-01-01T00:00:00',
         'model_version': DIVERGENCE_MODEL,
-        'prompt_version': 'v2',
+        'prompt_version': 'v3',
         'discovery_ready': False,
     }
     key = hashlib.sha256(
-        f'{reference}|divergence|v2|{DIVERGENCE_MODEL}'.encode()
+        f'{reference}|divergence|v3|{DIVERGENCE_MODEL}'.encode()
     ).hexdigest()
     cache_path = tmp_path / 'cache' / f'{key}.json'
     cache_path.write_text(json.dumps(cache_payload), encoding='utf-8')
@@ -162,7 +162,26 @@ def test_api_budget_returns_shape(client):
 def test_discovery_page_loads(client):
     rv = client.get('/discovery')
     assert rv.status_code == 200
-    assert b'Discovery' in rv.data
+    assert b'disc-ai-notice' in rv.data
+
+
+def test_discovery_cards_show_provenance(client):
+    import state
+    from blueprints.discovery import _invalidate_cache
+    from biblical_core.claude_pipeline import PROMPT_VERSIONS, TOOL_MODELS
+    model = TOOL_MODELS['divergence']
+    for ref in ('Isaiah 7:14', 'Isaiah 9:6', 'Isaiah 40:3'):
+        state.pipeline.save_cache(ref, 'divergence', PROMPT_VERSIONS['divergence'], model, {
+            'divergences': [{'divergence_type': 'different_vorlage', 'mt_word': 'a',
+                             'lxx_word': 'b', 'analysis_plain': 'plain', 'confidence': 0.9}]})
+    with open(os.path.join(os.path.dirname(__file__), '..', 'data', 'i18n.json'), encoding='utf-8') as f:
+        state.i18n = json.load(f)
+    _invalidate_cache()
+    rv = client.get('/discovery')
+    _invalidate_cache()
+    assert rv.status_code == 200
+    assert b'disc-provenance' in rv.data
+    assert model.encode() in rv.data
 
 
 def test_export_sbl_no_cache_returns_404(client):
@@ -236,6 +255,59 @@ def test_key_prefix_is_distinguishing_not_just_the_fixed_prefix(client, monkeypa
 def test_cors_header_present_on_tier0_read(client):
     rv = client.get('/api/cache')
     assert rv.headers.get('Access-Control-Allow-Origin') == '*'
+
+
+def _cache_row(cache_dir, name, tool, version, model):
+    with open(os.path.join(cache_dir, f'{name}.json'), 'w', encoding='utf-8') as f:
+        json.dump({'tool': tool, 'reference': name, 'prompt_version': version, 'model_version': model}, f)
+
+
+def test_cache_endpoint_hides_retired_rows_unless_asked(client):
+    import state
+    from biblical_core.claude_pipeline import PROMPT_VERSIONS, TOOL_MODELS
+    cache_dir = state.pipeline._cache_dir
+    os.makedirs(cache_dir, exist_ok=True)
+    _cache_row(cache_dir, 'now', 'dss', PROMPT_VERSIONS['dss'], TOOL_MODELS['dss'])
+    _cache_row(cache_dir, 'old', 'dss', 'v1', TOOL_MODELS['dss'])
+    _cache_row(cache_dir, 'oldmodel', 'dss', PROMPT_VERSIONS['dss'], 'another-model')
+    refs = lambda url: {r['reference'] for r in json.loads(client.get(url).data)['records']}
+    assert refs('/api/cache') == {'now'}
+    assert refs('/api/cache?include_retired=true') == {'now', 'old', 'oldmodel'}
+
+
+def test_cache_endpoint_reads_disk_rows_with_no_tool_field(client):
+    """Saved rows have no tool field: the endpoint must work the tool out from the row."""
+    import state
+    from biblical_core.claude_pipeline import PROMPT_VERSIONS, TOOL_MODELS
+    cache_dir = state.pipeline._cache_dir
+    os.makedirs(cache_dir, exist_ok=True)
+    with open(os.path.join(cache_dir, 'bare.json'), 'w', encoding='utf-8') as f:
+        json.dump({'reference': 'Amos 5:1-17', 'structure_detected': True,
+                   'prompt_version': PROMPT_VERSIONS['chiasm'], 'model_version': TOOL_MODELS['chiasm']}, f)
+    records = json.loads(client.get('/api/cache?tool=chiasm').data)['records']
+    assert [(r['reference'], r['tool']) for r in records] == [('Amos 5:1-17', 'chiasm')]
+
+
+@pytest.mark.parametrize('shape,tool', [
+    ({'witnesses': [], 'divergences': []}, 'lxx_ms_variants'),
+    ({'divergences': []}, 'divergence'),
+    ({'reconstructed_words': []}, 'backtranslation'),
+    ({'theories': []}, 'numerical'),
+    ({'structure_detected': False}, 'chiasm'),
+    ({'readings': []}, 'source'),
+    ({'allusions': [], 'directionality_summary': ''}, 'stl'),
+    ({'allusions': []}, 'nt_ot'),
+])
+def test_detect_tool_knows_current_row_shapes(shape, tool):
+    from biblical_core.claude_pipeline import _detect_tool
+    assert _detect_tool(shape) == tool
+
+
+def test_current_rows_filter_names_every_tool_once():
+    from biblical_core.claude_pipeline import PROMPT_VERSIONS, TOOL_MODELS, current_rows_filter
+    text = current_rows_filter()
+    assert text.count('and(tool.eq.') == len(PROMPT_VERSIONS)
+    assert f"and(tool.eq.dss,prompt_version.eq.{PROMPT_VERSIONS['dss']},model_version.eq.{TOOL_MODELS['dss']})" in text
 
 
 def test_cors_header_absent_on_vote_post(client):
@@ -734,3 +806,64 @@ def test_tt_spread_card_markup(tt_client):
     for sp in ('subs', 'verb', 'prep'):
         assert f'id="tt-spread-{sp}"' in html
     assert html.index('id="tt-spread"') < html.index('id="tt-lex"')
+
+
+def test_source_rejects_books_outside_the_pentateuch(authed_client):
+    rv = authed_client.get('/api/source/stream?ref=Isaiah+7:14')
+    body = rv.get_data(as_text=True)
+    assert '"type": "error"' in body
+    assert 'Pentateuch' in body
+
+
+def test_divergence_accepts_a_verse_range(client):
+    """Ranges used to fail with "No data found": the corpus lookup only knew single verses."""
+    rv = client.get('/api/divergence/stream?ref=Isaiah+7:13-14')
+    body = rv.get_data(as_text=True)
+    assert rv.status_code == 200
+    assert 'No data found' not in body
+    events = [json.loads(line[6:]) for line in body.splitlines() if line.startswith('data: ')]
+    corpus = next(e['data'] for e in events if e.get('key') == '_corpus')
+    assert corpus['mt_words'][0]['word_text'] == 'לָכֵן'   # Isaiah 7:14 in the fixture corpus
+
+
+def test_genealogy_skeleton_is_public(client):
+    rv = client.get('/genealogy/skeleton.json')
+    assert rv.status_code == 200
+    assert rv.get_json()['status'].endswith('pending')
+
+
+def test_genealogy_stream_sends_the_curated_graph_first(authed_client):
+    rv = authed_client.get('/api/genealogy/stream?book=Isaiah')
+    events = [json.loads(line[6:]) for line in rv.get_data(as_text=True).splitlines()
+              if line.startswith('data: ')]
+    first_section = next(e for e in events if e['type'] == 'section')
+    assert first_section['key'] == 'stemma_graph'
+    edges = first_section['data']['edges']
+    assert any(e['from'] == 'aquila' and e['to'] == 'hexapla' and e['relation'] == 'compiled_in' for e in edges)
+
+
+def test_numerical_stream_sends_computed_table_before_any_model(client, monkeypatch):
+    import blueprints.critical as critical
+    monkeypatch.setattr(critical, 'figures_for_passage', lambda corpus, ref: {
+        'figures': [{'name': ref, 'subject': '', 'divergence_type': 'differs',
+                     'mt_value': 130, 'lxx_value': 230, 'sp_value': 130}],
+        'has_sp': True, 'offsets': []})
+    rv = client.get('/api/numerical/stream?ref=Genesis+5:3')
+    body = b''.join(rv.response) if rv.is_streamed else rv.data
+    events = [json.loads(l[6:]) for l in body.decode().splitlines() if l.startswith('data: ')]
+    table = next(e for e in events if e.get('key') == 'figures_table')
+    assert table['data']['figures'][0]['lxx_value'] == 230
+
+
+def test_numerical_stream_without_numbers_spends_nothing(client):
+    rv = client.get('/api/numerical/stream?ref=Genesis+1:1')
+    body = b''.join(rv.response) if rv.is_streamed else rv.data
+    events = [json.loads(l[6:]) for l in body.decode().splitlines() if l.startswith('data: ')]
+    assert [e['type'] for e in events] == ['error']
+
+
+def test_scribal_stream_sends_measures_first(client):
+    rv = client.get('/api/scribal/stream?book=Isaiah')
+    body = b''.join(rv.response) if rv.is_streamed else rv.data
+    events = [json.loads(l[6:]) for l in body.decode().splitlines() if l.startswith('data: ')]
+    assert events[0]['key'] == 'measures' and events[0]['data']['values']['verses_compared'] > 100

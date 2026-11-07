@@ -4,14 +4,18 @@ import json
 import os
 import time
 import threading
+from collections import Counter
 from queue import Queue, Empty
 from flask import Blueprint, render_template, request, jsonify, Response, stream_with_context
 from biblical_core.claude_pipeline import (
     SCRIBAL_MODEL, NUMERICAL_MODEL, THEOLOGICAL_MODEL, PATRISTIC_MODEL,
     _SCRIBAL_SAMPLE_REFS
 ,
-    CACHE_META_KEYS
+    CACHE_META_KEYS, PROMPT_VERSIONS,
 )
+from biblical_core.hebrew_text import join_words
+from biblical_core.numerals import figures_for_passage, figures_for_prompt
+from biblical_core.translation_measures import measures_for, measures_for_prompt
 from biblical_core.ref_utils import estimate_verse_count, TOOL_VERSE_LIMITS
 from biblical_core.api_auth import require_api_key
 from biblical_core.rate_limit import limiter, api_key_or_ip
@@ -33,14 +37,10 @@ def _check_ref_length(reference: str, tool: str) -> str | None:
 
 critical_bp = Blueprint('critical', __name__)
 
-# IMPORTANT: These must stay in sync with the prompt_version set inside the
-# corresponding pipeline.analyze_*() methods. A mismatch causes cache-key
-# divergence — the blueprint generates lookup keys with version X while the
-# pipeline stores them with version Y, producing cache misses on every request.
-_SCRIBAL_PROMPT     = 'v1'
-_NUMERICAL_PROMPT   = 'v3'
-_THEOLOGICAL_PROMPT = 'v2'
-_PATRISTIC_PROMPT   = 'v3'
+_SCRIBAL_PROMPT     = PROMPT_VERSIONS['scribal']
+_NUMERICAL_PROMPT   = PROMPT_VERSIONS['numerical']
+_THEOLOGICAL_PROMPT = PROMPT_VERSIONS['theological']
+_PATRISTIC_PROMPT   = PROMPT_VERSIONS['patristic']
 
 _STEPS = {
     'en': {
@@ -50,7 +50,8 @@ _STEPS = {
         'found_es':           '⚡ Found in Spanish cache — loading instantly',
         'translating':        '🌐 Translating to Spanish…',
         'scribal_generating': 'Profiling scribal tendencies — this typically takes 60–90s…',
-        'num_generating':     'Modeling numerical traditions — this typically takes 30–60s…',
+        'num_generating':     'Discussing the differences — this typically takes 30–60s…',
+        'no_numbers':         'BibCrit found no numbers of 10 or more in this passage, in MT, LXX or SP.',
         'theo_generating':    'Analyzing theological revisions — this typically takes 60–90 seconds…',
         'pat_generating':     'Tracing patristic citations — this typically takes 60–90 seconds…',
     },
@@ -61,7 +62,8 @@ _STEPS = {
         'found_es':           '⚡ Encontrado en caché español — cargando al instante',
         'translating':        '🌐 Traduciendo al español…',
         'scribal_generating': 'Perfilando tendencias escribales — esto tarda 60–90 s…',
-        'num_generating':     'Modelando tradiciones numéricas — esto tarda 30–60 s…',
+        'num_generating':     'Comentando las diferencias — esto tarda 30–60 s…',
+        'no_numbers':         'BibCrit no encontró números de 10 o más en este pasaje, ni en TM, LXX ni PS.',
         'theo_generating':    'Analizando revisiones teológicas — esto tarda 60–90 segundos…',
         'pat_generating':     'Rastreando citas patrísticas — esto tarda 60–90 segundos…',
     },
@@ -135,12 +137,17 @@ def api_scribal_stream():
             yield event('error', msg='Server not ready — pipeline not initialized')
             return
 
+        # The measures are computed from the corpus, not by the model.
+        measures = measures_for(book)
+        yield event('section', key='measures', data=measures)
+
         # Spanish fast path: check ES cache before anything else
         if lang == 'es':
             cached_es = pipeline.get_cached_es(book, 'scribal', _SCRIBAL_PROMPT, SCRIBAL_MODEL)
             if cached_es:
                 yield event('step', msg=_step(lang, 'found_es'))
                 cached_es['book'] = book
+                cached_es['measures'] = measures
                 yield event('done', data=cached_es)
                 return
 
@@ -165,7 +172,7 @@ def api_scribal_stream():
 
             def _run_scribal():
                 try:
-                    for key, value in pipeline.stream_scribal(book, sample_passages):
+                    for key, value in pipeline.stream_scribal(book, sample_passages, measures_for_prompt(measures)):
                         if key is None:
                             q.put(('done', None, value))
                             return
@@ -220,6 +227,7 @@ def api_scribal_stream():
                     yield ': keepalive\n\n'
             result = _tr_box[0]
 
+        result['measures'] = measures
         yield event('done', data=result)
 
     return Response(
@@ -259,32 +267,22 @@ def api_numerical_stream():
             yield event('error', msg='Server not ready — pipeline not initialized')
             return
 
+        # The numbers come from the corpus, read by code, before any model call.
+        table = figures_for_passage(state.corpus, reference) if state.corpus is not None else None
+        if not table or not table['figures']:
+            yield event('error', msg=_step(lang, 'no_numbers'))
+            return
+        computed = {'figures': table['figures'], 'offsets': table['offsets']}
+        yield event('section', key='figures_table', data=computed)
+
         if lang == 'es':
             cached_es = pipeline.get_cached_es(reference, 'numerical', _NUMERICAL_PROMPT, NUMERICAL_MODEL)
             if cached_es:
                 yield event('step', msg=_step(lang, 'found_es'))
                 cached_es['reference'] = reference
+                cached_es.update(computed)
                 yield event('done', data=cached_es)
                 return
-
-        # Step 1: load SP corpus text for Pentateuch passages.
-        # The numerical tool uses chapter-level references (e.g. "Genesis 5"),
-        # so we aggregate all verse words across the chapter rather than a
-        # single-verse lookup which would always return empty.
-        sp_text = ''
-        if state.corpus is not None:
-            try:
-                sp_words = state.corpus.get_verse_words(reference, 'SP')
-                if not sp_words and ':' not in reference:
-                    # Chapter-level reference — aggregate all verses
-                    parts = reference.rsplit(' ', 1)
-                    if len(parts) == 2:
-                        book, chap_str = parts
-                        chap = int(chap_str)
-                        sp_words = state.corpus.get_chapter_words(book, chap, 'SP')
-                sp_text = ' '.join(w.word_text for w in sp_words) if sp_words else ''
-            except Exception:
-                sp_text = ''
 
         # Step 2: check cache
         yield event('step', msg=_step(lang, 'checking_cache'))
@@ -303,7 +301,7 @@ def api_numerical_stream():
 
             def _run_numerical():
                 try:
-                    for key, value in pipeline.stream_numerical(reference, sp_text=sp_text):
+                    for key, value in pipeline.stream_numerical(reference, figures_for_prompt(table)):
                         if key is None:
                             q.put(('done', None, value))
                             return
@@ -358,6 +356,7 @@ def api_numerical_stream():
                     yield ': keepalive\n\n'
             result = _tr_box[0]
 
+        result.update(computed)
         yield event('done', data=result)
 
     return Response(
@@ -400,21 +399,32 @@ def api_theological_stream():
             return
 
         corpus = state.corpus
-        vul_words = corpus.get_verse_words(reference, 'VUL') if corpus else None
+        vul_words = corpus.get_passage_words(reference, 'VUL') if corpus else None
         vul_text  = ' '.join(w.word_text for w in vul_words) if vul_words else ''
 
         # Fetch MT and LXX for immediate corpus display
         yield event('step', msg=_step(lang, 'load_verse'))
-        mt_words  = corpus.get_verse_words(reference, 'MT')  if corpus else []
-        lxx_words = corpus.get_verse_words(reference, 'LXX') if corpus else []
-        mt_text   = ' '.join(w.word_text for w in mt_words)  if mt_words  else ''
+        mt_words  = corpus.get_passage_words(reference, 'MT')  if corpus else []
+        lxx_words = corpus.get_passage_words(reference, 'LXX') if corpus else []
+        mt_text   = join_words(mt_words)
         lxx_text  = ' '.join(w.word_text for w in lxx_words) if lxx_words else ''
+        targ_words = corpus.get_passage_words(reference, 'TARG') if corpus else []
+        pesh_words = corpus.get_passage_words(reference, 'PESH') if corpus else []
+        texts = {
+            'mt': mt_text, 'lxx': lxx_text,
+            'targ': ' '.join(w.word_text for w in targ_words or []),
+            'pesh': ' '.join(w.word_text for w in pesh_words or []),
+            'sp': join_words(corpus.get_passage_words(reference, 'SP') if corpus else []),
+        }
 
         if mt_text or lxx_text:
             yield event('section', key='_corpus', data={
                 'mt_text':  mt_text,
                 'lxx_text': lxx_text,
             })
+        else:
+            # A book name, or text the corpus lacks: every reading is from memory.
+            yield event('section', key='_no_corpus', data=True)
 
         if lang == 'es':
             cached_es = pipeline.get_cached_es(reference, 'theological', _THEOLOGICAL_PROMPT, THEOLOGICAL_MODEL)
@@ -441,7 +451,7 @@ def api_theological_stream():
 
             def _run_theological():
                 try:
-                    for key, value in pipeline.stream_theological(reference, vul_text):
+                    for key, value in pipeline.stream_theological(reference, vul_text, texts):
                         if key is None:
                             # Epilogue: value is the final result dict
                             q.put(('done', None, value))
@@ -544,7 +554,7 @@ def api_patristic_stream():
             if cached_es:
                 yield event('step', msg=_step(lang, 'found_es'))
                 cached_es['reference'] = cached_es.get('reference', reference)
-                yield event('done', data=cached_es)
+                yield event('done', data=_count_patristic(cached_es))
                 return
 
         # Step 1: load corpus texts for display and context
@@ -553,7 +563,7 @@ def api_patristic_stream():
         gnt_text = ''
         if corpus is not None:
             try:
-                gnt_words = corpus.get_verse_words(reference, 'GNT')
+                gnt_words = corpus.get_passage_words(reference, 'GNT')
                 gnt_text  = ' '.join(w.word_text for w in gnt_words) if gnt_words else ''
             except Exception:
                 gnt_text = ''
@@ -561,9 +571,9 @@ def api_patristic_stream():
         mt_text = lxx_text = ''
         if corpus is not None:
             try:
-                mt_words  = corpus.get_verse_words(reference, 'MT')
-                lxx_words = corpus.get_verse_words(reference, 'LXX')
-                mt_text   = ' '.join(w.word_text for w in mt_words)  if mt_words  else ''
+                mt_words  = corpus.get_passage_words(reference, 'MT')
+                lxx_words = corpus.get_passage_words(reference, 'LXX')
+                mt_text   = join_words(mt_words)
                 lxx_text  = ' '.join(w.word_text for w in lxx_words) if lxx_words else ''
             except Exception:
                 pass
@@ -592,7 +602,7 @@ def api_patristic_stream():
 
             def _run_patristic():
                 try:
-                    for key, value in pipeline.stream_patristic(reference, gnt_text=gnt_text):
+                    for key, value in pipeline.stream_patristic(reference, gnt_text, mt_text, lxx_text):
                         if key is None:
                             q.put(('done', None, value))
                             return
@@ -647,7 +657,7 @@ def api_patristic_stream():
                     yield ': keepalive\n\n'
             result = _tr_box[0]
 
-        yield event('done', data=result)
+        yield event('done', data=_count_patristic(result))
 
     return Response(
         stream_with_context(generate()),
@@ -704,6 +714,14 @@ critical_bp.add_url_rule('/api/v1/numerical/export/sbl', view_func=export_numeri
 
 # ── Helpers ────────────────────────────────────────────────────────────────
 
+def _count_patristic(result: dict) -> dict:
+    """The counts shown on the page come from the list itself, not from the model."""
+    citations = result.get('citations') or []
+    result['total_citations_found'] = len(citations)
+    result['text_form_distribution'] = dict(Counter(c.get('text_form') or 'uncertain' for c in citations))
+    return result
+
+
 def _build_sample_passages(book: str) -> str:
     """Build a formatted sample passages string for the scribal prompt.
 
@@ -717,9 +735,9 @@ def _build_sample_passages(book: str) -> str:
     lines = []
     for ref in refs:
         try:
-            mt_words  = state.corpus.get_verse_words(ref, 'MT')
-            lxx_words = state.corpus.get_verse_words(ref, 'LXX')
-            mt_text   = ' '.join(w.word_text for w in mt_words)  if mt_words  else '(not found)'
+            mt_words  = state.corpus.get_passage_words(ref, 'MT')
+            lxx_words = state.corpus.get_passage_words(ref, 'LXX')
+            mt_text   = join_words(mt_words) or '(not found)'
             lxx_text  = ' '.join(w.word_text for w in lxx_words) if lxx_words else '(not found)'
             lines.append(f'{ref}:\n  MT:  {mt_text}\n  LXX: {lxx_text}')
         except Exception:

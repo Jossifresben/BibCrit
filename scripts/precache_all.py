@@ -181,6 +181,7 @@ def main() -> None:
         _SCRIBAL_SAMPLE_REFS,
     )
     from biblical_core.corpus import BiblicalCorpus
+    from biblical_core.vorlage_check import dss_for_prompt
 
     api_key = os.environ.get('ANTHROPIC_API_KEY', '')
     if not api_key and not args.dry_run:
@@ -319,7 +320,7 @@ def main() -> None:
             if args.dry_run:
                 print(f'  ○ WOULD RUN  dss  {ref}')
                 continue
-            mt_text = lxx_text = dss_text = sp_text = pesh_text = ''
+            mt_text = lxx_text = dss_text = sp_text = pesh_text = vul_text = ''
             try:
                 mt_words   = corpus.get_verse_words(ref, 'MT')
                 lxx_words  = corpus.get_verse_words(ref, 'LXX')
@@ -328,14 +329,16 @@ def main() -> None:
                 pesh_words = corpus.get_verse_words(ref, 'PESH')
                 mt_text   = ' '.join(w.word_text for w in mt_words)   if mt_words   else ''
                 lxx_text  = ' '.join(w.word_text for w in lxx_words)  if lxx_words  else ''
-                dss_text  = ' '.join(w.word_text for w in dss_words)  if dss_words  else ''
+                dss_text  = dss_for_prompt(dss_words) if dss_words else ''
                 sp_text   = ' '.join(w.word_text for w in sp_words)   if sp_words   else ''
                 pesh_text = ' '.join(w.word_text for w in pesh_words) if pesh_words else ''
+                vul_words = corpus.get_verse_words(ref, 'VUL')
+                vul_text  = ' '.join(w.word_text for w in vul_words) if vul_words else ''
             except Exception:
                 pass
             print(f'  → RUN   dss  {ref} …', end='', flush=True)
             t0 = time.time()
-            result = pipeline.analyze_dss(ref, mt_text, lxx_text, dss_text, sp_text, pesh_text)
+            result = pipeline.analyze_dss(ref, mt_text, lxx_text, dss_text, sp_text, pesh_text, vul_text)
             elapsed = time.time() - t0
             if result.get('error'):
                 print(f' ❌  {result["error"]}')

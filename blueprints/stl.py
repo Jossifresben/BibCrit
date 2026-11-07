@@ -3,19 +3,20 @@
 import json
 import time
 import threading
+from collections import Counter
 from queue import Queue, Empty
 from flask import Blueprint, render_template, request, Response, stream_with_context
-from biblical_core.claude_pipeline import STL_MODEL, CACHE_META_KEYS
+from biblical_core.claude_pipeline import STL_MODEL, CACHE_META_KEYS, PROMPT_VERSIONS
 from biblical_core.ref_utils import estimate_verse_count, TOOL_VERSE_LIMITS
 from biblical_core.api_auth import require_api_key
+from biblical_core.hebrew_text import join_words
 from biblical_core.rate_limit import limiter, api_key_or_ip
 import state
 
 
 stl_bp = Blueprint('stl', __name__)
 
-# IMPORTANT: must stay in sync with prompt_version in pipeline.analyze_stl()
-_STL_PROMPT = 'v1'
+_STL_PROMPT = PROMPT_VERSIONS['stl']
 
 _STEPS = {
     'en': {
@@ -63,6 +64,18 @@ def stl():
     return render_template('stl.html', lang=lang, reference=reference, t=state.t)
 
 
+_WORKS = ('1_enoch', 'jubilees', 'sirach', '4_ezra', 'tobit')
+
+
+def _count_works(result: dict) -> dict:
+    """Passage counts per work come from the allusion list, not from the model."""
+    allusions = [a for a in result.get('allusions') or [] if isinstance(a, dict)]
+    counts = Counter(a.get('stl_work') for a in allusions)
+    result['works_covered'] = {work: {'present': counts[work] > 0, 'passage_count': counts[work]}
+                               for work in _WORKS}
+    return result
+
+
 # ── SSE stream ──────────────────────────────────────────────────────────────
 
 @stl_bp.route('/api/stl/stream')
@@ -95,9 +108,9 @@ def api_stl_stream():
 
         # Load MT and LXX texts for context (gracefully empty if not in corpus)
         yield event('step', msg=_step(lang, 'load_verse'))
-        mt_words  = corpus.get_verse_words(reference, 'MT')
-        lxx_words = corpus.get_verse_words(reference, 'LXX')
-        mt_text   = ' '.join(w.word_text for w in mt_words)  if mt_words  else ''
+        mt_words  = corpus.get_passage_words(reference, 'MT')
+        lxx_words = corpus.get_passage_words(reference, 'LXX')
+        mt_text   = join_words(mt_words)
         lxx_text  = ' '.join(w.word_text for w in lxx_words) if lxx_words else ''
 
         # Emit corpus texts so the client can populate text columns immediately
@@ -111,7 +124,7 @@ def api_stl_stream():
             if cached_es:
                 yield event('step', msg=_step(lang, 'found_es'))
                 cached_es.update({'mt_text': mt_text, 'lxx_text': lxx_text})
-                yield event('done', data=cached_es)
+                yield event('done', data=_count_works(cached_es))
                 return
 
         # Check English cache
@@ -121,7 +134,7 @@ def api_stl_stream():
         if cached:
             yield event('step', msg=_step(lang, 'found_cache'))
             for _key, _val in cached.items():
-                if _key not in CACHE_META_KEYS:
+                if _key not in CACHE_META_KEYS and _key != 'works_covered':
                     yield event('section', key=_key, data=_val)
                     time.sleep(0.04)
             result = cached
@@ -154,7 +167,8 @@ def api_stl_stream():
                 evt_type, key, data = item
                 if evt_type == 'section':
                     result[key] = data
-                    yield event('section', key=key, data=data)
+                    if key != 'works_covered':
+                        yield event('section', key=key, data=data)
                 elif evt_type == 'done':
                     result = data if data else result
                     break
@@ -192,7 +206,7 @@ def api_stl_stream():
                     yield ': keepalive\n\n'
             result = _tr_box[0]
 
-        yield event('done', data=result)
+        yield event('done', data=_count_works(result))
 
     return Response(
         stream_with_context(generate()),

@@ -8,10 +8,18 @@ import threading
 from queue import Queue, Empty
 import requests as _requests
 from flask import Blueprint, render_template, request, jsonify, Response, stream_with_context
+from biblical_core.witness_labels import apply_labels, label_manuscripts
 from biblical_core.claude_pipeline import (
     DIVERGENCE_MODEL, DSS_MODEL, GENEALOGY_MODEL, NT_OT_MODEL, CACHE_META_KEYS,
+    PROMPT_VERSIONS,
 )
 from biblical_core.ref_utils import estimate_verse_count, TOOL_VERSE_LIMITS
+from biblical_core.hebrew_text import join_words
+from biblical_core.nt_ot_texts import attach_forms, context_for_prompt
+from biblical_core.vorlage_check import check_reconstruction, dss_for_prompt
+from biblical_core.genealogy_graph import (
+    build_graph, graph_for_prompt, validate_proposed_edges, load_skeleton,
+)
 from biblical_core.api_auth import require_api_key
 from biblical_core.rate_limit import limiter, api_key_or_ip
 import state
@@ -58,14 +66,11 @@ _votes_lock = threading.Lock()
 
 textual_bp = Blueprint('textual', __name__)
 
-# IMPORTANT: These must stay in sync with the prompt_version set inside the
-# corresponding pipeline.analyze_*() methods (see claude_pipeline.py).
-# A mismatch causes cache-key divergence and cache misses on every request.
-_DIVERGENCE_PROMPT     = 'v2'
-_BACKTRANSLATION_PROMPT = 'v1'
-_DSS_PROMPT            = 'v11'  # keep in sync with analyze_dss()/stream_dss() in claude_pipeline.py
-_GENEALOGY_PROMPT      = 'v3'   # keep in sync with analyze_genealogy()/stream_genealogy() in claude_pipeline.py
-_NT_OT_PROMPT          = 'v1'   # keep in sync with analyze_nt_ot() prompt_version in claude_pipeline.py
+_DIVERGENCE_PROMPT      = PROMPT_VERSIONS['divergence']
+_BACKTRANSLATION_PROMPT = PROMPT_VERSIONS['backtranslation']
+_DSS_PROMPT             = PROMPT_VERSIONS['dss']
+_GENEALOGY_PROMPT       = PROMPT_VERSIONS['genealogy']
+_NT_OT_PROMPT           = PROMPT_VERSIONS['nt_ot']
 
 _STEPS = {
     'en': {
@@ -78,7 +83,7 @@ _STEPS = {
         'div_generating': 'Analyzing — new passages typically take 60–90s…',
         'bt_generating':  'Reconstructing Vorlage — new passages typically take 60–90s…',
         'dss_generating': 'Comparing DSS witnesses — this typically takes 60–90 seconds…',
-        'gen_generating': 'Tracing transmission history — this typically takes 60–90 seconds…',
+        'gen_generating': 'Writing the commentary on the transmission diagram — this typically takes 60–90 seconds…',
         'nt_ot_generating': 'Analyzing NT use of OT — this typically takes 60–90 seconds…',
     },
     'es': {
@@ -91,7 +96,7 @@ _STEPS = {
         'div_generating': 'Analizando — los pasajes nuevos tardan 60–90 s…',
         'bt_generating':  'Reconstruyendo el Vorlage — los pasajes nuevos tardan 60–90 s…',
         'dss_generating': 'Comparando testigos DSS — esto tarda 60–90 segundos…',
-        'gen_generating': 'Rastreando la historia de transmisión — esto tarda 60–90 segundos…',
+        'gen_generating': 'Redactando el comentario del diagrama de transmisión — esto tarda 60–90 segundos…',
         'nt_ot_generating': 'Analizando el uso del AT en el NT — esto tarda 60–90 segundos…',
     },
 }
@@ -169,17 +174,18 @@ def api_divergence():
     if corpus is None or pipeline is None:
         return jsonify({'error': 'Server not ready — corpus or pipeline not initialized'}), 503
 
-    mt_words  = corpus.get_verse_words(reference, 'MT')
-    lxx_words = corpus.get_verse_words(reference, 'LXX')
+    mt_words  = corpus.get_passage_words(reference, 'MT')
+    lxx_words = corpus.get_passage_words(reference, 'LXX')
 
     if not mt_words and not lxx_words:
         return jsonify({'error': f'No data found for "{reference}". '
                                   'Check spelling — e.g. "Isaiah 7:14"'}), 404
 
-    mt_text  = ' '.join(w.word_text for w in mt_words)
+    mt_text  = join_words(mt_words)
     lxx_text = ' '.join(w.word_text for w in lxx_words)
+    dss_text = dss_for_prompt(corpus.get_passage_words(reference, 'DSS'))
 
-    result = pipeline.analyze_divergence(reference, mt_text, lxx_text)
+    result = pipeline.analyze_divergence(reference, mt_text, lxx_text, dss_text)
 
     result['mt_words']  = _words_to_dicts(mt_words)
     result['lxx_words'] = _words_to_dicts(lxx_words)
@@ -221,15 +227,16 @@ def api_divergence_stream():
 
         # Step 1: load verse text
         yield event('step', msg=_step(lang, 'load_verse'))
-        mt_words  = corpus.get_verse_words(reference, 'MT')
-        lxx_words = corpus.get_verse_words(reference, 'LXX')
+        mt_words  = corpus.get_passage_words(reference, 'MT')
+        lxx_words = corpus.get_passage_words(reference, 'LXX')
 
         if not mt_words and not lxx_words:
             yield event('error', msg=f'No data found for "{reference}". Check spelling — e.g. "Isaiah 7:14"')
             return
 
-        mt_text  = ' '.join(w.word_text for w in mt_words)
+        mt_text  = join_words(mt_words)
         lxx_text = ' '.join(w.word_text for w in lxx_words)
+        dss_text = dss_for_prompt(corpus.get_passage_words(reference, 'DSS'))
 
         # Emit corpus texts immediately — pure DB lookup, no Claude needed.
         yield event('section', key='_corpus', data={
@@ -265,7 +272,7 @@ def api_divergence_stream():
 
             def _run_divergence():
                 try:
-                    for key, value in pipeline.stream_divergence(reference, mt_text, lxx_text):
+                    for key, value in pipeline.stream_divergence(reference, mt_text, lxx_text, dss_text):
                         if key is None:
                             q.put(('done', None, value))
                             return
@@ -370,15 +377,16 @@ def api_backtranslation_stream():
 
         # Step 1: load verse text
         yield event('step', msg=_step(lang, 'load_verse'))
-        lxx_words = corpus.get_verse_words(reference, 'LXX')
-        mt_words  = corpus.get_verse_words(reference, 'MT')
+        lxx_words = corpus.get_passage_words(reference, 'LXX')
+        mt_words  = corpus.get_passage_words(reference, 'MT')
+        dss_words = corpus.get_passage_words(reference, 'DSS')
 
         if not lxx_words:
             yield event('error', msg=f'No LXX data found for "{reference}". Check spelling — e.g. "Isaiah 7:14"')
             return
 
         lxx_text = ' '.join(w.word_text for w in lxx_words)
-        mt_text  = ' '.join(w.word_text for w in mt_words)
+        mt_text  = join_words(mt_words)
 
         # Emit corpus texts immediately — pure DB lookup, no Claude needed.
         yield event('section', key='_corpus', data={
@@ -394,7 +402,7 @@ def api_backtranslation_stream():
                 cached_es['lxx_words'] = _words_to_dicts(lxx_words)
                 cached_es['mt_words']  = _words_to_dicts(mt_words)
                 cached_es['reference'] = reference
-                yield event('done', data=cached_es)
+                yield event('done', data=check_reconstruction(cached_es, dss_words))
                 return
 
         # Step 2: check cache
@@ -415,7 +423,8 @@ def api_backtranslation_stream():
 
             def _run_backtranslation():
                 try:
-                    for key, value in pipeline.stream_backtranslation(reference, lxx_text, mt_text):
+                    for key, value in pipeline.stream_backtranslation(reference, lxx_text, mt_text,
+                                                                    dss_for_prompt(dss_words)):
                         if key is None:
                             q.put(('done', None, value))
                             return
@@ -457,6 +466,7 @@ def api_backtranslation_stream():
         result['lxx_words'] = _words_to_dicts(lxx_words)
         result['mt_words']  = _words_to_dicts(mt_words)
         result['reference'] = reference
+        check_reconstruction(result, dss_words)
 
         if lang == 'es':
             yield event('step', msg=_step(lang, 'translating'))
@@ -474,6 +484,7 @@ def api_backtranslation_stream():
                     yield ': keepalive\n\n'
             result = _tr_box[0]
 
+        check_reconstruction(result, dss_words)
         yield event('done', data=result)
 
     return Response(
@@ -527,18 +538,17 @@ def api_dss_stream():
         vul_text  = ''
         corpus_dss_sigla: set[str] = set()
         if corpus is not None:
-            mt_words   = corpus.get_verse_words(reference, 'MT')
-            lxx_words  = corpus.get_verse_words(reference, 'LXX')
-            dss_words  = corpus.get_verse_words(reference, 'DSS')
-            sp_words   = corpus.get_verse_words(reference, 'SP')
-            pesh_words = corpus.get_verse_words(reference, 'PESH')
-            vul_words  = corpus.get_verse_words(reference, 'VUL')
-            mt_text   = ' '.join(w.word_text for w in mt_words)   if mt_words   else ''
+            mt_words   = corpus.get_passage_words(reference, 'MT')
+            lxx_words  = corpus.get_passage_words(reference, 'LXX')
+            dss_words  = corpus.get_passage_words(reference, 'DSS')
+            sp_words   = corpus.get_passage_words(reference, 'SP')
+            pesh_words = corpus.get_passage_words(reference, 'PESH')
+            vul_words  = corpus.get_passage_words(reference, 'VUL')
+            mt_text   = join_words(mt_words)
             lxx_text  = ' '.join(w.word_text for w in lxx_words)  if lxx_words  else ''
-            _dss_sigla = '/'.join(sorted({w.manuscript for w in dss_words})) if dss_words else ''
-            dss_text  = (f'({_dss_sigla}) ' + ' '.join(w.word_text for w in dss_words)) if dss_words else ''
+            dss_text  = dss_for_prompt(dss_words) if dss_words else ''
             corpus_dss_sigla = {_norm_siglum(w.manuscript) for w in dss_words}
-            sp_text   = ' '.join(w.word_text for w in sp_words)   if sp_words   else ''
+            sp_text   = join_words(sp_words)
             pesh_text = ' '.join(w.word_text for w in pesh_words) if pesh_words else ''
             vul_text  = ' '.join(w.word_text for w in vul_words)  if vul_words  else ''
 
@@ -553,6 +563,8 @@ def api_dss_stream():
             if cached_es:
                 yield event('step', msg=_step(lang, 'found_es'))
                 cached_es['reference'] = reference
+                _tag_dss_provenance(cached_es.get('dss_manuscripts'), corpus_dss_sigla)
+                apply_labels(cached_es)
                 yield event('done', data=cached_es)
                 return
 
@@ -566,6 +578,7 @@ def api_dss_stream():
                 if _key not in CACHE_META_KEYS:
                     if _key == 'dss_manuscripts':
                         _tag_dss_provenance(_val, corpus_dss_sigla)
+                        label_manuscripts(_val)
                     yield event('section', key=_key, data=_val)
                     time.sleep(0.04)
             result = cached
@@ -598,6 +611,9 @@ def api_dss_stream():
                 evt_type, key, data = item
                 if evt_type == 'section':
                     result[key] = data
+                    if key == 'dss_manuscripts':
+                        _tag_dss_provenance(data, corpus_dss_sigla)
+                        label_manuscripts(data)
                     yield event('section', key=key, data=data)
                 elif evt_type == 'done':
                     result = data if data else result
@@ -637,6 +653,8 @@ def api_dss_stream():
                     yield ': keepalive\n\n'
             result = _tr_box[0]
 
+        # After translation, so it holds whatever the translator did. Never cached.
+        apply_labels(result)
         yield event('done', data=result)
 
     return Response(
@@ -648,6 +666,49 @@ def api_dss_stream():
         },
     )
 textual_bp.add_url_rule('/api/v1/dss/stream', view_func=api_dss_stream)
+
+
+# ── Genealogy: fixed graph in code, model commentary on top ────────────────
+
+def _genealogy_dss_sigla(book: str) -> list:
+    """Scrolls of this book in BibCrit's own corpus; the only sigla the graph names."""
+    if state.corpus is None:
+        return []
+    try:
+        return state.corpus.get_manuscripts(book, 'DSS')
+    except Exception:
+        return []
+
+
+def _genealogy_graph_section(graph: dict) -> dict:
+    return {'nodes': graph['nodes'], 'edges': graph['edges'], 'notes': graph['notes'],
+            'status': graph['status'], 'version': graph['version']}
+
+
+def _merge_genealogy(result: dict, graph: dict, lang: str, english: dict | None = None) -> dict:
+    """Attach the fixed graph and the validated model proposals to the commentary.
+
+    Proposals are taken from the English result when there is one, so a
+    translated relation or node id can never slip past the validator.
+    """
+    proposals = (english or result).get('proposed_edges') or []
+    accepted, rejected = validate_proposed_edges(graph, proposals, lang)
+    merged = dict(result)
+    merged['stemma_nodes']     = graph['nodes']
+    merged['stemma_edges']     = graph['edges'] + accepted
+    merged['rejected_edges']   = rejected
+    merged['graph_notes']      = graph['notes']
+    merged['graph_status']     = graph['status']
+    merged['skeleton_version'] = graph['version']
+    return merged
+
+
+@textual_bp.route('/genealogy/skeleton.json')
+@limiter.limit('60/minute;1000/day')
+def genealogy_skeleton():
+    """The hand-curated graph, with its sources, exactly as the tool uses it."""
+    return jsonify(load_skeleton())
+textual_bp.add_url_rule('/api/v1/genealogy/skeleton', view_func=genealogy_skeleton)
 
 
 # ── Genealogy SSE stream ──────────────────────────────────────────────────
@@ -677,13 +738,20 @@ def api_genealogy_stream():
 
         # Fetch first verse of the book as Vulgate grounding sample
         vul_sample_ref = f'{book} 1:1'
-        vul_words      = state.corpus.get_verse_words(vul_sample_ref, 'VUL') if state.corpus else None
+        vul_words      = state.corpus.get_passage_words(vul_sample_ref, 'VUL') if state.corpus else None
         vul_text       = ' '.join(w.word_text for w in vul_words) if vul_words else ''
+
+        # The graph is deterministic: build it and show it before any model call.
+        dss_sigla = _genealogy_dss_sigla(book)
+        graph     = build_graph(book, lang, dss_sigla)
+        yield event('section', key='stemma_graph', data=_genealogy_graph_section(graph))
 
         if lang == 'es':
             cached_es = pipeline.get_cached_es(book, 'genealogy', _GENEALOGY_PROMPT, GENEALOGY_MODEL)
             if cached_es:
                 yield event('step', msg=_step(lang, 'found_es'))
+                english = pipeline.get_cached(book, 'genealogy', _GENEALOGY_PROMPT, GENEALOGY_MODEL)
+                cached_es = _merge_genealogy(cached_es, graph, lang, english)
                 cached_es['book'] = book
                 yield event('done', data=cached_es)
                 return
@@ -705,10 +773,12 @@ def api_genealogy_stream():
         else:
             yield event('step', msg=_step(lang, 'gen_generating'))
             q = Queue()
+            graph_text = graph_for_prompt(build_graph(book, 'en', dss_sigla))
 
             def _run_genealogy():
                 try:
-                    for key, value in pipeline.stream_genealogy(book, vul_text):
+                    for key, value in pipeline.stream_genealogy(book, vul_text, graph_text,
+                                                                ', '.join(dss_sigla)):
                         if key is None:
                             q.put(('done', None, value))
                             return
@@ -748,6 +818,7 @@ def api_genealogy_stream():
             return
 
         result['book'] = book
+        english = result
 
         if lang == 'es':
             yield event('step', msg=_step(lang, 'translating'))
@@ -763,6 +834,7 @@ def api_genealogy_stream():
                     yield ': keepalive\n\n'
             result = _tr_box[0]
 
+        result = _merge_genealogy(result, graph, lang, english)
         yield event('done', data=result)
 
     return Response(
@@ -816,7 +888,7 @@ def api_verses():
         return jsonify({'error': 'book parameter required'}), 400
     if state.corpus is None:
         return jsonify({'verses': []})
-    verses = state.corpus.get_verses(book, chapter, tradition)
+    verses = state.corpus.get_verse_labels(book, chapter, tradition)
     return jsonify({'verses': verses})
 textual_bp.add_url_rule('/api/v1/verses', view_func=api_verses)
 
@@ -991,7 +1063,7 @@ def api_nt_ot_stream():
 
         # Step 1: optionally load GNT text for the NT reference
         yield event('step', msg=_step(lang, 'load_verse'))
-        gnt_words = corpus.get_verse_words(reference, 'GNT')
+        gnt_words = corpus.get_passage_words(reference, 'GNT')
         nt_text   = ' '.join(w.word_text for w in gnt_words) if gnt_words else ''
 
         # Fetch English translation (World English Bible, public domain) alongside GNT
@@ -1019,7 +1091,7 @@ def api_nt_ot_stream():
             if cached_es:
                 yield event('step', msg=_step(lang, 'found_es'))
                 cached_es['reference'] = reference
-                yield event('done', data=cached_es)
+                yield event('done', data=attach_forms(cached_es, corpus))
                 return
 
         # Step 2: check cache
@@ -1040,7 +1112,9 @@ def api_nt_ot_stream():
 
             def _run_nt_ot():
                 try:
-                    for key, value in pipeline.stream_nt_ot(reference, nt_text, ''):
+                    ot_refs = pipeline.identify_ot_references(reference, nt_text)
+                    ot_context = context_for_prompt(corpus, ot_refs)
+                    for key, value in pipeline.stream_nt_ot(reference, nt_text, ot_context):
                         if key is None:
                             q.put(('done', None, value))
                             return
@@ -1099,7 +1173,7 @@ def api_nt_ot_stream():
                     yield ': keepalive\n\n'
             result = _tr_box[0] or result
 
-        yield event('done', data=result)
+        yield event('done', data=attach_forms(result, corpus))
 
     return Response(
         stream_with_context(generate()),
@@ -1220,47 +1294,10 @@ def export_generic_bibtex():
     if state.pipeline:
         try:
             from biblical_core import claude_pipeline as _cp
-            # Per-tool model + prompt_version, used to rebuild the cache key so we
-            # can read back the stored model_version for the citation note.
-            # MUST stay in sync with each tool's analyze/stream prompt_version and
-            # *_MODEL constant — otherwise get_cached misses and the note falls
-            # back to the generic "Claude". The textual.py prompt constants are
-            # referenced directly; cross-blueprint versions are mirrored as
-            # literals (see blueprints/critical.py, literary.py, nt_text.py, etc.).
-            _model_map = {
-                'divergence':      _cp.DIVERGENCE_MODEL,
-                'backtranslation': getattr(_cp, 'BACKTRANSLATION_MODEL', _cp.DIVERGENCE_MODEL),
-                'scribal':         getattr(_cp, 'SCRIBAL_MODEL',     _cp.DIVERGENCE_MODEL),
-                'numerical':       getattr(_cp, 'NUMERICAL_MODEL',   _cp.DIVERGENCE_MODEL),
-                'dss':             _cp.DSS_MODEL,
-                'theological':     getattr(_cp, 'THEOLOGICAL_MODEL', _cp.DIVERGENCE_MODEL),
-                'patristic':       getattr(_cp, 'PATRISTIC_MODEL',   _cp.DIVERGENCE_MODEL),
-                'genealogy':       _cp.GENEALOGY_MODEL,
-                'nt_ot':           getattr(_cp, 'NT_OT_MODEL',       _cp.DIVERGENCE_MODEL),
-                'chiasm':          getattr(_cp, 'CHIASM_MODEL',      _cp.DIVERGENCE_MODEL),
-                'source':          getattr(_cp, 'SOURCE_MODEL',      _cp.DIVERGENCE_MODEL),
-                'targum':          getattr(_cp, 'TARGUM_MODEL',      _cp.DIVERGENCE_MODEL),
-                'nt_text':         getattr(_cp, 'NT_TEXT_MODEL',     _cp.DIVERGENCE_MODEL),
-                'stl':             getattr(_cp, 'STL_MODEL',         _cp.DIVERGENCE_MODEL),
-                'lxx_ms_variants': getattr(_cp, 'LXX_MS_MODEL',      _cp.DIVERGENCE_MODEL),
-            }
-            _pv_map = {
-                'divergence':      _DIVERGENCE_PROMPT,       # textual.py
-                'backtranslation': _BACKTRANSLATION_PROMPT,  # textual.py
-                'dss':             _DSS_PROMPT,              # textual.py
-                'genealogy':       _GENEALOGY_PROMPT,        # textual.py
-                'nt_ot':           _NT_OT_PROMPT,            # textual.py
-                'scribal':         'v1',                     # critical.py:_SCRIBAL_PROMPT
-                'numerical':       'v3',                     # critical.py:_NUMERICAL_PROMPT
-                'theological':     'v2',                     # critical.py:_THEOLOGICAL_PROMPT
-                'patristic':       'v3',                     # critical.py:_PATRISTIC_PROMPT
-                'chiasm':          'v1',                     # literary.py:_CHIASM_PROMPT
-                'source':          'v1',                     # literary.py:_SOURCE_PROMPT
-                'targum':          'v1',                     # targum.py:_TARGUM_PROMPT
-                'nt_text':         'v1',                     # nt_text.py:_NT_TEXT_PROMPT
-                'stl':             'v1',                     # stl.py:_STL_PROMPT
-                'lxx_ms_variants': 'v1',                     # lxx_ms.py:_LXX_MS_PROMPT
-            }
+            # Rebuild the cache key from the registry to read back the stored
+            # model_version for the citation note.
+            _model_map = _cp.TOOL_MODELS
+            _pv_map    = _cp.PROMPT_VERSIONS
             _model  = _model_map.get(tool, _cp.DIVERGENCE_MODEL)
             _pv     = _pv_map.get(tool, 'v1')
             cached  = state.pipeline.get_cached(ref, tool, _pv, _model)

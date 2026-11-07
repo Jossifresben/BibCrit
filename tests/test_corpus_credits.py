@@ -57,33 +57,35 @@ def test_no_page_credits_step_bible_for_the_lxx(path):
     assert 'eliranwong' in text or 'Rahlfs 1935' in text
 
 
-def test_the_lxx_errors_and_gnt_form_are_stated():
-    en, es = _read('templates/guide.html'), _read('templates/guide_es.html')
-    for phrase in ('only 95 verses', 'Ezra 11–23', 'Jonah 4:11', 'Daniel 12:13', 'normalised form'):
-        assert phrase in en
-    for phrase in ('solo 95 versículos', 'Esdras 11–23', 'Jonás 4:11', 'Daniel 12:13', 'forma normalizada'):
-        assert phrase in es
-
-
-def test_joshua_really_is_95_verses():
-    with open(os.path.join(ROOT, 'data/corpora/lxx_stepbible/joshua.csv'), encoding='utf-8', newline='') as f:
-        assert len({r['reference'] for r in csv.DictReader(f)}) == 95
-
-
-@pytest.mark.parametrize('path,joshua,daniel', [
-    ('README.md', 'Judges uses the A text', 'Theodotion'),
-    ('templates/guide.html', 'For Judges', 'Theodotion'),
-    ('templates/guide_es.html', 'En Jueces', 'Teodoción'),
+@pytest.mark.parametrize('path,joshua,judges,daniel', [
+    ('README.md', 'Joshua is the B text', 'Judges is the A text', 'Theodotion'),
+    ('templates/guide.html', 'Joshua is the B text', 'Judges is the A text', 'Theodotion'),
+    ('templates/guide_es.html', 'Josué es el texto B', 'Jueces es el texto A', 'Teodoción'),
 ])
-def test_lxx_choices_are_disclosed(path, joshua, daniel):
+def test_lxx_choices_are_disclosed(path, joshua, judges, daniel):
     text = _read(path)
-    assert joshua in text and daniel in text and 'CC BY-NC-SA' in text
+    assert joshua in text and judges in text and daniel in text and 'CC BY-NC-SA' in text
+    assert 'Joshua and Judges use the A text' not in text
+    assert 'Josué y Jueces' not in text
+
+
+def test_lxx_joshua_is_the_whole_book():
+    with open(os.path.join(ROOT, 'data/corpora/lxx_stepbible/joshua.csv'), encoding='utf-8', newline='') as f:
+        rows = list(csv.DictReader(f))
+    assert len({r['reference'] for r in rows}) == 659
+    assert {int(r['chapter']) for r in rows} == set(range(1, 25))
+    assert ' '.join(r['word_text'] for r in rows if r['reference'] == 'Joshua 1:1').startswith('καὶ ἐγένετο μετὰ τὴν τελευτὴν Μωυσῆ')
 
 
 def test_spanish_guide_credits_the_gnt():
     text = _read('templates/guide_es.html')
     assert 'SBLGNT' in text and 'github.com/morphgnt/sblgnt' in text
     assert 'dos conjuntos' not in text
+
+
+def test_methods_table_links_the_lxx_source():
+    from biblical_core.methods_table import CORPORA
+    assert dict((name, url) for name, _, url in CORPORA)['LXX'] == 'https://github.com/eliranwong/LXX-Rahlfs-1935'
 
 
 def test_ingest_cuts_the_alternative_targum():

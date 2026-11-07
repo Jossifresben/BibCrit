@@ -320,6 +320,8 @@
   }
 
   function _finalize(data) {
+    // The counts are computed on the server and arrive only with the final result.
+    renderDistributionBar(data || {});
     _lastData = data || _partialData;
     _hideCompactSpinner();
     if (exportRow) show(exportRow);
@@ -500,10 +502,15 @@
 
     var dist = data.text_form_distribution || {};
     var total = 0;
-    var FORMS = ['closer_to_lxx', 'closer_to_mt', 'mixed', 'independent', 'uncertain'];
+    var FORMS = ['closer_to_lxx', 'closer_to_mt', 'greek_revision', 'old_latin', 'agrees_gnt', 'differs_gnt',
+                 'mixed', 'independent', 'uncertain'];
     var COLORS = {
-      closer_to_lxx: '#3a6bc4',
-      closer_to_mt:  '#c0892a',
+      closer_to_lxx:  '#3a6bc4',
+      closer_to_mt:   '#c0892a',
+      greek_revision: '#2c7c5f',
+      old_latin:      '#a0522d',
+      agrees_gnt:     '#3a6bc4',
+      differs_gnt:    '#c0892a',
       mixed:         '#8e44ad',
       independent:   '#e67e22',
       uncertain:     '#95a5a6',
@@ -555,10 +562,6 @@
     card.className = 'pat-citation-card';
     card.setAttribute('data-form', cit.text_form || '');
 
-    var conf    = cit.text_form_confidence || 0;
-    var pct     = Math.round(conf * 100);
-    var confCls = conf >= 0.75 ? 'badge-high' : conf >= 0.45 ? 'badge-medium' : 'badge-low';
-
     var tfBadgeClass = 'pat-tf-' + (cit.text_form || 'uncertain').replace(/[^a-z_]/g, '_');
 
     card.innerHTML =
@@ -567,7 +570,6 @@
         '<span class="pat-dates">' + _esc(cit.dates_ce || '') + '</span>' +
         '<span class="pat-region-badge">' + _esc(cit.region || '') + '</span>' +
         '<span class="pat-text-form-badge ' + tfBadgeClass + '">' + _esc(_textFormLabel(cit.text_form || '')) + '</span>' +
-        (pct ? '<span class="conf-badge ' + confCls + '" style="margin-left:auto">' + pct + '%</span>' : '') +
       '</div>' +
 
       '<p class="pat-work-ref">' +
@@ -575,7 +577,10 @@
         (cit.chapter_section ? ' ' + _esc(cit.chapter_section) : '') +
       '</p>' +
 
-      (cit.cited_text ? '<div class="pat-cited-text">' + _esc(cit.cited_text) + '</div>' : '') +
+      (cit.paraphrase
+        ? '<div class="pat-cited-text"><span class="pat-subfield-label">' + window.t('pat_paraphrase', 'AI paraphrase, not a quotation') + '</span> ' + _esc(cit.paraphrase) + '</div>'
+        : '') +
+      '<p class="div-meta">' + window.t('pat_not_checked', 'Not checked against the source.') + '</p>' +
 
       '<div class="pat-subfields">' +
         (cit.text_form_note
@@ -615,11 +620,13 @@
       card.className = 'pat-variant-card';
 
       var tfBadgeClass = 'pat-tf-' + (v.text_form_alignment || 'uncertain').replace(/[^a-z_]/g, '_');
-      var fathers = (v.fathers_using_it || []).join(', ');
+      var readBy = (v.fathers_reading_it || []).join(', ');
+      var reportedBy = (v.fathers_reporting_it || []).join(', ');
 
       card.innerHTML =
         '<div class="pat-variant-reading">' + _esc(v.reading || '') + '</div>' +
-        '<p class="pat-variant-fathers">' + window.t('pat_used_by', 'Used by:') + ' ' + _esc(fathers) + '</p>' +
+        (readBy ? '<p class="pat-variant-fathers">' + window.t('pat_read_by', 'Read by:') + ' ' + _esc(readBy) + '</p>' : '') +
+        (reportedBy ? '<p class="pat-variant-fathers">' + window.t('pat_reported_by', 'Reported, not adopted, by:') + ' ' + _esc(reportedBy) + '</p>' : '') +
         '<span class="pat-text-form-badge ' + tfBadgeClass + '">' + _esc(_textFormLabel(v.text_form_alignment || '')) + '</span>' +
         (v.significance ? '<p style="font-size:0.875rem;margin-top:0.5rem;line-height:1.7;color:var(--fg)">' + _esc(v.significance) + '</p>' : '');
 
@@ -682,6 +689,10 @@
     var map = {
       closer_to_lxx: 'pat_form_closer_lxx',
       closer_to_mt:  'pat_form_closer_mt',
+      greek_revision: 'pat_form_greek_revision',
+      old_latin:      'pat_form_old_latin',
+      agrees_gnt:     'pat_form_agrees_gnt',
+      differs_gnt:    'pat_form_differs_gnt',
       mixed:         'pat_form_mixed',
       independent:   'pat_form_independent',
       uncertain:     'pat_form_uncertain',
@@ -689,6 +700,10 @@
     var fallbacks = {
       closer_to_lxx: 'Closer to LXX',
       closer_to_mt:  'Closer to MT',
+      greek_revision: 'Revised Greek text',
+      old_latin:      'Old Latin',
+      agrees_gnt:     'Agrees with SBLGNT',
+      differs_gnt:    'Differs from SBLGNT',
       mixed:         'Mixed',
       independent:   'Independent',
       uncertain:     'Uncertain',

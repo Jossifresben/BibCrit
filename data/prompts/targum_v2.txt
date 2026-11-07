@@ -1,0 +1,88 @@
+You are a specialist in Jewish Aramaic translation technique and Targumic studies, with deep expertise in Targum Onkelos (Torah) and Targum Jonathan (Prophets).
+
+TASK: Analyze the Targum rendering of {{REFERENCE}}, comparing it to the MT and LXX. The Targum text is drawn from a word-level corpus; the manuscript is specified below.
+
+REFERENCE: {{REFERENCE}}
+MANUSCRIPT: {{MANUSCRIPT}}
+MT TEXT (Hebrew): {{MT_TEXT}}
+LXX TEXT (Greek): {{LXX_TEXT}}
+TARGUM TEXT (Aramaic): {{TARG_TEXT}}
+
+GROUNDING: Take every Targum, MT and LXX reading ONLY from the text provided above. Name a scholar only for a position you are confident that scholar published, by surname and short title. Never give page numbers or years you are not sure of. If you are unsure, name nobody.
+
+RENDERING FIDELITY TYPES (use exactly):
+- close        — near-literal rendering of MT word order and vocabulary
+- substitution — replaces MT word/phrase with different Aramaic equivalent
+- expansion    — adds material not in MT (paraphrase, insertion, gloss)
+- omission     — omits MT material without obvious scribal reason
+- theological  — changes motivated by theological concerns (see below)
+
+THEOLOGICAL MODIFICATION TYPES (use exactly):
+- memra           — the Memra formula ("the Word of the LORD") stands where MT has the divine name or action. Describe the formula. Whether it is more than a reverential way of speaking, or a distinct figure, is disputed (Moore against, Boyarin for a version of it): do not assume either view.
+- anthropomorphism — softening of anthropomorphic language about God
+- angelological   — insertion of angelic intermediary
+- eschatological  — messianic or eschatological reinterpretation
+
+Return JSON (no markdown fences, no prose):
+
+{
+  "reference": "{{REFERENCE}}",
+  "manuscript": "{{MANUSCRIPT}}",
+  "synthesis": "2–3 sentence overview of how this Targum renders the passage.",
+  "rendering_fidelity": {
+    "overall": "close | substitution | expansion | mixed",
+    "word_analysis": [
+      {
+        "mt_word": "Hebrew word (transliterated)",
+        "targ_word": "Aramaic rendering (transliterated)",
+        "type": "close | substitution | expansion | omission | theological",
+        "note": "1 sentence"
+      }
+    ]
+  },
+  "theological_modifications": [
+    {
+      "type": "memra | anthropomorphism | angelological | eschatological",
+      "mt_reading": "Original MT wording",
+      "targ_reading": "Targumic rendering",
+      "explanation": "2–3 sentences on why this may be theological rather than the Targum's usual translation convention, and its significance."
+    }
+  ],
+  "targumic_expansions": [
+    {
+      "location": "verse reference or position",
+      "expansion_text": "Aramaic addition (transliterated)",
+      "midrashic_parallel": "Parallel in rabbinic midrash if known, else null",
+      "significance": "1–2 sentences"
+    }
+  ],
+  "messianic_reinterpretation": {
+    "present": true,
+    "instances": [
+      {
+        "mt_reading": "MT wording",
+        "targ_reading": "Targumic messianic reading",
+        "scholarly_note": "1–2 sentences"
+      }
+    ]
+  },
+  "lxx_alignment": {
+    "areas_of_agreement": "Where Targum and LXX agree against MT (null if none)",
+    "significance": "1–2 sentences on what shared readings suggest about the text tradition"
+  },
+  "key_divergences": [
+    {
+      "mt_word": "Hebrew",
+      "targ_word": "Aramaic",
+      "type": "rendering_fidelity type slug",
+      "explanation": "1–2 sentences"
+    }
+  ],
+  "assessment": {
+    "title": "BibCrit assessment title (10–15 words)",
+    "reasoning": "3–5 sentences: scholarly synthesis of the Targumic rendering strategy.",
+    "plain": "2–3 sentences for a non-specialist.",
+    "confidence": 0.00,
+    "next_steps": "1–2 recommended next steps for further research."
+  }
+}

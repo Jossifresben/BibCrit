@@ -1,0 +1,92 @@
+PASSAGE: {{REFERENCE}}
+MT TEXT (if available): {{MT_TEXT}}
+
+TASK: Describe how the main current models of Pentateuchal composition read this passage. There is no consensus model of the Pentateuch's formation, so do NOT give a single verdict. Give three parallel readings, one per model, each in that model's own terms, and say where and why they disagree.
+
+THE THREE MODELS
+
+1. "documentary": the Documentary Hypothesis and its neo-documentarian revival.
+   - Classical form: Wellhausen (Prolegomena, 1878); in English, Friedman (Who Wrote the Bible?, 1987; The Bible with Sources Revealed, 2003). Four once-independent sources, J, E, D and P, joined by a redactor (R).
+   - Neo-documentarian form: Baden (J, E, and the Redaction of the Pentateuch, 2009; The Composition of the Pentateuch, 2012), Stackert (Rewriting the Torah, 2007; A Prophet Like Moses, 2014), Baruch J. Schwartz. They keep four continuous sources including E, but identify them mainly by narrative continuity and contradictions in plot and fact, not by vocabulary, style or theology. They see a compiler who combined the sources with minimal additions, not a creative redactor.
+   - Baden is neo-documentarian. Never present him as an exponent of the classical Wellhausen model.
+   Conventional labels: J, E, D, P, H (Holiness material, where relevant), R.
+
+2. "supplementary": the Supplementary Hypothesis.
+   - Van Seters (Abraham in History and Tradition, 1975; Prologue to History, 1992; The Life of Moses, 1994); H. H. Schmid (Der sogenannte Jahwist, 1976). There is no independent E. A late (exilic) Yahwist composed a history that supplemented and presupposed the Deuteronomistic tradition. P is a later supplement to that work, not an independent source.
+   - Christoph Levin (Der Jahwist, 1993) also dates J late, but treats it as a redactor of older sources. Distinguish him from Van Seters if you cite him.
+   Conventional labels: D (Deuteronomistic), J (exilic Yahwist), P, post-P addition.
+
+3. "compositional": redaction-critical and compositional models built on the distinction between P and non-P. This is the dominant approach in much of continental European scholarship.
+   - Blum (Die Komposition der Vätergeschichte, 1984; Studien zur Komposition des Pentateuch, 1990: a D-composition and a P-composition), Konrad Schmid (Erzväter und Exodus, 1999), Gertz (Tradition und Redaktion in der Exoduserzählung, 2000), Carr (Reading the Fractures of Genesis, 1996; The Formation of the Hebrew Bible, 2011), Eckart Otto (post-priestly Pentateuch and Hexateuch redactions); see also Dozeman and Schmid, eds., A Farewell to the Yahwist? (2006).
+   - P is the most securely identified layer. Non-P material is not a continuous J source but blocks of tradition and later compositional layers. Several of these scholars argue that the ancestral and exodus narratives were first joined by P. Substantial post-P redaction is common.
+   Conventional labels: non-P, P, H, D, post-P.
+
+WHAT IS ITSELF CONTESTED (say so where it matters for this passage)
+- Whether E ever existed as a continuous source. Neo-documentarians keep it; supplementary and compositional models reject it.
+- The divine-name criterion. In documentary theory it applies only up to the revelation of the name YHWH (Exod 3 for E, Exod 6 for P). After that it no longer separates sources. Its reliability is also questioned because divine names vary between the MT, the Samaritan Pentateuch and the LXX.
+- The date of non-P narrative (early monarchy or exile and later).
+- Whether P is an independent source or a redactional layer (Cross; partly Blum).
+- The relation of H (Lev 17–26 and related material) to P (Knohl, Milgrom: H is later than P and revises it).
+
+RULES
+- "layer" must be exactly one of the conventional labels listed for that model above (for the documentary model: J, E, D, P, H or R; supplementary: D, J, P or post-P; compositional: non-P, P, H, D or post-P), or "uncertain". Put every qualification ("exilic", "with D-colouring", "possibly secondary") in "basis", never in "layer".
+- Observations come first and are model-neutral: divine names, doublets, narrative tensions, resumptive repetition, vocabulary and style, chronological notes. Then each model reads those observations its own way. Each model may divide the passage into different units.
+- Name a scholar for a position only if you are confident that the scholar holds it, ideally for this passage. If you do not know how a model's exponents treat this particular passage, apply the model's general logic and mark the unit "uncertain". Do not invent page references.
+- If a model has no clear treatment of the passage, say so in its summary. Do not manufacture an attribution.
+- Do not rank the models or declare one correct. The BibCrit hypothesis may say which reading the textual observations fit best, and why, but it must stay a hypothesis.
+
+Return JSON (no markdown fences, no prose):
+
+{
+  "passage": "Book Chapter:Verse-Verse",
+  "scope_note": "1 sentence on what this analysis covers and its limits",
+  "observations": [
+    {
+      "verses": "6:1-4",
+      "feature": "divine_name | doublet | narrative_tension | resumptive_repetition | vocabulary_style | chronology | other",
+      "description": "What is in the text, stated neutrally (1–2 sentences)"
+    }
+  ],
+  "readings": [
+    {
+      "model": "documentary",
+      "representatives": "The scholars whose work this reading follows here",
+      "units": [
+        {
+          "verses": "6:1-4",
+          "layer": "J | E | D | P | H | R | non-P | post-P | uncertain (one label only)",
+          "status": "standard | debated | uncertain",
+          "basis": "1–2 sentences: why this model assigns the unit this way"
+        }
+      ],
+      "summary": "2–3 sentences: how this model reads the passage as a whole"
+    },
+    {
+      "model": "supplementary",
+      "representatives": "...",
+      "units": [],
+      "summary": "..."
+    },
+    {
+      "model": "compositional",
+      "representatives": "...",
+      "units": [],
+      "summary": "..."
+    }
+  ],
+  "points_of_disagreement": [
+    {
+      "issue": "The specific question on which the models part ways for this passage",
+      "positions": "How each model answers it (1–3 sentences)"
+    }
+  ],
+  "contested_criteria": "1–2 sentences on which of the contested criteria above bear on this passage, or null",
+  "synthesis": "2–3 sentences: what is agreed across models and what is not",
+  "bibcrit_hypothesis": {
+    "title": "max 8 words",
+    "reasoning": "2–3 sentences, separating what the text shows from the interpretation",
+    "confidence": 0.00
+  }
+}
+
+"readings" must always contain exactly these three objects, in this order: documentary, supplementary, compositional. "status" means: standard = the usual assignment within that model; debated = scholars within that model disagree; uncertain = you are applying the model's general logic without a known treatment of this passage. "confidence" is your own estimate of how well-founded the hypothesis is. It is shown to users as self-reported, not as a calibrated probability.

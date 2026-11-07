@@ -504,14 +504,14 @@
         </div>
 
         <div class="feature-card">
-            <h4><span class="material-symbols-outlined" style="font-size:1.1em;vertical-align:-3px;margin-right:4px">radar</span>Scribal Tendency Profiler</h4>
-            <p>Select an LXX book and get a five-axis radar chart of the translator's characteristic tendencies: literalness, anthropomorphism reduction, messianic heightening, harmonization with other biblical books, and overall paraphrase rate. Each dimension is scored and supported by real textual examples.</p>
+            <h4><span class="material-symbols-outlined" style="font-size:1.1em;vertical-align:-3px;margin-right:4px">straighten</span>Scribal Tendency Profiler</h4>
+            <p>Select an LXX book to see measures of how closely its Greek follows the Hebrew, computed by code and compared across all books. Claude then comments on literalness, anthropomorphism, messianic readings, harmonization and paraphrase, with examples and no scores.</p>
             <a href="/scribal?book=Isaiah" class="feature-example-link">Try Isaiah →</a>
         </div>
 
         <div class="feature-card">
             <h4><span class="material-symbols-outlined" style="font-size:1.1em;vertical-align:-3px;margin-right:4px">calculate</span>Numerical Discrepancy Modeler</h4>
-            <p>Genealogical ages, census figures, and chronological numbers routinely differ between MT, LXX, and SP. Enter a reference (e.g. Genesis 5) and Claude models which tradition preserves the earlier tradition, what scribal mechanism likely caused the shift, and how each manuscript family resolves the arithmetic.</p>
+            <p>Genealogical ages, census figures, and chronological numbers routinely differ between MT, LXX, and SP. Enter a reference (e.g. Genesis 5): code reads the numbers from the texts, and Claude discusses which tradition may be earlier, what scribal mechanism likely caused the shift, and how each manuscript family resolves the arithmetic.</p>
             <a href="/numerical?ref=Genesis+5" class="feature-example-link">Try Genesis 5 →</a>
         </div>
 
@@ -541,19 +541,19 @@
 
         <div class="feature-card">
             <h4><span class="material-symbols-outlined" style="font-size:1.1em;vertical-align:-3px;margin-right:4px">account_tree</span>Manuscript Transmission</h4>
-            <p>See how a biblical book's text was transmitted — from proto-text through the major traditions (MT, LXX, DSS, SP, Peshitta, Targum, Vulgate) to modern critical editions. A schematic overview of how the traditions relate and where they diverge — an orientation diagram, not a stemma reconstructed from collation.</p>
+            <p>{{ _t('tool_genealogy_desc_phd') }}</p>
             <a href="/genealogy?book=Isaiah&lang={{ lang }}" class="feature-example-link">Try Isaiah →</a>
         </div>
 
         <div class="feature-card">
             <h4><span class="material-symbols-outlined" style="font-size:1.1em;vertical-align:-3px;margin-right:4px">swap_vert</span>Chiasm Detector</h4>
-            <p>Detect concentric (chiastic) literary structures in any biblical passage. The tool identifies labeled structural units (A–B–C–X–C′–B′–A′), annotates the pivot/climax, maps correspondences between parallel panels, and assesses overall structural integrity. Results include a full diagram, confidence score, and a BibCrit hypothesis on theological significance.</p>
+            <p>{{ _t('tool_chiasm_desc_phd') }}</p>
             <a href="/chiasm?ref=Amos+5%3A1-17&lang={{ lang }}" class="feature-example-link">Try Amos 5:1–17 →</a>
         </div>
 
         <div class="feature-card">
-            <h4><span class="material-symbols-outlined" style="font-size:1.1em;vertical-align:-3px;margin-right:4px">layers</span>Source Criticism</h4>
-            <p>Analyze a passage for documentary source layers using classical criteria: divine name usage (YHWH vs. Elohim), vocabulary patterns, doublets, theological concerns, and narrative tensions. Each identified unit is assigned a traditional source designation (J, E, D, P, or Redactor) with confidence level, supporting evidence, and scholarly debate context.</p>
+            <h4><span class="material-symbols-outlined" style="font-size:1.1em;vertical-align:-3px;margin-right:4px">layers</span>{{ _t('source_tool_title') }}</h4>
+            <p>{{ _t('tool_source_desc_phd') }}</p>
             <a href="/source?ref=Genesis+1%3A1-2%3A25&lang={{ lang }}" class="feature-example-link">Try Genesis 1–2 →</a>
         </div>
 
@@ -565,7 +565,7 @@
 
         <div class="feature-card">
             <h4><span class="material-symbols-outlined" style="font-size:1.1em;vertical-align:-3px;margin-right:4px">fact_check</span>NT Textual Tradition Analyzer</h4>
-            <p>For any New Testament passage, identifies its textual stability across the four major manuscript families — Alexandrian (P66, P75, Sinaiticus, Vaticanus), Western (Bezae, Old Latin), Byzantine (Majority Text), and Caesarean (P45, family 1, family 13) — and assigns a Metzger A/B/C/D confidence rating. Includes extended analysis for the six major disputed passages: Mark 16:9–20, John 7:53–8:11, Luke 22:43–44, 1 John 5:7–8, Acts 8:37, and Romans 16:25–27.</p>
+            <p>For any New Testament passage, describes the support of the main witness groups — Alexandrian (P66, P75, Sinaiticus, Vaticanus), "Western" (Bezae, Old Latin) and Byzantine — treated as heuristic labels rather than recensions, lists other important witnesses individually, and gives BibCrit's own judgement of how settled the text is. That judgement comes from the model and is not a UBS committee rating; the witness lists come from the model's knowledge of the scholarship, so check them in NA28 or the Editio Critica Maior. Includes extended analysis for the six major disputed passages: Mark 16:9–20, John 7:53–8:11, Luke 22:43–44, 1 John 5:7–8, Acts 8:37, and Romans 16:25–27.</p>
             <a href="/nt-text?ref=Mark+16%3A9&lang={{ lang }}" class="feature-example-link">Try Mark 16:9 →</a>
         </div>
 
@@ -670,26 +670,26 @@
     {# ── Confidence scores ── #}
     <h2>Understanding Confidence Scores</h2>
 
-    <p>Each divergence, back-translation item, or numerical interpretation carries a confidence badge reflecting how well-attested the scholarly judgment is:</p>
+    <p>Some results carry a confidence badge or bar. It is the model's own estimate, not a calibrated probability. It is not derived from the corpus or from any count of scholarly opinion, and it says nothing about whether the claim is correct. In our own tests, different tools returned the same figure for very different questions. See <a href="/methods?lang={{ lang }}">Methods</a>.</p>
 
     <div class="conf-grid">
         <div class="conf-card">
             <div class="conf-badge-wrap">
                 <span class="confidence-badge confidence-high">HIGH</span>
             </div>
-            <p>The conclusion is strongly supported by textual evidence and documented in major critical commentaries or critical editions. Multiple independent witnesses or well-established translation pattern.</p>
+            <p>The model rated this highly. Check it against primary sources before relying on it.</p>
         </div>
         <div class="conf-card">
             <div class="conf-badge-wrap">
                 <span class="confidence-badge confidence-medium">MEDIUM</span>
             </div>
-            <p>The interpretation is plausible and consistent with known scribal patterns, but alternative explanations exist. Treat as a working hypothesis for further investigation.</p>
+            <p>The model rated this in the middle range. Check it against primary sources before relying on it.</p>
         </div>
         <div class="conf-card">
             <div class="conf-badge-wrap">
                 <span class="confidence-badge confidence-low">LOW</span>
             </div>
-            <p>The evidence is ambiguous or the judgment involves significant inference. Useful as a starting point but should be checked against primary sources before citation.</p>
+            <p>The model rated this low. Check it against primary sources before relying on it.</p>
         </div>
     </div>
 
@@ -715,8 +715,11 @@
     <p>All cached analyses are freely accessible via a public REST API under the Apache 2.0 license — query, download, and reuse them in your own research or tools.</p>
 
     <p><strong>Example queries:</strong></p>
-    <pre class="guide-pre"><span class="guide-comment"># All cached analyses (paginated)</span>
+    <pre class="guide-pre"><span class="guide-comment"># Analyses from each tool's current prompt and model (paginated)</span>
 GET /api/cache
+
+<span class="guide-comment"># Also include results from earlier prompts and models</span>
+GET /api/cache?include_retired=true
 
 <span class="guide-comment"># Filter by tool</span>
 GET /api/cache?tool=divergence
@@ -749,12 +752,12 @@ GET /api/cache?discovery_ready=true&amp;limit=50&amp;offset=0</pre>
         </li>
         <li>
             <strong>LXX-Rahlfs-1935 — Eliran Wong</strong><br>
-            Provides the Septuagint text: Rahlfs's 1935 critical edition in digital form, with lemmas, morphological tags and Strong's numbers (469,722 words). This is an edition, not a manuscript: BibCrit holds no text of Vaticanus, Sinaiticus or Alexandrinus. Daniel 1–12 is Theodotion, and the Old Greek of those chapters is not loaded. For Judges, where the source separates the A and B texts, only the A text is loaded. The deuterocanonical books and 1 Esdras are not loaded. <strong>Known errors in the current data, to be corrected:</strong> Joshua holds only 95 verses, from chapters 15, 18 and 19. Book and verse boundaries are wrong in places: Nehemiah appears as Ezra 11–23, Obadiah sits inside Jonah 4:11, and Susanna and Bel sit inside Daniel 12:13 and Ezekiel 48:35. The source is licensed CC BY-NC-SA 4.0. BibCrit uses it as its LXX corpus for all Greek-side analysis.
+            Provides the Septuagint text: Rahlfs's 1935 critical edition in digital form, with lemmas, morphological tags and Strong's numbers, for the 39 books of the Hebrew canon (479,873 words). This is an edition, not a manuscript: BibCrit holds no text of Vaticanus, Sinaiticus or Alexandrinus. Joshua is the B text, Rahlfs's main text; the A text he prints beside it in 15:21–62, 18:21–28 and 19:1–48 is not loaded. Judges is the A text; Rahlfs prints both texts in full, and the B text is not loaded. Daniel is Theodotion only (the Old Greek is not loaded), and Susanna and Bel are excluded. The deuterocanonical books and 1 Esdras are not loaded. The source is licensed CC BY-NC-SA 4.0. BibCrit uses it as its LXX corpus for all Greek-side analysis.
             <br><a href="https://github.com/eliranwong/LXX-Rahlfs-1935" target="_blank" rel="noopener" class="feature-example-link">eliranwong/LXX-Rahlfs-1935 on GitHub →</a>
         </li>
         <li>
             <strong>SBLGNT — Society of Biblical Literature</strong><br>
-            The SBL Greek New Testament (Michael W. Holmes, ed., 2010), taken from MorphGNT (James Tauber et al.), provides the morphologically tagged Greek text for all 27 NT books (137,554 word tokens). The text is currently in MorphGNT's normalised form, without punctuation, not the printed SBLGNT wording; a correction is in preparation. Used by the NT Textual Tradition Analyzer and the NT Use of OT Analyzer.
+            The SBL Greek New Testament (Michael W. Holmes, ed., 2010), taken from MorphGNT (James Tauber et al.), which adds the morphological tagging, provides the Greek text for all 27 NT books (137,554 word tokens), without punctuation. Used by the NT Textual Tradition Analyzer and the NT Use of OT Analyzer.
             <br><a href="https://github.com/morphgnt/sblgnt" target="_blank" rel="noopener" class="feature-example-link">MorphGNT SBLGNT on GitHub →</a>
         </li>
         <li>
@@ -798,8 +801,7 @@ GET /api/cache?discovery_ready=true&amp;limit=50&amp;offset=0</pre>
         <li class="faq-item">
             <div class="faq-q">How should confidence scores be interpreted? <span class="faq-chevron">▾</span></div>
             <div class="faq-a">
-                <p>Confidence scores (0.0–1.0) reflect the model's assessment of scholarly consensus strength for a given classification — not a probability derived from Bayesian inference or a corpus frequency count. A score of 0.85 means the model judges the classification to be well-supported by mainstream critical scholarship; 0.55 indicates genuine scholarly debate or ambiguous evidence.</p>
-                <p>The scores are calibrated against the stated methodology for each tool (e.g. Tov's divergence typology for the Divergence Analyzer, Hays' six criteria for the STL Bridge). They should be read as a proxy for scholarly consensus density, not as a statistical confidence interval. Always consult the <em>scholarly_note</em> fields for the underlying reasoning.</p>
+                <p>As the model's own estimate, not as a probability. It does not come from Bayesian inference, a corpus frequency or a survey of scholars, and it is not calibrated against anything. A high figure is not evidence that a claim is right. Always check the reasoning and the primary sources.</p>
             </div>
         </li>
 
@@ -839,14 +841,14 @@ GET /api/cache?discovery_ready=true&amp;limit=50&amp;offset=0</pre>
         <li class="faq-item">
             <div class="faq-q">Which critical editions back the MT and LXX corpora? <span class="faq-chevron">▾</span></div>
             <div class="faq-a">
-                <p>The MT corpus uses the ETCBC BHSA dataset (Biblia Hebraica Stuttgartensia with morphological encoding), the standard computational edition of the Leningrad Codex, distributed via the Text-Fabric framework from the Eep Talstra Centre for Bible and Computer (Vrije Universiteit Amsterdam) under CC BY-NC 4.0. The LXX corpus uses Rahlfs's 1935 edition as digitised in eliranwong/LXX-Rahlfs-1935, with morphological tags; the source list above notes its known errors. BibCrit does not change the wording of either corpus, though the LXX ingest renumbers Psalms to match the MT. The word objects are passed to Claude with reference metadata attached.</p>
+                <p>The MT corpus uses the ETCBC BHSA dataset (Biblia Hebraica Stuttgartensia with morphological encoding), the standard computational edition of the Leningrad Codex, distributed via the Text-Fabric framework from the Eep Talstra Centre for Bible and Computer (Vrije Universiteit Amsterdam) under CC BY-NC 4.0. The LXX corpus uses Rahlfs's 1935 edition as digitised in eliranwong/LXX-Rahlfs-1935, with morphological tags, covering 39 books. BibCrit does not change the wording of either corpus, though the LXX ingest renumbers Psalms to match the MT. The word objects are passed to Claude with reference metadata attached.</p>
             </div>
         </li>
 
         <li class="faq-item">
             <div class="faq-q">Which DSS manuscripts are in the corpus? How are lacunae handled? <span class="faq-chevron">▾</span></div>
             <div class="faq-a">
-                <p>Four scrolls are loaded: <strong>1QIsaᵃ</strong> (Isaiah 1–66, ~95% preserved), <strong>4QSamᵃ</strong> (Samuel fragments), <strong>11QPaleoLev</strong> (Leviticus fragments in paleo-Hebrew script), and <strong>4QDeutᵏ</strong> (Deuteronomy fragments). All are drawn from the ETCBC DSS Text-Fabric module. Lacunose words are represented as empty strings in the corpus; the model is instructed to treat them as absent evidence rather than positive witness. For 1QpHab, the tool filters for verses tagged <code>biblical=True</code> to isolate scriptural quotations from the pesher commentary.</p>
+                <p>Five scrolls are loaded: <strong>1QIsaᵃ</strong> (Isaiah 1–66, ~95% preserved), <strong>1QIsaᵇ</strong> (Isaiah 7–66, fragmentary), <strong>4QSamᵃ</strong> (Samuel fragments), <strong>11QPaleoLev</strong> (Leviticus fragments in paleo-Hebrew script), and <strong>4QDeutⁿ</strong> (Deuteronomy fragments). All are drawn from the ETCBC DSS Text-Fabric module. Lacunose words are represented as empty strings in the corpus; the model is instructed to treat them as absent evidence rather than positive witness. For 1QpHab, the tool filters for verses tagged <code>biblical=True</code> to isolate scriptural quotations from the pesher commentary.</p>
             </div>
         </li>
 
@@ -877,7 +879,7 @@ GET /api/cache?discovery_ready=true&amp;limit=50&amp;offset=0</pre>
         <li class="faq-item">
             <div class="faq-q">Can I access the raw JSON output or integrate BibCrit into a research pipeline? <span class="faq-chevron">▾</span></div>
             <div class="faq-a">
-                <p>Yes. The full analysis cache is publicly readable via <code>GET /api/cache?tool=divergence&amp;ref=Isaiah+7:14</code>. Each record returns the complete structured JSON with all fields, plus <code>model_version</code>, <code>prompt_version</code>, and <code>cached_at</code> metadata. The SSE stream endpoints (<code>/api/{tool}/stream</code>) can be consumed programmatically — they emit <code>section</code> events as each JSON key completes, then a final <code>done</code> event with the full payload. See <a href="https://github.com/Jossifresben/bibcrit/blob/main/docs/api-reference.md" target="_blank" rel="noopener">docs/api-reference.md</a> for full schema documentation.</p>
+                <p>Yes. The analysis cache is publicly readable, with earlier versions available through <code>include_retired=true</code>, via <code>GET /api/cache?tool=divergence&amp;ref=Isaiah+7:14</code>. Each record returns the complete structured JSON with all fields, plus <code>model_version</code>, <code>prompt_version</code>, and <code>cached_at</code> metadata. The SSE stream endpoints (<code>/api/{tool}/stream</code>) can be consumed programmatically — they emit <code>section</code> events as each JSON key completes, then a final <code>done</code> event with the full payload. See <a href="https://github.com/Jossifresben/bibcrit/blob/main/docs/api-reference.md" target="_blank" rel="noopener">docs/api-reference.md</a> for full schema documentation.</p>
             </div>
         </li>
 

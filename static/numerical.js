@@ -192,18 +192,13 @@
 
     if (emptyState) emptyState.style.display = 'none';
 
-    if (key === 'figures') {
-      var figs = data || [];
-      renderTable(figs);
-      renderTimeline(figs);
+    if (key === 'figures_table') {
+      _partialData.figures = data.figures || [];
+      _partialData.offsets = data.offsets || [];
+      renderTable(_partialData.figures, _partialData.offsets);
+      renderTimeline(_partialData.figures);
+      show(results);
       staggerReveal(results, 30);
-    }
-
-    if (key === 'lifespan_timeline') {
-      var figs2 = _partialData.figures || data || [];
-      renderTable(figs2);
-      renderTimeline(figs2);
-      staggerReveal(results, 0);
     }
 
     if (key === 'systematic_analysis') {
@@ -297,9 +292,8 @@
     var _hMeta = data.subject ? ' <span class="ph-meta">— ' + _esc(data.subject) + '</span>' : '';
     heading.innerHTML = '<span class="ph-ref">' + _hRef + '</span>' + _hMeta;
 
-    // Claude sometimes returns 'patriarchs' instead of 'figures' — normalise here
-    var figures = data.figures || data.patriarchs || [];
-    renderTable(figures);
+    var figures = data.figures || [];
+    renderTable(figures, data.offsets || []);
     renderTimeline(figures);
     renderSystematic(data.systematic_analysis || {});
     buildTheoryTabs(data.theories || [], data);
@@ -352,29 +346,35 @@
   }
 
   // ── Table ─────────────────────────────────────────────────────────────
-  function renderTable(figures) {
+  var _DIV_LABELS = {
+    none:          ['num_div_none', 'same'],
+    differs:       ['num_div_differs', 'differs'],
+    count_differs: ['num_div_count', 'check the verse'],
+  };
+
+  function renderTable(figures, offsets) {
     if (!tableWrap) return;
     var hasSP = figures.some(function (f) {
       return f.sp_value !== null && f.sp_value !== undefined && f.sp_value !== 0;
     });
 
     var html = '<table class="num-table"><thead><tr>' +
-      '<th>Name</th>' +
+      '<th>' + window.t('num_col_verse', 'Verse') + '</th>' +
       '<th><span style="color:var(--mt-color)">MT</span></th>' +
       '<th><span style="color:var(--lxx-color)">LXX</span></th>' +
       (hasSP ? '<th><span style="color:var(--sp-color,#2c7c5f)">SP</span></th>' : '') +
-      '<th>Divergence</th></tr></thead><tbody>';
+      '<th>' + window.t('num_col_comparison', 'Comparison') + '</th></tr></thead><tbody>';
 
     figures.forEach(function (f) {
       var dtype    = f.divergence_type || 'none';
-      var rowCls   = dtype !== 'none' && dtype !== 'minor' ? ' class="num-row-divergent"' : '';
-      var diffHtml = dtype === 'none'
-        ? '<span class="num-diff-badge num-diff-none">none</span>'
-        : '<span class="num-diff-badge num-diff-significant">' + _esc(dtype) + '</span>';
+      var rowCls   = dtype !== 'none' ? ' class="num-row-divergent"' : '';
+      var dLabel   = _DIV_LABELS[dtype] || _DIV_LABELS.none;
+      var diffHtml = '<span class="num-diff-badge ' + (dtype === 'none' ? 'num-diff-none' : 'num-diff-significant') + '">' +
+        _esc(window.t(dLabel[0], dLabel[1])) + '</span>';
 
       html += '<tr' + rowCls + '>' +
         '<td><strong>' + _esc(f.name || '') + '</strong>' +
-          (f.note ? '<br><small style="color:var(--muted);font-size:11px">' + _esc(f.note) + '</small>' : '') +
+          (f.subject ? '<br><small style="color:var(--muted);font-size:11px">' + _esc(f.subject) + '</small>' : '') +
         '</td>' +
         '<td><span class="num-value mt">' + _numVal(f.mt_value) + '</span></td>' +
         '<td><span class="num-value lxx">' + _numVal(f.lxx_value) + '</span></td>' +
@@ -384,6 +384,13 @@
     });
 
     html += '</tbody></table>';
+    html += '<p class="div-meta" style="margin-top:10px">' + _esc(window.t('num_method_note', '')) + '</p>';
+    if (offsets && offsets.length) {
+      html += '<p class="div-meta"><strong>' + _esc(window.t('num_offsets_title', 'Repeated differences, counted by code:')) + '</strong> ' +
+        offsets.slice(0, 8).map(function (o) {
+          return _esc(o.pair) + ' ' + (o.offset > 0 ? '+' : '') + o.offset + ' (' + o.count + '×)';
+        }).join(' · ') + '</p>';
+    }
     tableWrap.innerHTML = html;
   }
 
@@ -639,13 +646,8 @@
   // ── Systematic analysis ───────────────────────────────────────────────
   function renderSystematic(sa) {
     if (!systematic) return;
-    var badge = sa.is_systematic
-      ? '<span class="conf-badge badge-high" style="margin-right:8px">Systematic</span>'
-      : '<span class="conf-badge badge-low" style="margin-right:8px">Not systematic</span>';
-
     systematic.innerHTML =
       '<div class="num-systematic-card">' +
-        badge +
         '<p style="margin:8px 0 0;font-size:15px;line-height:1.75">' +
           _esc(sa.pattern_plain || sa.pattern || '') +
         '</p>' +
@@ -660,14 +662,8 @@
     tabsNav.innerHTML = '';
     tabsBody.innerHTML = '';
 
-    // Sort by score descending
-    theories = theories.slice().sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
-
     theories.forEach(function (theory, idx) {
       var panelId  = 'theory-panel-' + idx;
-      var score    = theory.score || 0;
-      var pct      = Math.round(score * 100);
-      var confCls  = score >= 0.75 ? 'badge-high' : score >= 0.45 ? 'badge-medium' : 'badge-low';
 
       // Tab button
       var btn = document.createElement('button');
@@ -675,8 +671,7 @@
       btn.setAttribute('role', 'tab');
       btn.setAttribute('aria-selected', idx === 0 ? 'true' : 'false');
       btn.setAttribute('data-panel', panelId);
-      btn.innerHTML = _esc(theory.name || theory.slug || '') +
-        '<span class="conf-badge ' + confCls + '" style="margin-left:5px">' + pct + '%</span>';
+      btn.innerHTML = _esc(theory.name || theory.slug || '');
       btn.addEventListener('click', function () { activateTab(panelId); });
       tabsNav.appendChild(btn);
 
@@ -709,24 +704,9 @@
   }
 
   function renderTheoryPanel(theory, data) {
-    var score   = theory.score || 0;
-    var pct     = Math.round(score * 100);
-    var confCls = score >= 0.75 ? 'badge-high' : score >= 0.45 ? 'badge-medium' : 'badge-low';
-
     var html =
       '<div class="bt-group-card">' +
-        '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">' +
-          '<span class="conf-badge ' + confCls + '" style="font-size:13px;padding:3px 10px">' + pct + '%</span>' +
-          '<strong style="font-size:15px">' + _esc(theory.name || '') + '</strong>' +
-        '</div>' +
-
-        // Confidence bar
-        '<div class="num-conf-bar-wrap">' +
-          '<div class="num-conf-track">' +
-            '<div class="num-conf-bar" style="width:' + pct + '%"></div>' +
-          '</div>' +
-          '<div class="num-conf-label">' + window.t('num_confidence_label', 'Confidence:') + ' ' + pct + '%</div>' +
-        '</div>' +
+        '<strong style="font-size:15px;display:block;margin-bottom:10px">' + _esc(theory.name || '') + '</strong>' +
 
         '<p class="div-analysis">' + _esc(theory.summary_plain || '') + '</p>' +
         (theory.summary ? '<p class="div-meta" style="font-style:italic;margin-top:8px">' + _esc(theory.summary) + '</p>' : '');

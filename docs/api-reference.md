@@ -277,7 +277,7 @@ curl "http://localhost:5001/chiasm?ref=Amos+5:1-17"
 
 ### GET /source
 
-**Description:** Source Criticism Tool page. Optionally pre-populates the reference field.
+**Description:** Pentateuchal Source and Redaction Analysis page. Optionally pre-populates the reference field.
 
 | Parameter | Type   | Required | Default | Description                             |
 |-----------|--------|----------|---------|-----------------------------------------|
@@ -812,34 +812,28 @@ HTTP 400
   "type": "done",
   "data": {
     "book": "Isaiah",
-    "translator_name": "LXX Isaiah",
+    "translator_name": "Old Greek of Isaiah",
+    "measures": {
+      "values": {"verses_compared": 1289, "length_correlation": 0.827, "word_ratio": 1.2, "kai_share": 0.941},
+      "ranges": {"length_correlation": {"min": 0.295, "median": 0.902, "max": 0.98}}
+    },
     "dimensions": [
       {
-        "dimension": "translation_literalness",
-        "score": 0.72,
-        "summary": "The translator of Isaiah is moderately literal, with significant freedom in poetic passages.",
-        "examples": [
-          {
-            "reference": "Isaiah 7:14",
-            "note": "παρθένος for עַלְמָה shows interpretive rather than literal translation."
-          }
-        ]
-      },
-      {
-        "dimension": "theological_tendency",
-        "score": 0.65,
-        "summary": "Consistent Messianic intensification throughout the book.",
-        "examples": []
+        "dimension": "literalness",
+        "evidence": "clear | debated | none_found",
+        "summary": "…",
+        "summary_plain": "…",
+        "examples": [{"reference": "Isaiah 7:14", "mt_text": null, "lxx_text": null, "note": "…"}]
       }
     ],
-    "overall_profile": "The LXX translator of Isaiah was a theologically sophisticated interpreter…",
-    "analysis_plain": "In plain language, this translator tended to…",
-    "confidence": 0.85,
-    "model": "claude-sonnet-4-6",
-    "cached": false
+    "overall_assessment": "…",
+    "overall_plain": "…",
+    "bibcrit_assessment": {"title": "…", "reasoning": "…", "plain": "…", "confidence": 0.6}
   }
 }
 ```
+
+`measures` is computed by code (`data/scribal/measures.json`) and also sent as the first `section` event. Prompt `scribal_v2` removed `translator_profile` and every per-dimension `score` (breaking change).
 
 **`dimensions` item schema:**
 
@@ -883,7 +877,7 @@ curl -N -H "Accept: text/event-stream" \
    - `"Modeling numerical traditions — this typically takes 30–60s…"` (cache miss)
 3. `done` — full result payload, **or** `error`
 
-**Note:** Unlike the divergence and backtranslation streams, the numerical stream does not load corpus text before the cache check (it passes only the reference to Claude, which draws on training knowledge about numerical traditions).
+**Note:** The numbers come from the corpus, read by code, and are sent as a `figures_table` section before any model call. A passage with no numbers of 10 or more returns an `error` event and spends nothing. Prompt `numerical_v4` removed theory `score` and `confidence`, and `is_systematic` (breaking change).
 
 #### `done` Payload Schema
 
@@ -891,24 +885,21 @@ curl -N -H "Accept: text/event-stream" \
 {
   "type": "done",
   "data": {
-    "reference": "Genesis 5:3",
-    "mt_value": 130,
-    "lxx_value": 230,
-    "sp_value": 130,
-    "discrepancy_type": "chronological",
-    "explanations": [
-      {
-        "theory": "LXX inflation theory",
-        "description": "The LXX systematically adds 100 years to the ages of pre-flood patriarchs at the birth of their first son.",
-        "confidence": 0.88,
-        "scholarly_support": "Hendel, Methuselah's Begats (2007)"
-      }
+    "reference": "Genesis 5",
+    "subject": "Antediluvian patriarchal ages",
+    "figures": [
+      {"name": "Genesis 5:3", "subject": "Αδαμ", "mt_value": 130, "lxx_value": 230, "sp_value": 130,
+       "divergence_type": "none | differs | count_differs"}
     ],
-    "overall_assessment": "The LXX preserves an independent numerical tradition…",
-    "analysis_plain": "The Greek Bible records Adam being 230 when Seth was born, versus 130 in the Hebrew…",
-    "confidence": 0.83,
-    "model": "claude-sonnet-4-6",
-    "cached": true
+    "offsets": [{"pair": "LXX−MT", "offset": 100, "count": 6}],
+    "systematic_analysis": {"pattern": "…", "pattern_plain": "…"},
+    "theories": [
+      {"name": "…", "slug": "lxx_inflation", "summary": "…", "summary_plain": "…",
+       "supporting_evidence": ["…"], "weaknesses": ["…"]}
+    ],
+    "overall_assessment": "…",
+    "overall_plain": "…",
+    "bibcrit_assessment": {"title": "…", "reasoning": "…", "plain": "…", "confidence": 0.6}
   }
 }
 ```
@@ -917,7 +908,7 @@ curl -N -H "Accept: text/event-stream" \
 
 ```bash
 curl -N -H "Accept: text/event-stream" \
-  "http://localhost:5000/api/numerical/stream?ref=Genesis+5:3"
+  "http://localhost:5000/api/numerical/stream?ref=Genesis+5"
 ```
 
 ---
@@ -979,7 +970,7 @@ HTTP 501
 
 ### GET /api/chiasm/stream
 
-**Description:** SSE stream. Detects chiastic and concentric literary structures in a biblical passage — identifying A-B-C-B′-A′ patterns, parallel panels, inclusios, and refrains. Methodology: Lund, Welch, Dorsey, Walsh.
+**Description:** SSE stream. The model proposes a chiastic or concentric structure, parallel panels or an inclusio, or none, and code checks the proposal against the Hebrew text.
 
 **Response format:** `text/event-stream`
 
@@ -1007,58 +998,51 @@ HTTP 501
 
 #### `done` Payload Schema
 
+The model proposes; `structure_check` is computed by code on every response and is never cached. The model gives no confidence or score.
+
 ```json
 {
   "type": "done",
   "data": {
     "reference": "Amos 5:1-17",
-    "structure_type": "chiasm",
+    "passage": "Amos 5:1-17",
+    "structure_detected": true,
+    "structure_type": "concentric",
+    "evidence_note": "The strongest evidence, and its main weakness",
     "elements": [
-      {
-        "label": "A",
-        "verses": "5:1-3",
-        "description": "Death and mourning — Israel fallen",
-        "mirror_label": "A′",
-        "text_snippet": "Fallen, no more to rise…"
-      },
-      {
-        "label": "B",
-        "verses": "5:4-6",
-        "description": "Seek YHWH and live",
-        "mirror_label": "B′"
-      },
-      {
-        "label": "C",
-        "verses": "5:7",
-        "description": "Social injustice — justice turned to wormwood",
-        "mirror_label": "C′"
-      },
-      {
-        "label": "X",
-        "verses": "5:8-9",
-        "description": "Doxology — YHWH's cosmic sovereignty (turning point)",
-        "mirror_label": null
-      }
+      {"label": "A", "verses": "5:1-3", "summary": "Lament over fallen Israel", "text_excerpt": "נָפְלָה לֹא־תֹוסִיף קוּם"}
     ],
-    "turning_point": "5:8-9",
-    "structure_confidence": 0.85,
-    "synthesis": "Amos 5:1-17 displays a clear chiastic structure centred on the doxology…",
-    "scholarly_debate": "Scholars dispute whether vv. 8-9 are a later insertion…",
-    "cached": false,
-    "model": "claude-sonnet-4-6"
+    "pivot": {"label": "X", "verses": "5:8-9", "summary": "...", "theological_weight": "..."},
+    "correspondences": [{"pair": ["A", "A'"], "evidence": "..."}],
+    "theological_significance": "...",
+    "scholarly_citations": "...",
+    "bibcrit_hypothesis": {"title": "...", "reasoning": "..."},
+    "structure_check": {
+      "verdict": "not_distinguished",
+      "pairs": [{"pair": ["A", "A'"], "verses": ["5:1-3", "5:16-17"], "shared": [], "shared_count": 0}],
+      "pairings_total": 15,
+      "pairings_compared": 15,
+      "pairings_at_least": 8,
+      "sampled": false,
+      "has_half_verses": false
+    }
   }
 }
 ```
 
-**`elements` item schema:**
+**`structure_check.verdict`:**
 
-| Field        | Type         | Description                                      |
-|--------------|--------------|--------------------------------------------------|
-| label        | string       | Element label: `A`, `B`, `C`, `X`, `A′`, etc.   |
-| verses       | string       | Verse range for this element                     |
-| description  | string       | Content summary                                  |
-| mirror_label | string\|null | Corresponding mirror element label (null for pivot) |
-| text_snippet | string       | Brief text excerpt (optional)                    |
+| Value | Meaning |
+|-------|---------|
+| `stands_out` | At most 15% of the possible pairings score as well. A working convention, not a significance test. |
+| `not_distinguished` | More than 15% of the pairings score as well. |
+| `too_few_units` | Fewer than 3 pairs, so too few pairings to compare. |
+| `no_shared_words` | No pair shares a content lemma. |
+| `not_checkable` | Units could not be read, fall within one verse, or the passage has no Hebrew text. |
+
+`structure_check` is `null` when no structure is proposed. Above 7 pairs, the rank comes from a fixed-seed sample and `sampled` is `true`.
+
+The check counts repeated content lemmas only, leaving out the divine names, "say", "be" and "all". It does not test themes, and the units were chosen by the model after it saw the text. Half-verse units are read as whole verses.
 
 #### Example curl
 
@@ -1071,7 +1055,7 @@ curl -N -H "Accept: text/event-stream" \
 
 ### GET /api/source/stream
 
-**Description:** SSE stream. Assigns documentary source designations (J, E, D, P, Redactor) to units within a Pentateuchal passage, using classical criteria: divine name usage (YHWH vs. Elohim), vocabulary patterns, doublets, theological concerns, and narrative tensions. Scholarly grounding: Wellhausen, Friedman, Baden.
+**Description:** SSE stream. Pentateuchal source and redaction analysis (Genesis–Deuteronomy only; other books return an `error` event). There is no consensus model of the Pentateuch's composition, so the result does not give a single verdict. It starts from model-neutral observations and then gives three parallel readings: documentary / neo-documentarian (Friedman; Baden, Stackert, Schwartz), supplementary (Van Seters) and P/non-P compositional (Blum, Schmid, Gertz, Carr), plus the points on which they disagree. Prompt `source_v2`; `source_v1` (single documentary framework) is retired.
 
 **Response format:** `text/event-stream`
 
@@ -1083,7 +1067,7 @@ curl -N -H "Accept: text/event-stream" \
 
 | Parameter | Type   | Required | Description                                          | Example              |
 |-----------|--------|----------|------------------------------------------------------|----------------------|
-| ref       | string | required | Pentateuchal reference                               | `Genesis 6:1-8`      |
+| ref       | string | required | Reference in Genesis–Deuteronomy                     | `Genesis 6:1-8`      |
 | lang      | string | optional | Response language: `en` or `es`                      | `en`                 |
 
 **Verse limit:** 60 verses. Passages exceeding this return an `error` event.
@@ -1094,8 +1078,9 @@ curl -N -H "Accept: text/event-stream" \
 2. `step` — `"🔍 Checking analysis cache…"`
 3. `step` — one of:
    - `"⚡ Found in cache — loading instantly"` (cache hit)
-   - `"Analyzing source layers — this typically takes 60–90 seconds…"` (cache miss)
-4. `done` — full result payload, **or** `error`
+   - `"Reading the passage under three models of composition — this typically takes 60–90 seconds…"` (cache miss)
+4. `section` events, one per top-level key below, as each completes
+5. `done` — full result payload, **or** `error`
 
 #### `done` Payload Schema
 
@@ -1104,49 +1089,42 @@ curl -N -H "Accept: text/event-stream" \
   "type": "done",
   "data": {
     "reference": "Genesis 6:1-8",
-    "source_units": [
-      {
-        "verses": "6:1-4",
-        "source": "J",
-        "confidence": 0.82,
-        "divine_name": "YHWH",
-        "key_evidence": [
-          "YHWH used in v.3 and v.8",
-          "Anthropomorphic language: 'sons of God' taking wives",
-          "Narrative tension with P flood account"
-        ],
-        "scholarly_debate": "Some assign to pre-J tradition; Baden argues composite."
-      },
-      {
-        "verses": "6:5-8",
-        "source": "J",
-        "confidence": 0.88,
-        "divine_name": "YHWH",
-        "key_evidence": [
-          "YHWH regrets (נִּחָם) — anthropopathism characteristic of J",
-          "Vocabulary 'grieved to his heart' absent from P"
-        ],
-        "scholarly_debate": "Wellhausen, Friedman, and Baden all assign to J."
-      }
+    "passage": "Genesis 6:1-8",
+    "scope_note": "…",
+    "observations": [
+      {"verses": "6:5-8", "feature": "divine_name", "description": "YHWH throughout; contrasts with Elohim in 6:9-13."}
     ],
-    "overall_assessment": "Genesis 6:1-8 is uniformly J in the Classical Documentary Hypothesis…",
-    "framework_notes": "Neo-Documentary (Baden) agrees; Supplementary Hypothesis treats 6:5-8 as redactional.",
-    "cached": false,
-    "model": "claude-sonnet-4-6"
+    "readings": [
+      {
+        "model": "documentary",
+        "representatives": "Friedman 2003; Baden 2012",
+        "units": [
+          {"verses": "6:5-8", "layer": "J", "status": "standard", "basis": "…"}
+        ],
+        "summary": "…"
+      },
+      {"model": "supplementary", "representatives": "…", "units": [], "summary": "…"},
+      {"model": "compositional", "representatives": "…", "units": [], "summary": "…"}
+    ],
+    "points_of_disagreement": [
+      {"issue": "…", "positions": "…"}
+    ],
+    "contested_criteria": "…",
+    "synthesis": "…",
+    "bibcrit_hypothesis": {"title": "…", "reasoning": "…", "confidence": 0.6}
   }
 }
 ```
 
-**`source_units` item schema:**
-
-| Field            | Type    | Description                                                          |
-|------------------|---------|----------------------------------------------------------------------|
-| verses           | string  | Verse range for this source unit                                     |
-| source           | string  | Source designation: `J`, `E`, `D`, `P`, or `R` (Redactor)          |
-| confidence       | float   | 0.0–1.0 confidence score                                             |
-| divine_name      | string  | Dominant divine name in this unit (`YHWH`, `Elohim`, `mixed`, etc.) |
-| key_evidence     | array   | Bullet-point evidence items supporting the attribution               |
-| scholarly_debate | string  | Summary of scholarly disagreement, if any                            |
+| Field | Type | Description |
+|-------|------|-------------|
+| observations[].feature | string | `divine_name`, `doublet`, `narrative_tension`, `resumptive_repetition`, `vocabulary_style`, `chronology`, `other` |
+| readings | array | Always three, in this order: `documentary`, `supplementary`, `compositional` |
+| readings[].units[].layer | string | The model's own label: `J`, `E`, `D`, `P`, `H`, `R` (documentary); `D`, `J`, `P`, `post-P` (supplementary); `non-P`, `P`, `H`, `D`, `post-P` (compositional) |
+| readings[].units[].status | string | `standard` (usual assignment within that model), `debated`, `uncertain` |
+| points_of_disagreement | array | Where the models part ways for this passage |
+| contested_criteria | string or null | Which contested criteria (existence of E, the divine-name criterion after Exod 3/6, dating, P as source or redaction, H) bear on this passage |
+| bibcrit_hypothesis.confidence | float | The model's self-reported confidence, not a calibrated probability |
 
 #### Example curl
 
@@ -1196,7 +1174,7 @@ curl -N "http://localhost:5001/api/targum/stream?ref=Genesis+22:8&lang=en"
 
 ### GET /api/nt-text/stream
 
-**Description:** SSE stream. Analyzes the textual tradition of any New Testament passage — manuscript family support (Alexandrian, Western, Byzantine, Caesarean), Metzger A/B/C/D confidence rating, and a variant register. Includes extended analysis for the six major disputed passages (Mark 16:9–20, John 7:53–8:11, Luke 22:43–44, 1 John 5:7–8, Acts 8:37, Romans 16:25–27).
+**Description:** SSE stream. Analyzes the textual tradition of any New Testament passage — support of the main witness groups (Alexandrian, "Western", Byzantine, used as heuristic labels), individual witnesses outside those groups, a model-generated text-stability judgement, and a variant register. Since prompt `nt_text_v2` there is no "Caesarean" group and no Metzger/UBS letter rating; witness lists come from the model's knowledge, not from an apparatus. Includes extended analysis for the six major disputed passages (Mark 16:9–20, John 7:53–8:11, Luke 22:43–44, 1 John 5:7–8, Acts 8:37, Romans 16:25–27).
 
 **Corpus dependency:** `data/corpora/gnt_opengnt/` — SBLGNT Greek New Testament. Returns a validation error for OT references (with a pointer to `/api/dss/stream` for OT manuscript comparison).
 
@@ -1217,11 +1195,12 @@ curl -N "http://localhost:5001/api/nt-text/stream?ref=Mark+16:9&lang=en"
 
 | Key | Description |
 |-----|-------------|
-| `text_basis` | SBLGNT reading; NA28/UBS5 alignment note; flag if known disputed locus |
-| `manuscript_families` | Object with `alexandrian`, `western`, `byzantine`, `caesarean` sub-keys |
-| `metzger_rating` | A/B/C/D confidence rating per Metzger *Textual Commentary* |
+| `text_basis` | SBLGNT reading; note on differences from other editions; flag if known disputed locus |
+| `witness_groups` | Object with `alexandrian`, `western`, `byzantine` sub-keys, each `{witnesses, support, note}`; `support` ∈ `supports_printed_text`, `supports_variant`, `divided`, `not_extant`, `uncertain` |
+| `other_witnesses` | Array of `{witness, support, note}` for witnesses outside the groups (e.g. P45, 032, 038, f1, f13) |
+| `text_stability` | `{level, basis}`; `level` ∈ `stable`, `minor_variation`, `significant_variation`, `major_crux`. BibCrit's model judgement, not a UBS committee rating |
 | `variant_register` | Array (up to 5) of `{variant_text, manuscript_support, intrinsic_probability, transcriptional_probability, assessment}` |
-| `disputed_passage` | Extended section for the 6 major disputed passages; `null` otherwise |
+| `disputed_passage` | Extended section for the 6 major disputed passages (`scholarly_positions`, `translation_practice`, …); `null` otherwise |
 | `synthesis` | 2–3 sentence overview of the passage's text-critical stability |
 | `assessment` | BibCrit rating + recommended reading + open questions |
 | `citations` | SBL and BibTeX for Metzger, Aland/Aland, Ehrman, Parker |

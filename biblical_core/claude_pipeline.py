@@ -5,6 +5,7 @@ Budget: supabase `budget` table tracks monthly spend in USD.
 Falls back to disk cache (data/cache/) if Supabase is unavailable.
 """
 
+from biblical_core.uncial_coverage import coverage_for_prompt
 import hashlib
 import json
 import os
@@ -29,6 +30,50 @@ TARGUM_MODEL      = 'claude-opus-4-7'
 NT_TEXT_MODEL     = 'claude-opus-4-7'
 STL_MODEL         = 'claude-opus-4-7'
 LXX_MS_MODEL      = 'claude-opus-4-7'
+
+# Single source of truth for each tool's current prompt version and model.
+# Cache keys, the blueprints and the Discovery filter all read from here, so
+# bumping a prompt means editing this table only.
+PROMPT_VERSIONS = {
+    'divergence':      'v3',
+    'backtranslation': 'v2',
+    'scribal':         'v2',
+    'numerical':       'v4',
+    'dss':             'v14',
+    'theological':     'v3',
+    'patristic':       'v4',
+    'genealogy':       'v4',
+    'targum':          'v2',
+    'nt_text':         'v3',
+    'lxx_ms_variants': 'v2',
+    'stl':             'v2',
+    'nt_ot':           'v2',
+    'chiasm':          'v2',
+    'source':          'v2',
+}
+
+TOOL_MODELS = {
+    'divergence':      DIVERGENCE_MODEL,
+    'backtranslation': DIVERGENCE_MODEL,
+    'scribal':         SCRIBAL_MODEL,
+    'numerical':       NUMERICAL_MODEL,
+    'dss':             DSS_MODEL,
+    'theological':     THEOLOGICAL_MODEL,
+    'patristic':       PATRISTIC_MODEL,
+    'genealogy':       GENEALOGY_MODEL,
+    'targum':          TARGUM_MODEL,
+    'nt_text':         NT_TEXT_MODEL,
+    'lxx_ms_variants': LXX_MS_MODEL,
+    'stl':             STL_MODEL,
+    'nt_ot':           NT_OT_MODEL,
+    'chiasm':          CHIASM_MODEL,
+    'source':          SOURCE_MODEL,
+}
+
+# Tools kept off Discovery. Genealogy stays off until a specialist signs off
+# data/genealogy/skeleton.json (its "signed_off" field). Source analysis gives
+# three parallel readings by design, which a single card would flatten.
+DISCOVERY_SUSPENDED = frozenset({'genealogy', 'source'})
 
 _SONNET_COST_IN  = 5.0  / 1_000_000   # $5 per MTok input (claude-opus-4-7)
 _SONNET_COST_OUT = 25.0 / 1_000_000   # $25 per MTok output (claude-opus-4-7)
@@ -67,9 +112,9 @@ _DIVERGENCE_SYSTEM = (
 
 _BACKTRANSLATION_SYSTEM = (
     "You are a specialist in Septuagint studies and Hebrew retroversion, with deep "
-    "expertise in LXX translation technique, Tov's retroversion methodology, and "
-    "Dead Sea Scrolls textual witnesses. You reconstruct probable Hebrew Vorlagen "
-    "from Greek LXX text with rigorous scholarly precision. "
+    "expertise in LXX translation technique and Dead Sea Scrolls textual witnesses. "
+    "You treat retroversion as a hypothesis, and you separate a translator's choices "
+    "from evidence of a different Hebrew text. "
     "CRITICAL: Return ONLY raw JSON. No markdown, no code fences, no backticks, "
     "no prose before or after. The response must start with { and end with }."
 )
@@ -77,8 +122,8 @@ _BACKTRANSLATION_SYSTEM = (
 _SCRIBAL_SYSTEM = (
     "You are a specialist in Septuagint translation technique, with deep expertise "
     "in the work of individual LXX translators, the degree of literalness of "
-    "different LXX books, and the theological and hermeneutical tendencies of "
-    "ancient translators. You apply the methods of Aejmelaeus, Tov, and de Waard. "
+    "different LXX books, and the disputed question of theological tendencies in "
+    "ancient translators. You give no scores; measures are computed by code. "
     "CRITICAL: Return ONLY raw JSON. No markdown, no code fences, no backticks, "
     "no prose before or after. The response must start with { and end with }."
 )
@@ -86,11 +131,14 @@ _SCRIBAL_SYSTEM = (
 _NUMERICAL_SYSTEM = (
     "You are a specialist in biblical textual criticism with deep expertise in the "
     "numerical divergences between the Masoretic Text, the Septuagint, and the "
-    "Samaritan Pentateuch, particularly the patriarchal chronologies. You apply "
-    "rigorous mathematical and text-critical analysis. "
+    "Samaritan Pentateuch. The numbers are computed by code and given to you; you "
+    "discuss them and never supply numbers of your own. "
     "CRITICAL: Return ONLY raw JSON. No markdown, no code fences, no backticks, "
     "no prose before or after. The response must start with { and end with }."
 )
+
+# Two scrolls at one verse run near 10,000 tokens; a cut-off reply is lost.
+_DSS_MAX_TOKENS = 16000
 
 _DSS_SYSTEM = (
     "You are a specialist in Dead Sea Scrolls textual criticism with deep expertise "
@@ -98,56 +146,45 @@ _DSS_SYSTEM = (
     "proto-LXX, Samaritan Pentateuch, Peshitta (Syriac OT), and independent traditions, "
     "applying the methodology of Emanuel Tov and Eugene Ulrich. "
     "The JSON response must always include 'sp_witness' and 'pesh_witness' fields at the top level. "
-    "When SP corpus text is provided, populate sp_witness with: "
-    "present (bool), alignment ('sides_with_mt'|'sides_with_lxx'|'independent'), "
-    "alignment_confidence (0-1), sp_text, divergences, and overall_note. "
-    "When SP text is NOT provided, set sp_witness to null. "
-    "For pesh_witness: when Peshitta corpus text is provided, populate with: "
-    "present (bool), alignment ('sides_with_mt'|'sides_with_lxx'|'independent'), "
-    "alignment_confidence (0-1), pesh_text, divergences (array of "
-    "{word_position, mt_reading, lxx_reading, pesh_reading, classification, textual_implication}), "
-    "and overall_note. When no Peshitta corpus text is provided, still analyze from training knowledge "
-    "if meaningful variants exist, otherwise set pesh_witness.present to false. "
+    "Give each witness per-variant data and no overall label: the system derives the label. "
+    "When SP corpus text is NOT provided, set sp_witness to null. "
+    "When no Peshitta corpus text is provided, set pesh_witness.present to false. "
     "Keep dss_manuscripts for actual Dead Sea Scrolls only. "
     "CRITICAL: Return ONLY raw JSON. No markdown, no code fences, no backticks, "
     "no prose before or after. The response must start with { and end with }."
 )
 
 _THEOLOGICAL_SYSTEM = (
-    "You are a specialist in biblical theology and textual criticism with deep expertise "
-    "in theologically motivated textual changes: anthropomorphism avoidance in the LXX "
-    "and Targums, messianic heightening, harmonization tendencies, and proto-rabbinic "
-    "revision. You apply the methodology of Caird, Schaper, van der Kooij, and de Waard. "
+    "You are a specialist in textual criticism and the history of biblical interpretation. "
+    "You test whether theological motive explains a difference between textual traditions "
+    "better than translation technique, a different source or copying error. "
     "CRITICAL: Return ONLY raw JSON. No markdown, no code fences, no backticks, "
     "no prose before or after. The response must start with { and end with }."
 )
 
 _PATRISTIC_SYSTEM = (
     "You are a specialist in patristic biblical citation with deep expertise in how "
-    "the Church Fathers cited both the Old and New Testaments. For OT passages you "
-    "identify the text form used (proto-MT, proto-LXX, Old Latin, Vetus Latina). "
-    "For NT passages you compare citations against the GNT (SBLGNT). When GNT corpus "
-    "text is provided, use it as the reference text for NT citation comparison. "
-    "You apply the methodology of Metzger, Hengel, and the Göttingen LXX critical apparatus. "
+    "the Church Fathers cited both the Old and New Testaments. You list only citations "
+    "you are confident of, never quote from memory, and treat no citations as a valid "
+    "result. "
     "CRITICAL: Return ONLY raw JSON. No markdown, no code fences, no backticks, "
     "no prose before or after. The response must start with { and end with }."
 )
 
 _GENEALOGY_SYSTEM = (
-    "You are a specialist in the manuscript transmission history of the "
-    "Hebrew Bible / Old Testament, with deep expertise in the Masoretic Text, the "
-    "Septuagint and its recensions, the Dead Sea Scrolls, and the ancient versions "
-    "(Peshitta, Targum, Vulgate). You apply the methodology of Tov, Barthélemy, "
-    "Cross, and the editors of BHQ and the Göttingen Septuagint. "
+    "You are a specialist in the transmission history of the Hebrew Bible and its "
+    "ancient versions. You write commentary for a transmission diagram that has "
+    "been curated by hand and is fixed: you never redraw it. You name manuscripts "
+    "only when you are confident they attest what you say, and you separate what "
+    "the witnesses show from interpretation. "
     "CRITICAL: Return ONLY raw JSON. No markdown, no code fences, no backticks, "
     "no prose before or after. The response must start with { and end with }."
 )
 
 _NT_OT_SYSTEM = (
     "You are a specialist in the New Testament's use of the Old Testament, with deep expertise in "
-    "citation technique, text form identification (MT vs. LXX vs. recensions), and the methodology "
-    "of Beale & Carson, Christopher Stanley, and Richard Hays. You determine whether NT authors "
-    "cited MT or LXX forms with philological precision. "
+    "citation technique and text form identification (MT vs. LXX vs. recensions). You compare "
+    "the NT wording with the Old Testament texts you are given, and say when they cannot decide. "
     "CRITICAL: Return ONLY raw JSON. No markdown, no code fences, no backticks, "
     "no prose before or after. The response must start with { and end with }."
 )
@@ -155,31 +192,49 @@ _NT_OT_SYSTEM = (
 _TARGUM_SYSTEM = (
     "You are a specialist in Jewish Aramaic translation technique and Targumic studies, "
     "with deep expertise in Targum Onkelos (Torah) and Targum Jonathan (Prophets). "
-    "You apply the methodology of Samely, Smelik, McNamara, and Grossfeld. "
     "CRITICAL: Return ONLY raw JSON. No markdown, no code fences, no backticks, "
     "no prose before or after. The response must start with { and end with }."
 )
 
 _NT_TEXT_SYSTEM = (
-    "You are a specialist in New Testament textual criticism with deep expertise in "
-    "manuscript families (Alexandrian, Western, Byzantine, Caesarean), the Metzger "
-    "Textual Commentary methodology, and the SBLGNT/NA28/UBS5 critical apparatus. "
+    "You are a specialist in New Testament textual criticism who knows the current "
+    "state of the field: the Coherence-Based Genealogical Method behind the Editio "
+    "Critica Maior, the limits of the traditional text-type labels, and the "
+    "reasoning recorded in Metzger's Textual Commentary. You distinguish what the "
+    "manuscripts attest from your own interpretation, and you say 'uncertain' "
+    "rather than guess at manuscript evidence. "
     "CRITICAL: Return ONLY raw JSON. No markdown, no code fences, no backticks, "
     "no prose before or after. The response must start with { and end with }."
 )
 
+# The NT Text prompt forbids a Caesarean text-type, and the model still wrote one at
+# Matthew 1:16. So code holds the rule: the word never reaches a reader or the cache.
+# "Caesarea" the place is fine. So is the title of Hurtado's book, which the prompt cites.
+_CAESAREAN_RE = re.compile(r'c(?:ae|æ|e)sarean', re.I)
+_HURTADO_TITLE_RE = re.compile(r'Text-Critical Methodology and the Pre-Caesarean Text', re.I)
+_CAESAREAN_CORRECTION = (
+    '\n\nCORRECTION: your previous answer used the word "Caesarean", which is not allowed '
+    'here in any form. Answer again without that word. Name each witness or family '
+    'individually under "other_witnesses".'
+)
+
+
+def _breaks_caesarean_rule(value) -> bool:
+    """True if a parsed answer, or any part of one, uses the word in a key or a value."""
+    text = json.dumps(value, ensure_ascii=False)
+    return bool(_CAESAREAN_RE.search(_HURTADO_TITLE_RE.sub('', text)))
+
+
 _LXX_MS_SYSTEM = (
     "You are a Septuagint textual critic analyzing manuscript divergences among the "
     "great LXX uncial codices: Vaticanus (B), Sinaiticus (Aleph), and Alexandrinus (A). "
-    "You describe ATTESTED variants from the standard critical apparatus — Rahlfs-Hanhart, "
-    "the Goettingen Septuaginta, Swete's apparatus, and Brooke-McLean. "
+    "You describe variants as you recall them from the standard critical apparatus (Rahlfs-Hanhart, "
+    "the Goettingen Septuaginta, Swete's apparatus, Brooke-McLean). No apparatus is in front of you. "
     "CRITICAL CONSTRAINTS, which override any instinct to be comprehensive: "
     "(1) You are NOT transcribing the diplomatic text of any manuscript. When you cite a "
     "variant, name the specific lexeme or short phrase at issue and describe how it differs. "
     "NEVER present a full reconstructed verse as if it were a codex's exact wording. "
-    "(2) Codex Sinaiticus has extensive Old Testament lacunae (most of the Octateuch and "
-    "Historical books are lost). If a witness is not extant for the passage, mark extant:false "
-    "and do not invent readings for it. "
+    "(2) The user message says which codices survive at this passage. Give no reading for a lost one. "
     "(3) When you are uncertain whether a variant is real, or which witness carries it, lower "
     "the confidence score and say so. Reporting three well-attested divergences is far better "
     "than manufacturing eight plausible ones. "
@@ -193,34 +248,28 @@ _CHIASM_SYSTEM = (
     "You are a specialist in biblical literary structure with deep expertise in "
     "chiasm and concentric compositions in the Hebrew Bible. You apply the "
     "methodology of Nils Lund (1942), John Welch (1981), David Dorsey (1999), "
-    "and Jerome Walsh (2001). You identify A-B-C-X-C'-B'-A' concentric structures, "
-    "parallel panels, inclusios, and refrains. You distinguish genuine chiastic "
-    "structures from coincidental parallelism using multiple corroborating criteria. "
+    "and Jerome Walsh (2001). You know that such patterns are easy to find in almost "
+    "any text, that most passages have none, and that a plausible description is not "
+    "evidence. You report 'no structure' unless the words of the text compel otherwise. "
     "CRITICAL: Return ONLY raw JSON. No markdown, no code fences, no backticks, "
     "no prose before or after. The response must start with { and end with }."
 )
 
 _SOURCE_SYSTEM = (
-    "You are a specialist in Pentateuchal source criticism with deep expertise in "
-    "the Documentary Hypothesis and its variants. You apply the methodology of "
-    "Julius Wellhausen (1878), Richard Friedman (1987, 2003), and Joel Baden (2012). "
-    "You identify source layers (J, E, D, P) by divine name usage, vocabulary, "
-    "theological concerns, doublets, and narrative style. You surface competing "
-    "scholarly positions and present attributions as analytical evidence, not "
-    "definitive assignments. "
+    "You are a specialist in the composition of the Pentateuch who knows that the "
+    "field has no consensus model. You can read a passage in the terms of the "
+    "Documentary Hypothesis and its neo-documentarian revival, of the "
+    "Supplementary Hypothesis, and of the P/non-P compositional models, without "
+    "privileging one. You separate what the text shows from what each model "
+    "infers, and you say 'uncertain' rather than invent a scholar's position. "
     "CRITICAL: Return ONLY raw JSON. No markdown, no code fences, no backticks, "
     "no prose before or after. The response must start with { and end with }."
 )
 
 _STL_SYSTEM = (
-    "You are a specialist in Second Temple Judaism (516 BCE – 70 CE) with deep expertise "
-    "in 1 Enoch, Jubilees, Sirach, 4 Ezra, and Tobit. You apply the methodology of "
-    "George Nickelsburg (1 Enoch 1: Hermeneia, 2001), James VanderKam (The Book of "
-    "Jubilees, 2001), and John Collins (The Apocalyptic Imagination, 1998). You assess "
-    "allusion confidence using the criteria of Richard Hays (availability, volume, "
-    "recurrence, thematic coherence, historical plausibility, satisfaction). "
-    "For 1 Enoch specifically, also consult Michael Knibb (The Ethiopic Book of "
-    "Enoch, 1978) on textual variants. "
+    "You are a specialist in early Jewish literature of the Second Temple period and just "
+    "after it, with deep expertise in 1 Enoch, Jubilees, Sirach, Tobit and 4 Ezra. You weigh "
+    "possible allusions with Richard Hays's seven criteria, adapted from his work on Paul. "
     "CRITICAL: Return ONLY raw JSON. No markdown, no code fences, no backticks, "
     "no prose before or after. The response must start with { and end with }."
 )
@@ -238,7 +287,10 @@ _TRANSLATION_SYSTEM = (
     "(7) All numbers and numeric values. "
     "(8) Boolean values (true/false) and null. "
     "(9) Values for keys: tool, model, model_version, prompt_version, cached_at, cache_key, "
-    "reference, book, siglum, alignment, classification, revision_type, discovery_ready. "
+    "reference, book, siglum, alignment, classification, types, shared_with, direction, label, "
+    "text_critical_weight, source, revision_type, discovery_ready, "
+    "status, status_from_model, basis, evidence, dimension, text_form, text_form_alignment, "
+    "slug, divergence_type. "
     "Translate all other English prose text values into fluent, academic Spanish. "
     "CRITICAL: Return ONLY raw JSON with exactly the same structure. No markdown, no code fences."
 )
@@ -503,6 +555,9 @@ class ClaudePipeline:
             translated = _parse_json_response(raw)
             if translated.get('error'):
                 return data  # fallback to English on parse failure
+            for key in ('cached_at', 'model_version', 'prompt_version', 'discovery_ready'):
+                if key in data:
+                    translated[key] = data[key]   # stripped before translating
             return translated
         except Exception:
             return data  # fallback to English on API error
@@ -563,8 +618,11 @@ class ClaudePipeline:
 
             # Disk fallback
             disk_budget = {'month': current_month, 'spend_usd': new_spend, 'cap_usd': self._cap_usd}
-            with open(self._budget_path, 'w') as f:
+            # Atomic: get_budget() reads without the lock and must never see a half-written file.
+            tmp_path = self._budget_path + '.tmp'
+            with open(tmp_path, 'w') as f:
                 json.dump(disk_budget, f)
+            os.replace(tmp_path, self._budget_path)
 
     # ── Discovery cards ────────────────────────────────────────────────────
 
@@ -589,9 +647,51 @@ class ClaudePipeline:
                 return
             start += self._PAGE
 
-    def get_discovery_cards(self, min_confidence: float = 0.6, limit: int = 12, lang: str = 'en') -> list:
-        """Return high-confidence discovery-ready divergence records.
+    def _current_rows(self, discovery_ready: bool | None = None) -> list:
+        """Supabase cache rows produced by the configuration the tools run today."""
+        return [
+            r for r in self._cache_pages(
+                'reference, tool, data, prompt_version, model_version',
+                discovery_ready=discovery_ready)
+            if _is_current(r.get('tool'), r.get('prompt_version'), r.get('model_version'))
+        ]
 
+    def _cards_from_rows(self, rows: list, min_confidence: float, lang: str) -> list:
+        """Extract cards from cache rows, in Spanish where a translation exists.
+
+        A translation is used only if it was made from the same prompt version
+        and model as the row; otherwise the card stays in English rather than
+        showing Spanish text from an older analysis.
+        """
+        es_by_key: dict = {}
+        if lang == 'es' and rows:
+            refs = sorted({r['reference'] for r in rows if r.get('reference')})
+            for i in range(0, len(refs), 80):
+                try:
+                    esr = (self._supabase.table('analysis_cache_es')
+                           .select('reference, tool, data, prompt_version, model_version')
+                           .in_('reference', refs[i:i + 80]).execute())
+                    for er in (esr.data or []):
+                        es_by_key[(er.get('reference'), er.get('tool'),
+                                   er.get('prompt_version'), er.get('model_version'))] = er['data']
+                except Exception:
+                    pass
+        cards = []
+        for row in rows:
+            key = (row.get('reference'), row.get('tool'),
+                   row.get('prompt_version'), row.get('model_version'))
+            data = es_by_key.get(key) or row['data']
+            cards.extend(_extract_cards(row['reference'], data, min_confidence,
+                                        tool=row.get('tool', 'divergence'),
+                                        prompt_version=row.get('prompt_version', ''),
+                                        model_version=row.get('model_version', '')))
+        return cards
+
+    def get_discovery_cards(self, min_confidence: float = 0.6, limit: int = 12, lang: str = 'en') -> list:
+        """Return high-confidence discovery-ready records from current analyses.
+
+        Only rows whose (prompt_version, model) match the tool's current
+        configuration are used, so a prompt bump retires its old cards.
         When lang == 'es', the translated payload (analysis_cache_es) is used per
         finding where available, so the card text renders in Spanish.
         """
@@ -599,27 +699,8 @@ class ClaudePipeline:
 
         if self._supabase:
             try:
-                rows = list(self._cache_pages('reference, tool, data, cache_key', discovery_ready=True))
-                # Spanish: swap in the translated payload where available, matched by
-                # (reference, tool). Version-independent on purpose — a finding's prompt
-                # version may have moved past the version its translation was made for,
-                # and the plain-language card text is stable enough across versions.
-                es_by_ref: dict = {}
-                if lang == 'es' and rows:
-                    refs = sorted({r['reference'] for r in rows if r.get('reference')})
-                    for i in range(0, len(refs), 80):
-                        try:
-                            esr = (self._supabase.table('analysis_cache_es')
-                                   .select('reference, tool, data')
-                                   .in_('reference', refs[i:i + 80]).execute())
-                            for er in (esr.data or []):
-                                es_by_ref[(er.get('reference'), er.get('tool'))] = er['data']
-                        except Exception:
-                            pass
-                for row in rows:
-                    data = es_by_ref.get((row.get('reference'), row.get('tool'))) or row['data']
-                    cards.extend(_extract_cards(row['reference'], data, min_confidence,
-                                                tool=row.get('tool', 'divergence')))
+                rows = self._current_rows(discovery_ready=True)
+                cards = self._cards_from_rows(rows, min_confidence, lang)
                 return sorted(cards, key=lambda c: c['confidence'], reverse=True)[:limit]
             except Exception:
                 pass  # fall through to disk
@@ -640,7 +721,11 @@ class ClaudePipeline:
                 if data.get('_validation', {}).get('reliability') == 'LOW':
                     continue  # skip LOW-reliability entries regardless of discovery_ready flag
                 tool = _detect_tool(data)
-                cards.extend(_extract_cards(data.get('reference', '') or data.get('book', '') or filename[:-5][:32], data, min_confidence, tool=tool))
+                if not _is_current(tool, data.get('prompt_version'), data.get('model_version')):
+                    continue
+                cards.extend(_extract_cards(data.get('reference', '') or data.get('book', '') or filename[:-5][:32], data, min_confidence, tool=tool,
+                                            prompt_version=data.get('prompt_version', ''),
+                                            model_version=data.get('model_version', '')))
 
         return sorted(cards, key=lambda c: c['confidence'], reverse=True)[:limit]
 
@@ -652,7 +737,7 @@ class ClaudePipeline:
         Returns True if at least one entry was updated, False if none found.
         """
         updated = False
-        prompt_version = 'v2'
+        prompt_version = PROMPT_VERSIONS['divergence']
         model = DIVERGENCE_MODEL
         key = self._cache_key(reference, 'divergence', prompt_version, model)
 
@@ -683,19 +768,16 @@ class ClaudePipeline:
         return updated
 
     def get_all_analysis_cards(self, min_confidence: float = 0.6,
-                               limit: int = 12) -> list:
-        """Return cards from ALL cached analyses (ignores discovery_ready flag).
+                               limit: int = 12, lang: str = 'en') -> list:
+        """Return cards from all current cached analyses (ignores discovery_ready flag).
 
-        Used in demo / early-content mode when fewer than 3 curated entries exist.
+        Used when fewer than 3 curated entries exist.
         """
         cards = []
 
         if self._supabase:
             try:
-                for row in self._cache_pages('reference, tool, data'):
-                    cards.extend(_extract_cards(row['reference'], row['data'],
-                                                min_confidence,
-                                                tool=row.get('tool', 'divergence')))
+                cards = self._cards_from_rows(self._current_rows(), min_confidence, lang)
                 return sorted(cards, key=lambda c: c['confidence'],
                                reverse=True)[:limit]
             except Exception:
@@ -717,8 +799,12 @@ class ClaudePipeline:
             if data.get('_validation', {}).get('reliability') == 'LOW':
                 continue  # skip LOW-reliability entries from discovery
             tool = _detect_tool(data)
+            if not _is_current(tool, data.get('prompt_version'), data.get('model_version')):
+                continue
             cards.extend(_extract_cards(data.get('reference', '') or data.get('book', '') or filename[:-5][:32], data,
-                                        min_confidence, tool=tool))
+                                        min_confidence, tool=tool,
+                                        prompt_version=data.get('prompt_version', ''),
+                                        model_version=data.get('model_version', '')))
 
         return sorted(cards, key=lambda c: c['confidence'],
                       reverse=True)[:limit]
@@ -792,14 +878,14 @@ class ClaudePipeline:
     # ── Analysis ───────────────────────────────────────────────────────────
 
     def analyze_backtranslation(self, reference: str, lxx_text: str,
-                                mt_text: str) -> dict:
+                                mt_text: str, dss_text: str = '') -> dict:
         """Return back-translation (Vorlage reconstruction) analysis.
 
         Returns dict with 'reconstructed_words', 'summary_technical', etc.
         On error: returns {'error': ..., 'reconstructed_words': [], ...}.
         """
         model          = DIVERGENCE_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['backtranslation']
         tool           = 'backtranslation'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -812,7 +898,6 @@ class ClaudePipeline:
                 'reconstructed_words': [],
                 'summary_technical': '',
                 'summary_plain': '',
-                'overall_confidence': 0.0,
                 'bibcrit_assessment': {'title': '', 'reasoning': '', 'plain': '', 'confidence': 0.0},
             }
 
@@ -826,7 +911,6 @@ class ClaudePipeline:
                 'reconstructed_words': [],
                 'summary_technical': '',
                 'summary_plain': '',
-                'overall_confidence': 0.0,
                 'bibcrit_assessment': {'title': '', 'reasoning': '', 'plain': '', 'confidence': 0.0},
             }
 
@@ -836,6 +920,7 @@ class ClaudePipeline:
             .replace('{{REFERENCE}}', reference)
             .replace('{{LXX_TEXT}}', lxx_text)
             .replace('{{MT_TEXT}}',  mt_text)
+            .replace('{{DSS_TEXT}}', dss_text or '(none)')
         ) if template else (
             f'Reference: {reference}\nLXX: {lxx_text}\nMT: {mt_text}\n'
             'Reconstruct the Hebrew Vorlage. Return JSON with reconstructed_words array.'
@@ -859,14 +944,15 @@ class ClaudePipeline:
         self.save_cache(reference, tool, prompt_version, model, data)
         return data
 
-    def stream_backtranslation(self, reference: str, lxx_text: str, mt_text: str):
+    def stream_backtranslation(self, reference: str, lxx_text: str, mt_text: str,
+                               dss_text: str = ''):
         """Streaming version of analyze_backtranslation().
 
         Yields (key, value) pairs as each JSON section completes,
         followed by a final epilogue: ``(None, final_result_dict)``.
         """
         model          = DIVERGENCE_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['backtranslation']
         tool           = 'backtranslation'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -892,6 +978,7 @@ class ClaudePipeline:
             .replace('{{REFERENCE}}', reference)
             .replace('{{LXX_TEXT}}', lxx_text)
             .replace('{{MT_TEXT}}',  mt_text)
+            .replace('{{DSS_TEXT}}', dss_text or '(none)')
         ) if template else (
             f'Reference: {reference}\nLXX: {lxx_text}\nMT: {mt_text}\n'
             'Reconstruct the Hebrew Vorlage. Return JSON with reconstructed_words array.'
@@ -925,14 +1012,15 @@ class ClaudePipeline:
         else:
             yield None, (sections if sections else data)
 
-    def analyze_scribal(self, book_name: str, sample_passages: str) -> dict:
+    def analyze_scribal(self, book_name: str, sample_passages: str, measures_text: str = '') -> dict:
         """Return scribal tendency profile for an LXX book.
 
-        Returns dict with 'translator_profile', 'dimensions', etc.
-        On error: returns {'error': ..., 'translator_profile': {}, 'dimensions': []}.
+        Returns dict with 'translator_name', 'dimensions', etc. The measures are
+        computed in code and merged at serve time.
+        On error: returns {'error': ..., 'dimensions': []}.
         """
         model          = SCRIBAL_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['scribal']
         tool           = 'scribal'
 
         cached = self.get_cached(book_name, tool, prompt_version, model)
@@ -942,7 +1030,7 @@ class ClaudePipeline:
         if not self._client:
             return {
                 'error': 'No API key configured. Set ANTHROPIC_API_KEY environment variable.',
-                'book': book_name, 'translator_name': '', 'translator_profile': {},
+                'book': book_name, 'translator_name': '',
                 'dimensions': [], 'overall_assessment': '', 'overall_plain': '',
                 'bibcrit_assessment': {'title': '', 'reasoning': '', 'plain': '', 'confidence': 0.0},
             }
@@ -954,7 +1042,7 @@ class ClaudePipeline:
                     f"Monthly analysis budget of ${self._cap_usd:.2f} reached. "
                     "Please try again next month or donate to increase the cap."
                 ),
-                'book': book_name, 'translator_name': '', 'translator_profile': {},
+                'book': book_name, 'translator_name': '',
                 'dimensions': [], 'overall_assessment': '', 'overall_plain': '',
                 'bibcrit_assessment': {'title': '', 'reasoning': '', 'plain': '', 'confidence': 0.0},
             }
@@ -964,9 +1052,10 @@ class ClaudePipeline:
             template
             .replace('{{BOOK_NAME}}', book_name)
             .replace('{{SAMPLE_PASSAGES}}', sample_passages)
+            .replace('{{MEASURES}}', measures_text)
         ) if template else (
             f'Book: {book_name}\nSample passages:\n{sample_passages}\n'
-            'Profile this LXX translator. Return JSON with translator_profile and dimensions.'
+            'Describe this LXX translation. Return JSON with dimensions.'
         )
 
         response = self._client.messages.create(
@@ -987,14 +1076,14 @@ class ClaudePipeline:
         self.save_cache(book_name, tool, prompt_version, model, data)
         return data
 
-    def stream_scribal(self, book_name: str, sample_passages: str):
+    def stream_scribal(self, book_name: str, sample_passages: str, measures_text: str = ''):
         """Streaming version of analyze_scribal().
 
         Yields (key, value) pairs as each JSON section completes,
         followed by a final epilogue: ``(None, final_result_dict)``.
         """
         model          = SCRIBAL_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['scribal']
         tool           = 'scribal'
 
         cached = self.get_cached(book_name, tool, prompt_version, model)
@@ -1019,9 +1108,10 @@ class ClaudePipeline:
             template
             .replace('{{BOOK_NAME}}', book_name)
             .replace('{{SAMPLE_PASSAGES}}', sample_passages)
+            .replace('{{MEASURES}}', measures_text)
         ) if template else (
             f'Book: {book_name}\nSample passages:\n{sample_passages}\n'
-            'Profile this LXX translator. Return JSON with translator_profile and dimensions.'
+            'Describe this LXX translation. Return JSON with dimensions.'
         )
 
         sections: dict = {}
@@ -1052,7 +1142,7 @@ class ClaudePipeline:
         else:
             yield None, (sections if sections else data)
 
-    def analyze_numerical(self, reference: str, sp_text: str = '') -> dict:
+    def analyze_numerical(self, reference: str, figures_text: str = '') -> dict:
         """Return numerical discrepancy analysis for a passage.
 
         Returns dict with 'figures', 'systematic_analysis', 'theories', etc.
@@ -1060,7 +1150,7 @@ class ClaudePipeline:
         On error: returns {'error': ..., 'figures': [], 'theories': []}.
         """
         model          = NUMERICAL_MODEL
-        prompt_version = 'v3'
+        prompt_version = PROMPT_VERSIONS['numerical']
         tool           = 'numerical'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -1070,8 +1160,8 @@ class ClaudePipeline:
         if not self._client:
             return {
                 'error': 'No API key configured. Set ANTHROPIC_API_KEY environment variable.',
-                'reference': reference, 'subject': '', 'figures': [],
-                'systematic_analysis': {'is_systematic': False, 'pattern': '', 'pattern_plain': ''},
+                'reference': reference, 'subject': '',
+                'systematic_analysis': {'pattern': '', 'pattern_plain': ''},
                 'theories': [], 'overall_assessment': '', 'overall_plain': '',
                 'bibcrit_assessment': {'title': '', 'reasoning': '', 'plain': '', 'confidence': 0.0},
             }
@@ -1083,21 +1173,14 @@ class ClaudePipeline:
                     f"Monthly analysis budget of ${self._cap_usd:.2f} reached. "
                     "Please try again next month or donate to increase the cap."
                 ),
-                'reference': reference, 'subject': '', 'figures': [],
-                'systematic_analysis': {'is_systematic': False, 'pattern': '', 'pattern_plain': ''},
+                'reference': reference, 'subject': '',
+                'systematic_analysis': {'pattern': '', 'pattern_plain': ''},
                 'theories': [], 'overall_assessment': '', 'overall_plain': '',
                 'bibcrit_assessment': {'title': '', 'reasoning': '', 'plain': '', 'confidence': 0.0},
             }
 
         template = self.load_prompt('numerical', prompt_version)
-        sp_context = (f'\nSamaritan Pentateuch corpus text for this passage:\n{sp_text}\n'
-                      'Use this SP text as ground truth for SP numerical values.\n') if sp_text else ''
-        user_content = (
-            template.replace('{{REFERENCE}}', reference).replace('{{SP_TEXT}}', sp_text)
-        ) if template else (
-            f'Reference: {reference}\n{sp_context}'
-            'Analyze numerical divergences between MT, LXX, and SP. Return JSON.'
-        )
+        user_content = template.replace('{{REFERENCE}}', reference).replace('{{FIGURES}}', figures_text)
 
         response = self._client.messages.create(
             model=model,
@@ -1117,14 +1200,14 @@ class ClaudePipeline:
         self.save_cache(reference, tool, prompt_version, model, data)
         return data
 
-    def stream_numerical(self, reference: str, sp_text: str = ''):
+    def stream_numerical(self, reference: str, figures_text: str = ''):
         """Streaming version of analyze_numerical().
 
         Yields (key, value) pairs as each JSON section completes,
         followed by a final epilogue: ``(None, final_result_dict)``.
         """
         model          = NUMERICAL_MODEL
-        prompt_version = 'v3'
+        prompt_version = PROMPT_VERSIONS['numerical']
         tool           = 'numerical'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -1145,13 +1228,7 @@ class ClaudePipeline:
             return
 
         template = self.load_prompt('numerical', prompt_version)
-        user_content = (
-            template.replace('{{REFERENCE}}', reference).replace('{{SP_TEXT}}', sp_text)
-        ) if template else (
-            f'Reference: {reference}\n'
-            + (f'Samaritan Pentateuch corpus text:\n{sp_text}\n' if sp_text else '')
-            + 'Analyze numerical divergences between MT, LXX, and SP. Return JSON.'
-        )
+        user_content = template.replace('{{REFERENCE}}', reference).replace('{{FIGURES}}', figures_text)
 
         sections: dict = {}
         in_tok = out_tok = 0
@@ -1194,7 +1271,7 @@ class ClaudePipeline:
         On error: returns {'error': ..., 'dss_manuscripts': [], ...}.
         """
         model          = DSS_MODEL
-        prompt_version = 'v11'
+        prompt_version = PROMPT_VERSIONS['dss']
         tool           = 'dss'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -1243,7 +1320,7 @@ class ClaudePipeline:
 
         response = self._client.messages.create(
             model=model,
-            max_tokens=8192,
+            max_tokens=_DSS_MAX_TOKENS,
             system=_DSS_SYSTEM,
             messages=[
                 {'role': 'user',      'content': user_content},
@@ -1261,13 +1338,12 @@ class ClaudePipeline:
         if sp_text and not data.get('sp_witness'):
             data['sp_witness'] = {
                 'present': True,
-                'alignment': 'independent',
-                'alignment_confidence': 0.0,
+                'analysis_missing': True,
                 'sp_text': sp_text,
                 'divergences': [],
                 'overall_note': (
                     'Samaritan Pentateuch text is available for this passage '
-                    'but alignment analysis could not be generated automatically.'
+                    'but analysis could not be generated automatically.'
                 ),
             }
 
@@ -1275,13 +1351,12 @@ class ClaudePipeline:
         if pesh_text and not data.get('pesh_witness'):
             data['pesh_witness'] = {
                 'present': True,
-                'alignment': 'independent',
-                'alignment_confidence': 0.0,
+                'analysis_missing': True,
                 'pesh_text': pesh_text,
                 'divergences': [],
                 'overall_note': (
                     'Peshitta text is available for this passage '
-                    'but alignment analysis could not be generated automatically.'
+                    'but analysis could not be generated automatically.'
                 ),
             }
 
@@ -1289,13 +1364,12 @@ class ClaudePipeline:
         if vul_text and not data.get('vul_witness'):
             data['vul_witness'] = {
                 'present': True,
-                'alignment': 'independent',
-                'alignment_confidence': 0.0,
+                'analysis_missing': True,
                 'vul_text': vul_text,
-                'key_readings': [],
+                'divergences': [],
                 'overall_note': (
                     'Vulgate text is available for this passage '
-                    'but alignment analysis could not be generated automatically.'
+                    'but analysis could not be generated automatically.'
                 ),
             }
 
@@ -1312,7 +1386,7 @@ class ClaudePipeline:
         followed by a final epilogue: ``(None, final_result_dict)``.
         """
         model          = DSS_MODEL
-        prompt_version = 'v11'
+        prompt_version = PROMPT_VERSIONS['dss']
         tool           = 'dss'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -1360,7 +1434,7 @@ class ClaudePipeline:
                 system=_DSS_SYSTEM,
                 user_content=user_content,
                 model=model,
-                max_tokens=8192,
+                max_tokens=_DSS_MAX_TOKENS,
             ):
                 if key is None:
                     in_tok, out_tok, full_text = value
@@ -1379,39 +1453,36 @@ class ClaudePipeline:
         if sp_text and not data.get('sp_witness'):
             data['sp_witness'] = {
                 'present': True,
-                'alignment': 'independent',
-                'alignment_confidence': 0.0,
+                'analysis_missing': True,
                 'sp_text': sp_text,
                 'divergences': [],
                 'overall_note': (
                     'Samaritan Pentateuch text is available for this passage '
-                    'but alignment analysis could not be generated automatically.'
+                    'but analysis could not be generated automatically.'
                 ),
             }
 
         if pesh_text and not data.get('pesh_witness'):
             data['pesh_witness'] = {
                 'present': True,
-                'alignment': 'independent',
-                'alignment_confidence': 0.0,
+                'analysis_missing': True,
                 'pesh_text': pesh_text,
                 'divergences': [],
                 'overall_note': (
                     'Peshitta text is available for this passage '
-                    'but alignment analysis could not be generated automatically.'
+                    'but analysis could not be generated automatically.'
                 ),
             }
 
         if vul_text and not data.get('vul_witness'):
             data['vul_witness'] = {
                 'present': True,
-                'alignment': 'independent',
-                'alignment_confidence': 0.0,
+                'analysis_missing': True,
                 'vul_text': vul_text,
-                'key_readings': [],
+                'divergences': [],
                 'overall_note': (
                     'Vulgate text is available for this passage '
-                    'but alignment analysis could not be generated automatically.'
+                    'but analysis could not be generated automatically.'
                 ),
             }
 
@@ -1423,41 +1494,38 @@ class ClaudePipeline:
             # Ensure witness fallbacks land in partial-sections path too
             if sp_text and not fallback.get('sp_witness'):
                 fallback['sp_witness'] = data.get('sp_witness') or {
-                    'present': True, 'alignment': 'independent',
-                    'alignment_confidence': 0.0, 'sp_text': sp_text,
+                    'present': True, 'analysis_missing': True, 'sp_text': sp_text,
                     'divergences': [], 'overall_note': (
                         'Samaritan Pentateuch text is available for this passage '
-                        'but alignment analysis could not be generated automatically.'
+                        'but analysis could not be generated automatically.'
                     ),
                 }
             if pesh_text and not fallback.get('pesh_witness'):
                 fallback['pesh_witness'] = data.get('pesh_witness') or {
-                    'present': True, 'alignment': 'independent',
-                    'alignment_confidence': 0.0, 'pesh_text': pesh_text,
+                    'present': True, 'analysis_missing': True, 'pesh_text': pesh_text,
                     'divergences': [], 'overall_note': (
                         'Peshitta text is available for this passage '
-                        'but alignment analysis could not be generated automatically.'
+                        'but analysis could not be generated automatically.'
                     ),
                 }
             if vul_text and not fallback.get('vul_witness'):
                 fallback['vul_witness'] = data.get('vul_witness') or {
-                    'present': True, 'alignment': 'independent',
-                    'alignment_confidence': 0.0, 'vul_text': vul_text,
-                    'key_readings': [], 'overall_note': (
+                    'present': True, 'analysis_missing': True, 'vul_text': vul_text,
+                    'divergences': [], 'overall_note': (
                         'Vulgate text is available for this passage '
-                        'but alignment analysis could not be generated automatically.'
+                        'but analysis could not be generated automatically.'
                     ),
                 }
             yield None, fallback
 
-    def analyze_theological(self, reference: str, vul_text: str = '') -> dict:
+    def analyze_theological(self, reference: str, vul_text: str = '', texts: dict = None) -> dict:
         """Return theologically motivated revision analysis for a book or passage.
 
         Returns dict with 'revisions', 'summary', 'overall_assessment', etc.
         On error: returns {'error': ..., 'revisions': [], ...}.
         """
         model          = THEOLOGICAL_MODEL
-        prompt_version = 'v2'
+        prompt_version = PROMPT_VERSIONS['theological']
         tool           = 'theological'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -1489,6 +1557,11 @@ class ClaudePipeline:
             template
             .replace('{{REFERENCE}}', reference)
             .replace('{{VUL_TEXT}}',  vul_text)
+            .replace('{{MT_TEXT}}',   (texts or {}).get('mt', ''))
+            .replace('{{LXX_TEXT}}',  (texts or {}).get('lxx', ''))
+            .replace('{{TARG_TEXT}}', (texts or {}).get('targ', ''))
+            .replace('{{PESH_TEXT}}', (texts or {}).get('pesh', ''))
+            .replace('{{SP_TEXT}}',   (texts or {}).get('sp', ''))
         ) if template else (
             f'Reference: {reference}\nVulgate: {vul_text or "(not loaded)"}\n'
             'Identify theologically motivated textual changes. Return JSON with revisions array.'
@@ -1512,7 +1585,7 @@ class ClaudePipeline:
         self.save_cache(reference, tool, prompt_version, model, data)
         return data
 
-    def stream_theological(self, reference: str, vul_text: str = ''):
+    def stream_theological(self, reference: str, vul_text: str = '', texts: dict = None):
         """Streaming version of analyze_theological().
 
         Yields (key, value) pairs as each JSON section completes,
@@ -1521,7 +1594,7 @@ class ClaudePipeline:
         Caches the complete result internally.
         """
         model          = THEOLOGICAL_MODEL
-        prompt_version = 'v2'
+        prompt_version = PROMPT_VERSIONS['theological']
         tool           = 'theological'
 
         # Cache hit: yield sections then epilogue
@@ -1547,6 +1620,11 @@ class ClaudePipeline:
             template
             .replace('{{REFERENCE}}', reference)
             .replace('{{VUL_TEXT}}', vul_text)
+            .replace('{{MT_TEXT}}',   (texts or {}).get('mt', ''))
+            .replace('{{LXX_TEXT}}',  (texts or {}).get('lxx', ''))
+            .replace('{{TARG_TEXT}}', (texts or {}).get('targ', ''))
+            .replace('{{PESH_TEXT}}', (texts or {}).get('pesh', ''))
+            .replace('{{SP_TEXT}}',   (texts or {}).get('sp', ''))
         ) if template else (
             f'Reference: {reference}\nVulgate: {vul_text or "(not loaded)"}\n'
             'Identify theologically motivated textual changes. Return JSON.'
@@ -1582,7 +1660,8 @@ class ClaudePipeline:
             # Fallback: reconstruct from yielded sections
             yield None, (sections if sections else data)
 
-    def analyze_patristic(self, reference: str, gnt_text: str = '') -> dict:
+    def analyze_patristic(self, reference: str, gnt_text: str = '',
+                          mt_text: str = '', lxx_text: str = '') -> dict:
         """Return patristic citation analysis for a passage.
 
         Returns dict with 'citations', 'transmission_synthesis', etc.
@@ -1590,7 +1669,7 @@ class ClaudePipeline:
         On error: returns {'error': ..., 'citations': [], ...}.
         """
         model          = PATRISTIC_MODEL
-        prompt_version = 'v3'
+        prompt_version = PROMPT_VERSIONS['patristic']
         tool           = 'patristic'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -1622,7 +1701,8 @@ class ClaudePipeline:
                     'Use this as the reference text when comparing Father citations for this NT passage.\n'
                    ) if gnt_text else ''
         user_content = (
-            template.replace('{{REFERENCE}}', reference).replace('{{GNT_TEXT}}', gnt_text)
+            template.replace('{{REFERENCE}}', reference).replace('{{GNT_TEXT}}', gnt_text or '(none)')
+            .replace('{{MT_TEXT}}', mt_text or '(none)').replace('{{LXX_TEXT}}', lxx_text or '(none)')
         ) if template else (
             f'Reference: {reference}\n{gnt_line}'
             'Trace patristic citations and text forms. Return JSON with citations array.'
@@ -1646,14 +1726,15 @@ class ClaudePipeline:
         self.save_cache(reference, tool, prompt_version, model, data)
         return data
 
-    def stream_patristic(self, reference: str, gnt_text: str = ''):
+    def stream_patristic(self, reference: str, gnt_text: str = '',
+                         mt_text: str = '', lxx_text: str = ''):
         """Streaming version of analyze_patristic().
 
         Yields (key, value) pairs as each JSON section completes,
         followed by a final epilogue: ``(None, final_result_dict)``.
         """
         model          = PATRISTIC_MODEL
-        prompt_version = 'v3'
+        prompt_version = PROMPT_VERSIONS['patristic']
         tool           = 'patristic'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -1675,7 +1756,8 @@ class ClaudePipeline:
 
         template = self.load_prompt('patristic', prompt_version)
         user_content = (
-            template.replace('{{REFERENCE}}', reference).replace('{{GNT_TEXT}}', gnt_text)
+            template.replace('{{REFERENCE}}', reference).replace('{{GNT_TEXT}}', gnt_text or '(none)')
+            .replace('{{MT_TEXT}}', mt_text or '(none)').replace('{{LXX_TEXT}}', lxx_text or '(none)')
         ) if template else (
             f'Reference: {reference}\n'
             + (f'GNT (SBLGNT) corpus text: {gnt_text}\n' if gnt_text else '')
@@ -1710,14 +1792,18 @@ class ClaudePipeline:
         else:
             yield None, (sections if sections else data)
 
-    def analyze_genealogy(self, book: str, vul_text: str = '') -> dict:
-        """Return manuscript transmission genealogy (stemma) for a biblical book.
+    def analyze_genealogy(self, book: str, vul_text: str = '',
+                          graph_text: str = '', dss_sigla: str = '') -> dict:
+        """Return the model's commentary on the fixed transmission graph of a book.
 
-        Returns dict with 'stemma_nodes', 'stemma_edges', 'key_divergences', etc.
-        On error: returns {'error': ..., 'stemma_nodes': [], 'stemma_edges': [], ...}.
+        The graph itself is built in code (biblical_core.genealogy_graph) and
+        merged at serve time; graph_text is its listing for the prompt.
+        Returns dict with 'archetype_description', 'key_divergences',
+        'transmission_narrative', 'transmission_plain', 'graph_comments',
+        'proposed_edges', 'bibcrit_assessment'.
         """
         model          = GENEALOGY_MODEL
-        prompt_version = 'v3'
+        prompt_version = PROMPT_VERSIONS['genealogy']
         tool           = 'genealogy'
 
         cached = self.get_cached(book, tool, prompt_version, model)
@@ -1727,9 +1813,9 @@ class ClaudePipeline:
         if not self._client:
             return {
                 'error': 'No API key configured. Set ANTHROPIC_API_KEY environment variable.',
-                'book': book, 'stemma_nodes': [], 'stemma_edges': [],
-                'key_divergences': [], 'transmission_narrative': '',
+                'book': book, 'key_divergences': [], 'transmission_narrative': '',
                 'transmission_plain': '', 'archetype_description': '',
+                'graph_comments': [], 'proposed_edges': [],
                 'bibcrit_assessment': {'title': '', 'plain': '', 'confidence': 0.0},
             }
 
@@ -1740,20 +1826,27 @@ class ClaudePipeline:
                     f"Monthly analysis budget of ${self._cap_usd:.2f} reached. "
                     "Please try again next month or donate to increase the cap."
                 ),
-                'book': book, 'stemma_nodes': [], 'stemma_edges': [],
-                'key_divergences': [], 'transmission_narrative': '',
+                'book': book, 'key_divergences': [], 'transmission_narrative': '',
                 'transmission_plain': '', 'archetype_description': '',
+                'graph_comments': [], 'proposed_edges': [],
                 'bibcrit_assessment': {'title': '', 'plain': '', 'confidence': 0.0},
             }
 
+        if not graph_text:
+            from biblical_core.genealogy_graph import build_graph, graph_for_prompt
+            graph_text = graph_for_prompt(build_graph(book))
         template = self.load_prompt('genealogy', prompt_version)
         user_content = (
             template
-            .replace('{{BOOK}}',     book)
-            .replace('{{VUL_TEXT}}', vul_text)
+            .replace('{{BOOK}}',      book)
+            .replace('{{GRAPH}}',     graph_text)
+            .replace('{{DSS_SIGLA}}', dss_sigla or 'none')
+            .replace('{{VUL_TEXT}}',  vul_text)
         ) if template else (
-            f'Book: {book}\nVulgate sample: {vul_text or "(not loaded)"}\n'
-            'Construct a manuscript transmission genealogy (stemma). Return JSON with stemma_nodes and stemma_edges arrays.'
+            f'Book: {book}\nFixed transmission graph:\n{graph_text}\n'
+            'Write commentary on this graph without redrawing it. Return JSON with '
+            'archetype_description, key_divergences, transmission_narrative, '
+            'transmission_plain, graph_comments, proposed_edges, bibcrit_assessment.'
         )
 
         response = self._client.messages.create(
@@ -1771,18 +1864,19 @@ class ClaudePipeline:
 
         raw  = response.content[0].text
         data = _parse_json_response(raw)
-        data['discovery_ready'] = True
-        self.save_cache(book, tool, prompt_version, model, data)
+        if 'parse_error' not in data:
+            self.save_cache(book, tool, prompt_version, model, data)
         return data
 
-    def stream_genealogy(self, book: str, vul_text: str = ''):
+    def stream_genealogy(self, book: str, vul_text: str = '',
+                         graph_text: str = '', dss_sigla: str = ''):
         """Streaming version of analyze_genealogy().
 
         Yields (key, value) pairs as each JSON section completes,
         followed by a final epilogue: ``(None, final_result_dict)``.
         """
         model          = GENEALOGY_MODEL
-        prompt_version = 'v3'
+        prompt_version = PROMPT_VERSIONS['genealogy']
         tool           = 'genealogy'
 
         cached = self.get_cached(book, tool, prompt_version, model)
@@ -1802,14 +1896,21 @@ class ClaudePipeline:
             yield None, {'error': 'Monthly budget reached.'}
             return
 
+        if not graph_text:
+            from biblical_core.genealogy_graph import build_graph, graph_for_prompt
+            graph_text = graph_for_prompt(build_graph(book))
         template = self.load_prompt('genealogy', prompt_version)
         user_content = (
             template
-            .replace('{{BOOK}}',     book)
-            .replace('{{VUL_TEXT}}', vul_text)
+            .replace('{{BOOK}}',      book)
+            .replace('{{GRAPH}}',     graph_text)
+            .replace('{{DSS_SIGLA}}', dss_sigla or 'none')
+            .replace('{{VUL_TEXT}}',  vul_text)
         ) if template else (
-            f'Book: {book}\nVulgate sample: {vul_text or "(not loaded)"}\n'
-            'Construct a manuscript transmission genealogy (stemma). Return JSON with stemma_nodes and stemma_edges arrays.'
+            f'Book: {book}\nFixed transmission graph:\n{graph_text}\n'
+            'Write commentary on this graph without redrawing it. Return JSON with '
+            'archetype_description, key_divergences, transmission_narrative, '
+            'transmission_plain, graph_comments, proposed_edges, bibcrit_assessment.'
         )
 
         sections: dict = {}
@@ -1834,14 +1935,11 @@ class ClaudePipeline:
             self.record_spend(in_tok * _SONNET_COST_IN + out_tok * _SONNET_COST_OUT)
 
         data = _parse_json_response(full_text)
-        data['discovery_ready'] = True
         if 'parse_error' not in data:
             self.save_cache(book, tool, prompt_version, model, data)
             yield None, data
         else:
-            fallback = sections if sections else data
-            fallback['discovery_ready'] = True
-            yield None, fallback
+            yield None, (sections if sections else data)
 
     def analyze_targum(self, reference: str, mt_text: str = '',
                        lxx_text: str = '', targ_text: str = '',
@@ -1853,7 +1951,7 @@ class ClaudePipeline:
         On error: returns {'error': ..., 'synthesis': '', ...}.
         """
         model          = TARGUM_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['targum']
         tool           = 'targum'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -1944,7 +2042,7 @@ class ClaudePipeline:
         No JSON parse retry — if parse fails, result is not cached.
         """
         model          = TARGUM_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['targum']
         tool           = 'targum'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -2012,11 +2110,12 @@ class ClaudePipeline:
         """Return NT textual tradition analysis for a New Testament passage.
 
         Uses SBLGNT corpus data where available.
-        Returns dict with 'text_basis', 'manuscript_families', 'metzger_rating', etc.
+        Returns dict with 'text_basis', 'witness_groups', 'other_witnesses',
+        'text_stability', etc.
         On error: returns {'error': ..., 'synthesis': '', ...}.
         """
         model          = NT_TEXT_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['nt_text']
         tool           = 'nt_text'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -2026,11 +2125,11 @@ class ClaudePipeline:
         if not self._client:
             return {
                 'error': 'No API key configured. Set ANTHROPIC_API_KEY environment variable.',
-                'reference': reference, 'text_basis': {}, 'manuscript_families': {},
-                'metzger_rating': {}, 'variant_register': [], 'disputed_passage': None,
+                'reference': reference, 'text_basis': {}, 'witness_groups': {},
+                'other_witnesses': [], 'text_stability': {}, 'variant_register': [],
+                'disputed_passage': None,
                 'synthesis': '',
                 'assessment': {'title': '', 'reasoning': '', 'plain': '', 'confidence': 0.0, 'recommended_reading': '', 'open_questions': ''},
-                'citations': {'sbl': '', 'bibtex': ''},
             }
 
         budget = self.get_budget()
@@ -2040,11 +2139,11 @@ class ClaudePipeline:
                     f"Monthly analysis budget of ${self._cap_usd:.2f} reached. "
                     "Please try again next month or donate to increase the cap."
                 ),
-                'reference': reference, 'text_basis': {}, 'manuscript_families': {},
-                'metzger_rating': {}, 'variant_register': [], 'disputed_passage': None,
+                'reference': reference, 'text_basis': {}, 'witness_groups': {},
+                'other_witnesses': [], 'text_stability': {}, 'variant_register': [],
+                'disputed_passage': None,
                 'synthesis': '',
                 'assessment': {'title': '', 'reasoning': '', 'plain': '', 'confidence': 0.0, 'recommended_reading': '', 'open_questions': ''},
-                'citations': {'sbl': '', 'bibtex': ''},
             }
 
         template = self.load_prompt('nt_text', prompt_version)
@@ -2054,8 +2153,9 @@ class ClaudePipeline:
             .replace('{{GNT_TEXT}}',  gnt_text)
         ) if template else (
             f'Reference: {reference}\nGNT: {gnt_text or "(not available)"}\n'
-            'Analyze NT textual tradition. Return JSON with text_basis, manuscript_families, '
-            'metzger_rating, variant_register, disputed_passage, synthesis, assessment, citations.'
+            'Analyze NT textual tradition. Return JSON with text_basis, witness_groups, '
+            'other_witnesses, text_stability, variant_register, disputed_passage, synthesis, '
+            'assessment.'
         )
 
         response = self._client.messages.create(
@@ -2086,6 +2186,8 @@ class ClaudePipeline:
             if 'parse_error' not in data2:
                 data = data2
 
+        if _breaks_caesarean_rule(data):
+            return {'rule_violation': 'caesarean'}
         if 'parse_error' not in data:
             self.save_cache(reference, tool, prompt_version, model, data)
         return data
@@ -2099,7 +2201,7 @@ class ClaudePipeline:
         On error: returns a populated empty-shape dict.
         """
         model          = LXX_MS_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['lxx_ms_variants']
         tool           = 'lxx_ms_variants'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -2127,6 +2229,7 @@ class ClaudePipeline:
             template
             .replace('{{REFERENCE}}', reference)
             .replace('{{LXX_TEXT}}',  lxx_text)
+            .replace('{{COVERAGE}}',  coverage_for_prompt(reference))
         ) if template else (
             f'Reference: {reference}\nLXX: {lxx_text or "(not available)"}\n'
             'Analyze LXX manuscript divergences among B, Aleph, A. Return JSON with '
@@ -2174,7 +2277,7 @@ class ClaudePipeline:
         On error: returns {'error': ..., 'synthesis': '', 'allusions': [], ...}.
         """
         model          = STL_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['stl']
         tool           = 'stl'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -2258,7 +2361,7 @@ class ClaudePipeline:
         No JSON parse retry — if parse fails, result is not cached.
         """
         model          = STL_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['stl']
         tool           = 'stl'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -2325,7 +2428,7 @@ class ClaudePipeline:
         No JSON parse retry — if parse fails, result is not cached.
         """
         model          = NT_TEXT_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['nt_text']
         tool           = 'nt_text'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -2340,11 +2443,6 @@ class ClaudePipeline:
             yield None, {'error': 'No API key configured.'}
             return
 
-        budget = self.get_budget()
-        if budget['spend_usd'] >= self._cap_usd:
-            yield None, {'error': 'Monthly budget reached.'}
-            return
-
         template = self.load_prompt('nt_text', prompt_version)
         user_content = (
             template
@@ -2352,37 +2450,47 @@ class ClaudePipeline:
             .replace('{{GNT_TEXT}}',  gnt_text)
         ) if template else (
             f'Reference: {reference}\nGNT: {gnt_text or "(not available)"}\n'
-            'Analyze NT textual tradition. Return JSON with text_basis, manuscript_families, '
-            'metzger_rating, variant_register, disputed_passage, synthesis, assessment, citations.'
+            'Analyze NT textual tradition. Return JSON with text_basis, witness_groups, '
+            'other_witnesses, text_stability, variant_register, disputed_passage, synthesis, '
+            'assessment.'
         )
 
-        sections: dict = {}
-        in_tok = out_tok = 0
-        full_text = '{'   # safe default if _call_streaming drops its terminal yield
-        try:
-            for key, value in self._call_streaming(
-                system=_NT_TEXT_SYSTEM,
-                user_content=user_content,
-                model=model,
-                max_tokens=8192,
-            ):
-                if key is None:
-                    in_tok, out_tok, full_text = value
-                else:
-                    sections[key] = value
-                    yield key, value
-        except Exception as exc:
-            yield None, {'error': str(exc)}
-            return
-        finally:
-            self.record_spend(in_tok * _SONNET_COST_IN + out_tok * _SONNET_COST_OUT)
+        for attempt in range(2):
+            if self.get_budget()['spend_usd'] >= self._cap_usd:
+                yield None, {'error': 'Monthly budget reached.'}
+                return
 
-        data = _parse_json_response(full_text)
-        if 'parse_error' not in data:
-            self.save_cache(reference, tool, prompt_version, model, data)
-            yield None, data
-        else:
-            yield None, (sections if sections else data)
+            sections: dict = {}
+            in_tok = out_tok = 0
+            full_text = '{'   # safe default if _call_streaming drops its terminal yield
+            try:
+                for key, value in self._call_streaming(
+                    system=_NT_TEXT_SYSTEM,
+                    user_content=user_content + (_CAESAREAN_CORRECTION if attempt else ''),
+                    model=model,
+                    max_tokens=8192,
+                ):
+                    if key is None:
+                        in_tok, out_tok, full_text = value
+                    elif not _breaks_caesarean_rule({key: value}):
+                        sections[key] = value
+                        yield key, value
+            except Exception as exc:
+                yield None, {'error': str(exc)}
+                return
+            finally:
+                self.record_spend(in_tok * _SONNET_COST_IN + out_tok * _SONNET_COST_OUT)
+
+            data = _parse_json_response(full_text)
+            if 'parse_error' in data:
+                yield None, (sections if sections else data)
+                return
+            if not _breaks_caesarean_rule(data):
+                self.save_cache(reference, tool, prompt_version, model, data)
+                yield None, data
+                return
+
+        yield None, {'rule_violation': 'caesarean'}
 
     def stream_lxx_ms(self, reference: str, lxx_text: str = ''):
         """Streaming version of analyze_lxx_ms().
@@ -2392,7 +2500,7 @@ class ClaudePipeline:
         No JSON parse retry — if parse fails, result is not cached.
         """
         model          = LXX_MS_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['lxx_ms_variants']
         tool           = 'lxx_ms_variants'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -2417,6 +2525,7 @@ class ClaudePipeline:
             template
             .replace('{{REFERENCE}}', reference)
             .replace('{{LXX_TEXT}}',  lxx_text)
+            .replace('{{COVERAGE}}',  coverage_for_prompt(reference))
         ) if template else (
             f'Reference: {reference}\nLXX: {lxx_text or "(not available)"}\n'
             'Analyze LXX manuscript divergences among B, Aleph, A. Return JSON with '
@@ -2452,14 +2561,14 @@ class ClaudePipeline:
             yield None, (sections if sections else data)
 
     def analyze_divergence(self, reference: str, mt_text: str,
-                           lxx_text: str) -> dict:
+                           lxx_text: str, dss_text: str = '(none)') -> dict:
         """Return divergence analysis. Checks cache first.
 
         Returns dict with 'divergences', 'summary_technical', 'summary_plain'.
         On error (no API key, budget exceeded, parse failure): returns {'error': ..., 'divergences': []}.
         """
         model = DIVERGENCE_MODEL
-        prompt_version = 'v2'
+        prompt_version = PROMPT_VERSIONS['divergence']
 
         cached = self.get_cached(reference, 'divergence', prompt_version, model)
         if cached:
@@ -2491,6 +2600,7 @@ class ClaudePipeline:
             .replace('{{REFERENCE}}', reference)
             .replace('{{MT_TEXT}}', mt_text)
             .replace('{{LXX_TEXT}}', lxx_text)
+            .replace('{{DSS_TEXT}}', dss_text)
         ) if template else (
             f'Reference: {reference}\nMT: {mt_text}\nLXX: {lxx_text}\n'
             'Analyze divergences. Return JSON with divergences array.'
@@ -2514,14 +2624,15 @@ class ClaudePipeline:
         self.save_cache(reference, 'divergence', prompt_version, model, data)
         return data
 
-    def stream_divergence(self, reference: str, mt_text: str, lxx_text: str):
+    def stream_divergence(self, reference: str, mt_text: str, lxx_text: str,
+                          dss_text: str = '(none)'):
         """Streaming version of analyze_divergence().
 
         Yields (key, value) pairs as each JSON section completes,
         followed by a final epilogue: ``(None, final_result_dict)``.
         """
         model          = DIVERGENCE_MODEL
-        prompt_version = 'v2'
+        prompt_version = PROMPT_VERSIONS['divergence']
         tool           = 'divergence'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -2547,6 +2658,7 @@ class ClaudePipeline:
             .replace('{{REFERENCE}}', reference)
             .replace('{{MT_TEXT}}', mt_text)
             .replace('{{LXX_TEXT}}', lxx_text)
+            .replace('{{DSS_TEXT}}', dss_text)
         ) if template else (
             f'Reference: {reference}\nMT: {mt_text}\nLXX: {lxx_text}\n'
             'Analyze divergences. Return JSON with divergences array.'
@@ -2587,11 +2699,9 @@ class ClaudePipeline:
 
         Returns dict with 'allusions', 'summary_technical', 'summary_plain', 'bibcrit_hypothesis'.
         On error: returns {'error': ..., 'allusions': []}.
-
-        prompt_version='v1' — keep in sync with _NT_OT_PROMPT in blueprints/textual.py.
         """
         model          = NT_OT_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['nt_ot']
         tool           = 'nt_ot'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -2645,6 +2755,32 @@ class ClaudePipeline:
         self.save_cache(reference, tool, prompt_version, model, data)
         return data
 
+    def identify_ot_references(self, reference: str, nt_text: str = '') -> list:
+        """First pass for NT-OT: which Old Testament passages does this NT passage use?
+
+        Lets the main call compare against corpus text. Returns [] on any failure,
+        and the main call then says the texts are missing.
+        """
+        if not self._client or self.get_budget()['spend_usd'] >= self._cap_usd:
+            return []
+        response = self._client.messages.create(
+            model=NT_OT_MODEL,
+            max_tokens=400,
+            system='Return ONLY raw JSON. The response must start with { and end with }.',
+            messages=[{'role': 'user', 'content': (
+                f'NT passage: {reference}\nText: {nt_text}\n\n'
+                'List the Old Testament passages this text cites or clearly alludes to. '
+                'Do not list a passage on shared subject matter alone. Use full English book names and '
+                'Hebrew verse numbering (e.g. "Isaiah 40:3", "Psalm 110:1"). At most 8. '
+                'Return {"ot_references": ["..."]}, with an empty list if there are none.'
+            )}],
+        )
+        self.record_spend(response.usage.input_tokens * _SONNET_COST_IN +
+                          response.usage.output_tokens * _SONNET_COST_OUT)
+        data = _parse_json_response(response.content[0].text)
+        refs = data.get('ot_references') if isinstance(data, dict) else None
+        return [r for r in refs if isinstance(r, str)][:8] if isinstance(refs, list) else []
+
     def stream_nt_ot(self, reference: str, nt_text: str = '',
                      ot_context: str = ''):
         """Streaming version of analyze_nt_ot().
@@ -2653,7 +2789,7 @@ class ClaudePipeline:
         followed by a final epilogue: ``(None, final_result_dict)``.
         """
         model          = NT_OT_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['nt_ot']
         tool           = 'nt_ot'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -2716,13 +2852,12 @@ class ClaudePipeline:
         """Return chiasm/literary structure analysis for a biblical passage.
 
         Returns dict with 'structure_detected', 'elements', 'pivot', 'correspondences',
-        'overall_confidence', 'theological_significance', 'bibcrit_hypothesis'.
+        'theological_significance', 'bibcrit_hypothesis'. The route adds the code's
+        check of the proposal (biblical_core/chiasm_check.py).
         On error: returns {'error': ..., 'elements': []}.
-
-        prompt_version='v1' — keep in sync with _CHIASM_PROMPT in blueprints/literary.py.
         """
         model          = CHIASM_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['chiasm']
         tool           = 'chiasm'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -2733,9 +2868,9 @@ class ClaudePipeline:
             return {
                 'error': 'No API key configured. Set ANTHROPIC_API_KEY environment variable.',
                 'elements': [], 'structure_detected': False, 'structure_type': 'none',
-                'pivot': None, 'correspondences': [], 'overall_confidence': 0.0,
+                'pivot': None, 'correspondences': [],
                 'theological_significance': '', 'scholarly_citations': '',
-                'bibcrit_hypothesis': {'title': '', 'reasoning': '', 'confidence': 0.0},
+                'bibcrit_hypothesis': None,
             }
 
         budget = self.get_budget()
@@ -2746,9 +2881,9 @@ class ClaudePipeline:
                     "Please try again next month or donate to increase the cap."
                 ),
                 'elements': [], 'structure_detected': False, 'structure_type': 'none',
-                'pivot': None, 'correspondences': [], 'overall_confidence': 0.0,
+                'pivot': None, 'correspondences': [],
                 'theological_significance': '', 'scholarly_citations': '',
-                'bibcrit_hypothesis': {'title': '', 'reasoning': '', 'confidence': 0.0},
+                'bibcrit_hypothesis': None,
             }
 
         template = self.load_prompt('chiasm', prompt_version)
@@ -2776,6 +2911,7 @@ class ClaudePipeline:
 
         raw  = response.content[0].text
         data = _parse_json_response(raw)
+        data.pop('discovery_ready', None)   # never the model's call
         self.save_cache(reference, tool, prompt_version, model, data)
         return data
 
@@ -2786,7 +2922,7 @@ class ClaudePipeline:
         followed by a final epilogue: ``(None, final_result_dict)``.
         """
         model          = CHIASM_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['chiasm']
         tool           = 'chiasm'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -2838,6 +2974,7 @@ class ClaudePipeline:
             self.record_spend(in_tok * _SONNET_COST_IN + out_tok * _SONNET_COST_OUT)
 
         data = _parse_json_response(full_text)
+        data.pop('discovery_ready', None)   # never the model's call
         if 'parse_error' not in data:
             self.save_cache(reference, tool, prompt_version, model, data)
             yield None, data
@@ -2845,16 +2982,15 @@ class ClaudePipeline:
             yield None, (sections if sections else data)
 
     def analyze_source(self, reference: str, mt_text: str = '') -> dict:
-        """Return source-critical analysis (J/E/D/P) for a biblical passage.
+        """Return a Pentateuchal source and redaction analysis for a passage.
 
-        Returns dict with 'source_units', 'doublets', 'competing_positions',
-        'synthesis', 'bibcrit_hypothesis'.
-        On error: returns {'error': ..., 'source_units': []}.
-
-        prompt_version='v1' — keep in sync with _SOURCE_PROMPT in blueprints/literary.py.
+        Returns dict with 'observations', three parallel 'readings'
+        (documentary, supplementary, compositional), 'points_of_disagreement',
+        'contested_criteria', 'synthesis', 'bibcrit_hypothesis'.
+        On error: returns {'error': ..., 'readings': []}.
         """
         model          = SOURCE_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['source']
         tool           = 'source'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -2864,9 +3000,9 @@ class ClaudePipeline:
         if not self._client:
             return {
                 'error': 'No API key configured. Set ANTHROPIC_API_KEY environment variable.',
-                'source_units': [], 'doublets': [], 'competing_positions': [],
-                'framework': 'classic_documentary', 'scope_note': '',
-                'framework_note': '', 'synthesis': '',
+                'scope_note': '', 'observations': [], 'readings': [],
+                'points_of_disagreement': [], 'contested_criteria': None,
+                'synthesis': '',
                 'bibcrit_hypothesis': {'title': '', 'reasoning': '', 'confidence': 0.0},
             }
 
@@ -2877,9 +3013,9 @@ class ClaudePipeline:
                     f"Monthly analysis budget of ${self._cap_usd:.2f} reached. "
                     "Please try again next month or donate to increase the cap."
                 ),
-                'source_units': [], 'doublets': [], 'competing_positions': [],
-                'framework': 'classic_documentary', 'scope_note': '',
-                'framework_note': '', 'synthesis': '',
+                'scope_note': '', 'observations': [], 'readings': [],
+                'points_of_disagreement': [], 'contested_criteria': None,
+                'synthesis': '',
                 'bibcrit_hypothesis': {'title': '', 'reasoning': '', 'confidence': 0.0},
             }
 
@@ -2890,7 +3026,9 @@ class ClaudePipeline:
             .replace('{{MT_TEXT}}', mt_text or '')
         ) if template else (
             f'Passage: {reference}\nMT Text: {mt_text}\n'
-            'Perform source criticism. Return JSON with source_units array.'
+            'Read this passage under the documentary, supplementary and compositional '
+            'models. Return JSON with observations, readings, points_of_disagreement, '
+            'contested_criteria, synthesis, bibcrit_hypothesis.'
         )
 
         response = self._client.messages.create(
@@ -2908,7 +3046,8 @@ class ClaudePipeline:
 
         raw  = response.content[0].text
         data = _parse_json_response(raw)
-        self.save_cache(reference, tool, prompt_version, model, data)
+        if 'parse_error' not in data:
+            self.save_cache(reference, tool, prompt_version, model, data)
         return data
 
     def stream_source(self, reference: str, mt_text: str = ''):
@@ -2918,7 +3057,7 @@ class ClaudePipeline:
         followed by a final epilogue: ``(None, final_result_dict)``.
         """
         model          = SOURCE_MODEL
-        prompt_version = 'v1'
+        prompt_version = PROMPT_VERSIONS['source']
         tool           = 'source'
 
         cached = self.get_cached(reference, tool, prompt_version, model)
@@ -2945,7 +3084,9 @@ class ClaudePipeline:
             .replace('{{MT_TEXT}}', mt_text or '')
         ) if template else (
             f'Passage: {reference}\nMT Text: {mt_text}\n'
-            'Perform source criticism. Return JSON with source_units array.'
+            'Read this passage under the documentary, supplementary and compositional '
+            'models. Return JSON with observations, readings, points_of_disagreement, '
+            'contested_criteria, synthesis, bibcrit_hypothesis.'
         )
 
         sections: dict = {}
@@ -2982,22 +3123,60 @@ _DISCOVERY_TYPES = {'translation_idiom', 'different_vorlage', 'theological_tende
 
 
 def _detect_tool(data: dict) -> str:
+    # Disk rows have no tool field, so the tool is read from the row's shape.
+    if 'witnesses' in data and 'divergences' in data: return 'lxx_ms_variants'
     if 'divergences' in data:         return 'divergence'
     if 'revisions' in data:           return 'theological'
     if 'dss_manuscripts' in data:     return 'dss'
     if 'back_translations' in data:   return 'backtranslation'
+    if 'reconstructed_words' in data: return 'backtranslation'
     if 'figures' in data:             return 'numerical'
+    if 'theories' in data:            return 'numerical'
+    if 'structure_detected' in data:  return 'chiasm'
+    if 'readings' in data:            return 'source'
+    if 'directionality_summary' in data: return 'stl'
+    if 'allusions' in data:           return 'nt_ot'
     if 'dimensions' in data:          return 'scribal'
     if 'rendering_fidelity' in data:  return 'targum'
-    if 'metzger_rating' in data:      return 'nt_text'
+    if 'witness_groups' in data:      return 'nt_text'
+    if 'metzger_rating' in data:      return 'nt_text'   # legacy nt_text v1
     if 'citations' in data:           return 'patristic'
     if 'stemma_nodes' in data:        return 'genealogy'
+    if 'proposed_edges' in data:      return 'genealogy'
     return 'divergence'
 
 
+def current_rows_filter() -> str:
+    """Supabase filter matching rows made with each tool's current prompt and model."""
+    return ','.join(f'and(tool.eq.{t},prompt_version.eq.{v},model_version.eq.{TOOL_MODELS[t]})'
+                    for t, v in PROMPT_VERSIONS.items())
+
+
+def _is_current(tool, prompt_version, model_version) -> bool:
+    """True if a cached analysis was made with the tool's current prompt and model."""
+    return (tool in PROMPT_VERSIONS
+            and tool not in DISCOVERY_SUSPENDED
+            and prompt_version == PROMPT_VERSIONS[tool]
+            and model_version == TOOL_MODELS[tool])
+
+
 def _extract_cards(reference: str, data: dict, min_confidence: float,
-                   tool: str = 'divergence') -> list:
-    """Extract discovery cards from a cached analysis dict, for any tool."""
+                   tool: str = 'divergence', prompt_version: str = '',
+                   model_version: str = '') -> list:
+    """Extract discovery cards from a cached analysis dict, for any tool.
+
+    Every card carries the prompt version and model that produced it, so the
+    page can show its provenance.
+    """
+    cards = _extract_cards_for_tool(reference, data, min_confidence, tool)
+    for card in cards:
+        card['prompt_version'] = prompt_version or data.get('prompt_version', '')
+        card['model_version']  = model_version or data.get('model_version', '')
+    return cards
+
+
+def _extract_cards_for_tool(reference: str, data: dict, min_confidence: float,
+                            tool: str) -> list:
     if tool == 'divergence':
         return _extract_cards_divergence(reference, data, min_confidence)
     if tool == 'theological':
@@ -3075,7 +3254,7 @@ def _extract_cards_patristic(reference: str, data: dict, min_confidence: float) 
     conf  = ass.get('confidence', 0) or 0.7
     if not plain or conf < min_confidence:
         return []
-    total = data.get('total_citations_found', 0)
+    total = len(data.get('citations') or [])
     headline = f'{total} patristic citation{"s" if total != 1 else ""}' if total else 'Patristic citations'
     return [{
         'reference':       reference,
@@ -3163,18 +3342,10 @@ def _extract_cards_numerical(reference: str, data: dict, min_confidence: float) 
 
 def _extract_cards_scribal(reference: str, data: dict, min_confidence: float) -> list:
     # reference is actually the book name for scribal
-    summ = data.get('summary_plain', '') or data.get('summary', '')
-    dims = data.get('dimensions', [])
-    if not dims or not summ:
-        return []
-    top = max(dims, key=lambda d: abs(d.get('score', 0) - 0.5), default=None)
-    if not top:
-        return []
-    conf = top.get('confidence', 0) if 'confidence' in top else 0.7
-    if conf < min_confidence:
-        return []
-    plain = top.get('plain_summary', '') or top.get('analysis', '')
-    if not plain:
+    ass = data.get('bibcrit_assessment', {})
+    plain = ass.get('plain', '') or data.get('overall_plain', '')
+    conf  = ass.get('confidence', 0) or 0
+    if not plain or conf < min_confidence:
         return []
     return [{
         'reference':       reference,
@@ -3183,9 +3354,9 @@ def _extract_cards_scribal(reference: str, data: dict, min_confidence: float) ->
         'divergence_type': 'scribal_tendency',
         'mt_word':         '',
         'lxx_word':        '',
-        'headline':        top.get('name', 'Scribal tendency').replace('_', ' ').title(),
+        'headline':        ass.get('title', 'Translation profile'),
         'analysis_plain':  plain,
-        'summary_plain':   summ,
+        'summary_plain':   data.get('overall_plain', ''),
         'confidence':      conf,
         'cached_at':       data.get('cached_at', ''),
         'link':            f'/scribal?book={reference}',
@@ -3195,7 +3366,7 @@ def _extract_cards_scribal(reference: str, data: dict, min_confidence: float) ->
 def _extract_cards_genealogy(reference: str, data: dict, min_confidence: float) -> list:
     ass = data.get('bibcrit_assessment', {})
     plain = ass.get('plain', '') or data.get('transmission_plain', '')
-    conf  = ass.get('confidence', 0) or 0.75
+    conf  = ass.get('confidence', 0) or 0
     if not plain or conf < min_confidence:
         return []
     return [{
@@ -3272,8 +3443,6 @@ def _extract_cards_nt_text(reference: str, data: dict, min_confidence: float) ->
     ass        = data.get('assessment', {})
     conf       = ass.get('confidence', 0) or 0
     synth      = data.get('synthesis', '')
-    raw_rating = data.get('metzger_rating', '')
-    rating     = raw_rating.get('rating', '') if isinstance(raw_rating, dict) else str(raw_rating)
     cards      = []
     for var in data.get('variant_register', []):
         assessment = var.get('assessment', '')
@@ -3304,8 +3473,7 @@ def _extract_cards_nt_text(reference: str, data: dict, min_confidence: float) ->
     if not cards:
         plain = ass.get('plain', '') or synth
         if plain and conf >= min_confidence:
-            headline = (f'Metzger {rating} — {ass.get("title", "NT textual tradition")}'
-                        if rating else ass.get('title', 'NT textual tradition'))
+            headline = ass.get('title', 'NT textual tradition')
             cards.append({
                 'reference':       reference,
                 'tool':            'nt_text',

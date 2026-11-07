@@ -360,8 +360,8 @@
     if (key === 'dss_manuscripts' || key === 'witness_comparison') {
       var rawMs = (key === 'dss_manuscripts') ? data : ((data && data.dss_manuscripts) || data);
       var manuscripts = (rawMs || []).slice().sort(function (a, b) {
-        var aE = (a.verse_present && a.alignment !== 'absent') ? 0 : 1;
-        var bE = (b.verse_present && b.alignment !== 'absent') ? 0 : 1;
+        var aE = a.verse_present ? 0 : 1;
+        var bE = b.verse_present ? 0 : 1;
         if (aE !== bE) return aE - bE;
         // Corpus witnesses before model-supplied ones
         return ((a.source === 'model') ? 1 : 0) - ((b.source === 'model') ? 1 : 0);
@@ -413,8 +413,8 @@
     // Manuscript cards — extant first, absent last
     if (msList) msList.innerHTML = '';
     var manuscripts = (data.dss_manuscripts || []).slice().sort(function (a, b) {
-      var aExtant = (a.verse_present && a.alignment !== 'absent') ? 0 : 1;
-      var bExtant = (b.verse_present && b.alignment !== 'absent') ? 0 : 1;
+      var aExtant = a.verse_present ? 0 : 1;
+      var bExtant = b.verse_present ? 0 : 1;
       if (aExtant !== bExtant) return aExtant - bExtant;
       // Corpus witnesses before model-supplied ones
       return ((a.source === 'model') ? 1 : 0) - ((b.source === 'model') ? 1 : 0);
@@ -531,7 +531,7 @@
 
     // Also pull DSS text from first extant manuscript, SP, and Peshitta
     var dssMs    = (data.dss_manuscripts || []).filter(function(m) {
-      return m.verse_present && m.alignment !== 'absent' && m.dss_text;
+      return m.verse_present && m.dss_text;
     });
     var dssText  = dssMs.length ? dssMs[0].dss_text : '';
     var spText   = (data.sp_witness  && data.sp_witness.present  && data.sp_witness.sp_text)
@@ -580,7 +580,9 @@
     var inner = '';
     if (mt)       inner += rowHtml('Hebrew (MT)',  mt,      'rtl');
     if (lxx)      inner += rowHtml('Greek (LXX)',  lxx,     'ltr');
-    if (dssText)  inner += rowHtml('DSS (' + _esc(dssMs[0].siglum || '1QIsa') + ')', dssText, 'rtl');
+    dssMs.forEach(function(m) {
+      inner += rowHtml('DSS (' + (m.siglum || '') + ')', m.dss_text, 'rtl');
+    });
     if (spText)   inner += rowHtml('Samaritan Pentateuch (SP)', spText, 'rtl');
     if (peshText) inner += rowHtml('Peshitta (Syriac)', peshText, 'rtl');
     body.innerHTML = inner;
@@ -610,11 +612,8 @@
     card.style.maxWidth = '900px';
     card.style.margin = '0 auto 1rem';
 
-    var alignment = ms.alignment || 'absent';
-    var present   = ms.verse_present;
-    var conf      = ms.alignment_confidence || 0;
-    var pct       = Math.round(conf * 100);
-    var confCls   = conf >= 0.75 ? 'badge-high' : conf >= 0.45 ? 'badge-medium' : 'badge-low';
+    var label   = ms.label || 'unclear';
+    var present = ms.verse_present;
 
     var header = document.createElement('div');
     header.className = 'dss-ms-header';
@@ -626,14 +625,14 @@
       (ms.source === 'model'
         ? '<span class="dss-ms-source-badge" title="' + _esc(window.t('dss_model_supplied_tip', 'Supplied from the model’s training, not the project corpus. Not a corpus witness — verify against the critical editions before use.')) + '" style="margin-left:6px;padding:1px 7px;border:1px solid #c47f17;border-radius:10px;background:#fdf3e3;color:#8a5a00;font-size:0.72rem;font-weight:600;white-space:nowrap;vertical-align:middle">' + _esc(window.t('dss_model_supplied_badge', 'model-supplied · verify')) + '</span>'
         : '') +
-      _alignmentBadge(alignment) +
-      (present && conf ? '<span class="conf-badge ' + confCls + '" style="margin-left:4px">' + pct + '%</span>' : '') +
+      _alignmentBadge(label) +
+      (present ? _confBadges(ms) : '') +
       '<span class="dss-ms-toggle">' + (idx === 0 ? '▲' : '▼') + '</span>';
 
     var body = document.createElement('div');
     body.className = 'dss-ms-body' + (idx === 0 ? '' : ' collapsed');
 
-    if (!present || alignment === 'absent') {
+    if (!present || label === 'absent') {
       body.innerHTML = '<p class="dss-absent-note">' + window.t('dss_absent_note', 'This passage is not extant in {siglum}.').replace('{siglum}', _esc(ms.siglum || 'this manuscript')) + '</p>';
     } else {
       var inner = '';
@@ -645,28 +644,8 @@
         inner += '<div class="dss-ms-text">' + _esc(ms.dss_text) + '</div>';
       }
 
-      var divs = ms.divergences || [];
-      if (divs.length) {
-        var hasSP = divs.some(function (d) { return d.sp_reading != null; });
-        inner +=
-          '<table class="dss-div-table"><thead><tr>' +
-          '<th>#</th><th>MT</th><th>LXX</th><th>DSS</th>' +
-          (hasSP ? '<th style="color:var(--sp-color,#2c7c5f)">SP</th>' : '') +
-          '<th>Type</th><th>Implication</th>' +
-          '</tr></thead><tbody>';
-        divs.forEach(function (d) {
-          inner += '<tr>' +
-            '<td>' + _esc(String(d.word_position || '')) + '</td>' +
-            '<td>' + _esc(d.mt_reading  || '—') + '</td>' +
-            '<td>' + _esc(d.lxx_reading || '—') + '</td>' +
-            '<td><strong>' + _esc(d.dss_reading || '—') + '</strong></td>' +
-            (hasSP ? '<td><span style="color:var(--sp-color,#2c7c5f)">' + _esc(d.sp_reading || '—') + '</span></td>' : '') +
-            '<td><span class="theo-type-badge">' + _esc(d.classification || '') + '</span></td>' +
-            '<td>' + _esc(d.textual_implication || '') + '</td>' +
-            '</tr>';
-        });
-        inner += '</tbody></table>';
-      }
+      inner += _variantTable(ms, 'scroll_reading', 'DSS');
+      inner += _mostSignificant(ms);
 
       if (ms.overall_note) {
         inner += '<p class="dss-overall-note">' + _esc(ms.overall_note) + '</p>';
@@ -695,9 +674,6 @@
     card.style.margin = '0 auto 1rem';
     card.style.borderLeft = '3px solid var(--sp-color, #2c7c5f)';
 
-    var conf    = sp.alignment_confidence || 0;
-    var pct     = Math.round(conf * 100);
-    var confCls = conf >= 0.75 ? 'badge-high' : conf >= 0.45 ? 'badge-medium' : 'badge-low';
 
     var header = document.createElement('div');
     header.className = 'dss-ms-header';
@@ -706,8 +682,8 @@
     header.innerHTML =
       '<span class="dss-ms-siglum" style="color:var(--sp-color,#2c7c5f)">SP</span>' +
       '<span class="dss-ms-fullname">Samaritan Pentateuch (Chester Beatty 751)</span>' +
-      _alignmentBadge(sp.alignment || 'independent') +
-      (conf ? '<span class="conf-badge ' + confCls + '" style="margin-left:4px">' + pct + '%</span>' : '') +
+      _alignmentBadge(sp.label) +
+      _confBadges(sp) +
       '<span class="dss-ms-toggle">▲</span>';
 
     var body = document.createElement('div');
@@ -718,28 +694,7 @@
       inner += '<div class="dss-ms-text" style="direction:rtl;text-align:right;font-family:serif;font-size:1.1rem">' + _esc(sp.sp_text) + '</div>';
     }
 
-    var divs = sp.divergences || [];
-    if (divs.length) {
-      inner +=
-        '<table class="dss-div-table"><thead><tr>' +
-        '<th>#</th><th>MT</th><th style="color:var(--sp-color,#2c7c5f)">SP</th>' +
-        '<th>Type</th><th>Implication</th>' +
-        '</tr></thead><tbody>';
-      divs.forEach(function (d) {
-        inner += '<tr>' +
-          '<td>' + _esc(String(d.word_position || '')) + '</td>' +
-          '<td>' + _esc(d.mt_reading  || '—') + '</td>' +
-          '<td><strong style="color:var(--sp-color,#2c7c5f)">' + _esc(d.sp_reading || '—') + '</strong></td>' +
-          '<td><span class="theo-type-badge">' + _esc(d.classification || '') + '</span></td>' +
-          '<td>' + _esc(d.textual_implication || '') + '</td>' +
-          '</tr>';
-      });
-      inner += '</tbody></table>';
-    }
-
-    if (!divs.length && sp.present) {
-      inner += '<p class="dss-overall-note" style="opacity:0.7;font-style:italic">No individual divergences identified for this passage.</p>';
-    }
+    inner += _variantTable(sp, 'sp_reading', 'SP', 'var(--sp-color,#2c7c5f)');
 
     if (sp.overall_note) {
       inner += '<p class="dss-overall-note">' + _safe(sp.overall_note) + '</p>';
@@ -767,9 +722,6 @@
     card.style.margin    = '0 auto 1rem';
     card.style.borderLeft = '3px solid var(--pesh-color, #7B5EA7)';
 
-    var conf    = pesh.alignment_confidence || 0;
-    var pct     = Math.round(conf * 100);
-    var confCls = conf >= 0.75 ? 'badge-high' : conf >= 0.45 ? 'badge-medium' : 'badge-low';
 
     var header = document.createElement('div');
     header.className = 'dss-ms-header';
@@ -778,8 +730,8 @@
     header.innerHTML =
       '<span class="dss-ms-siglum" style="color:var(--pesh-color,#7B5EA7)">PESH</span>' +
       '<span class="dss-ms-fullname">Peshitta (Syriac Old Testament)</span>' +
-      _alignmentBadge(pesh.alignment || 'independent') +
-      (conf ? '<span class="conf-badge ' + confCls + '" style="margin-left:4px">' + pct + '%</span>' : '') +
+      _alignmentBadge(pesh.label) +
+      _confBadges(pesh) +
       '<span class="dss-ms-toggle">▲</span>';
 
     var body = document.createElement('div');
@@ -790,32 +742,7 @@
       inner += '<div class="dss-ms-text" style="direction:rtl;text-align:right;font-family:serif;font-size:1.1rem">' + _esc(pesh.pesh_text) + '</div>';
     }
 
-    var divs = pesh.divergences || [];
-    if (divs.length) {
-      var hasLxx = divs.some(function(d) { return d.lxx_reading != null; });
-      inner +=
-        '<table class="dss-div-table"><thead><tr>' +
-        '<th>#</th><th>MT</th>' +
-        (hasLxx ? '<th>LXX</th>' : '') +
-        '<th style="color:var(--pesh-color,#7B5EA7)">PESH</th>' +
-        '<th>Type</th><th>Implication</th>' +
-        '</tr></thead><tbody>';
-      divs.forEach(function(d) {
-        inner += '<tr>' +
-          '<td>' + _esc(String(d.word_position || '')) + '</td>' +
-          '<td>' + _esc(d.mt_reading   || '—') + '</td>' +
-          (hasLxx ? '<td>' + _esc(d.lxx_reading || '—') + '</td>' : '') +
-          '<td><strong style="color:var(--pesh-color,#7B5EA7)">' + _esc(d.pesh_reading || '—') + '</strong></td>' +
-          '<td><span class="theo-type-badge">' + _esc(d.classification || '') + '</span></td>' +
-          '<td>' + _esc(d.textual_implication || '') + '</td>' +
-          '</tr>';
-      });
-      inner += '</tbody></table>';
-    }
-
-    if (!divs.length && pesh.present) {
-      inner += '<p class="dss-overall-note" style="opacity:0.7;font-style:italic">No individual divergences identified for this passage.</p>';
-    }
+    inner += _variantTable(pesh, 'pesh_reading', 'PESH', 'var(--pesh-color,#7B5EA7)');
 
     if (pesh.overall_note) {
       inner += '<p class="dss-overall-note">' + _safe(pesh.overall_note) + '</p>';
@@ -844,9 +771,6 @@
     card.style.margin     = '0 auto 1rem';
     card.style.borderLeft = '3px solid ' + VUL_COLOR;
 
-    var conf    = vul.alignment_confidence || 0;
-    var pct     = Math.round(conf * 100);
-    var confCls = conf >= 0.75 ? 'badge-high' : conf >= 0.45 ? 'badge-medium' : 'badge-low';
 
     var header = document.createElement('div');
     header.className = 'dss-ms-header';
@@ -855,8 +779,8 @@
     header.innerHTML =
       '<span class="dss-ms-siglum" style="color:' + VUL_COLOR + '">VUL</span>' +
       '<span class="dss-ms-fullname">Vulgate (Latin Clementine)</span>' +
-      _alignmentBadge(vul.alignment || 'independent') +
-      (conf ? '<span class="conf-badge ' + confCls + '" style="margin-left:4px">' + pct + '%</span>' : '') +
+      _alignmentBadge(vul.label) +
+      _confBadges(vul) +
       '<span class="dss-ms-toggle">▲</span>';
 
     var body = document.createElement('div');
@@ -867,29 +791,7 @@
       inner += '<div class="dss-ms-text" style="font-family:serif;font-size:1.05rem;font-style:italic">' + _esc(vul.vul_text) + '</div>';
     }
 
-    var readings = vul.key_readings || [];
-    if (readings.length) {
-      inner +=
-        '<table class="dss-div-table"><thead><tr>' +
-        '<th>#</th><th>MT</th>' +
-        '<th style="color:' + VUL_COLOR + '">VUL</th>' +
-        '<th>Type</th><th>Note</th>' +
-        '</tr></thead><tbody>';
-      readings.forEach(function(r) {
-        inner += '<tr>' +
-          '<td>' + _esc(String(r.word_position || '')) + '</td>' +
-          '<td>' + _esc(r.mt_reading || '—') + '</td>' +
-          '<td><strong style="color:' + VUL_COLOR + ';font-style:italic">' + _esc(r.vul_reading || '—') + '</strong></td>' +
-          '<td><span class="theo-type-badge">' + _esc(r.classification || '') + '</span></td>' +
-          '<td>' + _esc(r.note || r.textual_implication || '') + '</td>' +
-          '</tr>';
-      });
-      inner += '</tbody></table>';
-    }
-
-    if (!readings.length && vul.present) {
-      inner += '<p class="dss-overall-note" style="opacity:0.7;font-style:italic">No individual key readings identified for this passage.</p>';
-    }
+    inner += _variantTable(vul, 'vul_reading', 'VUL', VUL_COLOR, true);
 
     if (vul.overall_note) {
       inner += '<p class="dss-overall-note">' + _safe(vul.overall_note) + '</p>';
@@ -910,28 +812,112 @@
     return card;
   }
 
-  function _alignmentBadge(alignment) {
-    var labels = {
-      sides_with_mt:   window.t('dss_align_mt',          'Sides with MT'),
-      sides_with_lxx:  window.t('dss_align_lxx',         'Sides with LXX'),
-      sides_with_sp:   window.t('dss_align_sp',          'Sides with SP'),
-      sides_with_pesh: window.t('dss_align_pesh',        'Sides with PESH'),
-      sides_with_vul:  window.t('dss_align_vul',         'Sides with VUL'),
-      independent:     window.t('dss_align_independent',  'Independent'),
-      absent:          window.t('dss_align_absent',       'Not extant'),
-    };
-    var classes = {
-      sides_with_mt:   'dss-align-mt',
-      sides_with_lxx:  'dss-align-lxx',
-      sides_with_sp:   'dss-align-sp',
-      sides_with_pesh: 'dss-align-pesh',
-      sides_with_vul:  'dss-align-vul',
-      independent:     'dss-align-ind',
-      absent:          'dss-align-abs',
-    };
-    var label = labels[alignment] || alignment;
-    var cls   = classes[alignment] || 'dss-align-abs';
-    return '<span class="dss-align-badge ' + cls + '">' + _esc(label) + '</span>';
+  function _alignmentBadge(label) {
+    var text, cls;
+    if (label && label.indexOf('sides_with_') === 0) {
+      var parts = label.slice('sides_with_'.length).split('+');
+      text = window.t('dss_align_with', 'Sides with {witnesses}')
+        .replace('{witnesses}', parts.map(function (p) { return p.toUpperCase(); }).join(' + '));
+      cls = 'dss-align-' + parts[0];
+    } else if (label === 'independent') {
+      text = window.t('dss_align_independent', 'Independent');
+      cls = 'dss-align-ind';
+    } else if (label === 'rendering_only') {
+      text = window.t('dss_align_rendering', 'Rendering differences only');
+      cls = 'dss-align-abs';
+    } else if (label === 'absent') {
+      text = window.t('dss_align_absent', 'Not extant');
+      cls = 'dss-align-abs';
+    } else {
+      text = window.t('dss_align_unclear', 'Not determined');
+      cls = 'dss-align-abs';
+    }
+    return '<span class="dss-align-badge ' + cls + '" title="' +
+      _esc(window.t('dss_label_tip', 'Worked out by code from the model’s per-variant data: a suggestion, not a verdict.')) + '">' +
+      _esc(text) + '</span>';
+  }
+
+  function _confBadges(w) {
+    function one(key, fallback, conf) {
+      if (typeof conf !== 'number') return '';
+      var cls = conf >= 0.75 ? 'badge-high' : conf >= 0.45 ? 'badge-medium' : 'badge-low';
+      return '<span class="conf-badge ' + cls + '" style="margin-left:4px" title="' +
+        _esc(window.t('dss_conf_tip', 'Self-reported by the model. Not a measurement.')) + '">' +
+        _esc(window.t(key, fallback)) + ' ' + Math.round(conf * 100) + '%</span>';
+    }
+    return one('dss_conf_evidence', 'Evidence', w.evidence_confidence) +
+           one('dss_conf_analysis', 'Analysis', w.analysis_confidence);
+  }
+
+  // The variant table shared by every witness card. own: this witness's reading field.
+  function _variantTable(w, own, heading, color, italic) {
+    var divs = w.divergences || [];
+    var html = '';
+    if (typeof w.variant_count === 'number' && w.variant_count) {
+      html += '<p class="div-meta" style="margin:0.5rem 0">' +
+        _esc(window.t('dss_variant_count', 'Substantive variants: {substantive} of {total}')
+          .replace('{substantive}', w.substantive_count || 0).replace('{total}', w.variant_count)) +
+        (w.technique_count
+          ? ' · ' + _esc(window.t('dss_technique_count', '{n} put down to translation technique, not counted in the label').replace('{n}', w.technique_count))
+          : '') + '</p>';
+    }
+    if (!divs.length) {
+      if (!w.analysis_missing) {
+        html += '<p class="dss-overall-note" style="opacity:0.7;font-style:italic">' +
+          _esc(window.t('dss_no_divergences', 'No divergences from MT identified for this passage.')) + '</p>';
+      }
+      return html;
+    }
+    var others = [['sp_reading', 'SP'], ['pesh_reading', 'PESH'], ['vul_reading', 'VUL']].filter(function (o) {
+      return o[0] !== own && divs.some(function (d) { return d[o[0]]; });
+    });
+    var hasLxx = divs.some(function (d) { return d.lxx_reading; });
+    var colorCss = color ? 'color:' + color + ';' : '';
+
+    html += '<table class="dss-div-table"><thead><tr><th>#</th><th>MT</th>' +
+      (hasLxx ? '<th>LXX</th>' : '') +
+      '<th style="' + colorCss + '">' + _esc(heading) + '</th>' +
+      (others.length ? '<th>' + _esc(window.t('dss_col_witness_other', 'Other witnesses')) + '</th>' : '') +
+      '<th>' + _esc(window.t('dss_col_type', 'Type')) + '</th>' +
+      '<th>' + _esc(window.t('dss_col_shared', 'Shared with')) + '</th>' +
+      '<th>' + _esc(window.t('dss_col_implication', 'Implication')) + '</th>' +
+      '</tr></thead><tbody>';
+    divs.forEach(function (d) {
+      var other = others.filter(function (o) { return d[o[0]]; }).map(function (o) {
+        return '<div><small>' + o[1] + '</small> ' + _esc(d[o[0]]) + '</div>';
+      }).join('') || '—';
+      var types = (Array.isArray(d.types) ? d.types : []).map(function (t) {
+        return '<span class="theo-type-badge">' + _esc(window.t('dss_type_' + t, t)) + '</span>';
+      }).join(' ');
+      var shared = Array.isArray(d.shared_with) && d.shared_with.length
+        ? d.shared_with.map(function (s) { return String(s).toUpperCase(); }).join(', ') : '—';
+      html += '<tr' + (d.substantive ? '' : ' style="opacity:0.7"') + '>' +
+        '<td>' + _esc(String(d.word_position || '')) + '</td>' +
+        '<td>' + _esc(d.mt_reading || '—') + '</td>' +
+        (hasLxx ? '<td>' + _esc(d.lxx_reading || '—') + '</td>' : '') +
+        '<td><strong style="' + colorCss + (italic ? 'font-style:italic' : '') + '">' + _esc(d[own] || '—') + '</strong></td>' +
+        (others.length ? '<td>' + other + '</td>' : '') +
+        '<td>' + types + (d.substantive ? ' <small>' + _esc(window.t('dss_tag_substantive', 'substantive')) + '</small>' : '') + '</td>' +
+        '<td>' + _esc(shared) + '</td>' +
+        '<td>' + _esc(d.textual_implication || '') +
+          (d.direction ? ' <small style="display:block;color:var(--muted)">' + _esc(window.t('dss_dir_' + d.direction, d.direction)) + '</small>' : '') + '</td>' +
+        '</tr>';
+    });
+    return html + '</tbody></table>';
+  }
+
+  function _mostSignificant(ms) {
+    var v = ms.most_significant_variant;
+    if (!v || !(v.why_it_matters || v.argument)) return '';
+    var bits = [];
+    if (v.word_position) bits.push(window.t('dss_msv_word', 'word {n}').replace('{n}', v.word_position));
+    if (v.text_critical_weight) bits.push(window.t('dss_weight_' + v.text_critical_weight, v.text_critical_weight));
+    return '<div class="dss-overall-note" style="margin-top:0.75rem">' +
+      '<strong>' + _esc(window.t('dss_msv_title', 'Most significant variant')) + '</strong>' +
+      (bits.length ? ' <small>(' + _esc(bits.join(', ')) + ')</small>' : '') +
+      (v.why_it_matters ? '<p style="margin:0.35rem 0 0">' + _esc(v.why_it_matters) + '</p>' : '') +
+      (v.argument ? '<p style="margin:0.35rem 0 0">' + _esc(v.argument) + '</p>' : '') +
+      '</div>';
   }
 
   function renderAssessment(data) {

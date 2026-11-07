@@ -5,7 +5,7 @@ import time
 import threading
 from queue import Queue, Empty
 from flask import Blueprint, render_template, request, Response, stream_with_context
-from biblical_core.claude_pipeline import NT_TEXT_MODEL, CACHE_META_KEYS
+from biblical_core.claude_pipeline import NT_TEXT_MODEL, CACHE_META_KEYS, PROMPT_VERSIONS
 from biblical_core.ref_utils import estimate_verse_count, TOOL_VERSE_LIMITS
 from biblical_core.api_auth import require_api_key
 from biblical_core.rate_limit import limiter, api_key_or_ip
@@ -14,8 +14,7 @@ import state
 
 nt_text_bp = Blueprint('nt_text', __name__)
 
-# IMPORTANT: must stay in sync with prompt_version in pipeline.analyze_nt_text()
-_NT_TEXT_PROMPT = 'v1'
+_NT_TEXT_PROMPT = PROMPT_VERSIONS['nt_text']
 
 _STEPS = {
     'en': {
@@ -25,6 +24,7 @@ _STEPS = {
         'found_es':       '⚡ Found in Spanish cache — loading instantly',
         'generating':     'Analyzing textual tradition — this typically takes 60–90 seconds…',
         'translating':    '🌐 Translating to Spanish…',
+        'rule_violation': 'The model described "Caesarean" as a text group twice, which BibCrit does not accept. No analysis was saved — please try again.',
     },
     'es': {
         'load_verse':     '📖 Cargando texto del versículo…',
@@ -33,6 +33,7 @@ _STEPS = {
         'found_es':       '⚡ Encontrado en caché español — cargando al instante',
         'generating':     'Analizando tradición textual — esto tarda 60–90 segundos…',
         'translating':    '🌐 Traduciendo al español…',
+        'rule_violation': 'El modelo describió dos veces un grupo textual «cesarense», algo que BibCrit no acepta. No se guardó ningún análisis; inténtalo de nuevo.',
     },
 }
 
@@ -102,7 +103,7 @@ def api_nt_text_stream():
 
         # Step 1: load verse text
         yield event('step', msg=_step(lang, 'load_verse'))
-        gnt_words = corpus.get_verse_words(reference, 'GNT')
+        gnt_words = corpus.get_passage_words(reference, 'GNT')
         gnt_text  = ' '.join(w.word_text for w in gnt_words) if gnt_words else ''
 
         # Emit corpus text immediately — pure DB lookup, no Claude needed.
@@ -172,6 +173,10 @@ def api_nt_text_stream():
 
         if result.get('error'):
             yield event('error', msg=result['error'])
+            return
+
+        if result.get('rule_violation'):
+            yield event('error', msg=_step(lang, 'rule_violation'))
             return
 
         result['gnt_text'] = gnt_text

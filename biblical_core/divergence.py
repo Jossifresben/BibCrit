@@ -187,8 +187,8 @@ def format_tei(records: list, reference: str, model_version: str = 'Claude',
     p_el = ET.SubElement(src_desc, 'p')
     p_el.text = (
         'AI-generated critical apparatus comparing Masoretic Text (MT) '
-        'and Septuagint (LXX). Witnesses: Leningrad Codex (ETCBC), '
-        'STEPBible LXXM / Vaticanus (B).'
+        'and Septuagint (LXX). Sources: Leningrad Codex (ETCBC); '
+        'Rahlfs 1935 edition (eliranwong/LXX-Rahlfs-1935).'
     )
 
     # text body

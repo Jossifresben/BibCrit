@@ -748,23 +748,23 @@ GET /api/cache?discovery_ready=true&amp;limit=50&amp;offset=0</pre>
             <br><a href="https://github.com/ETCBC/bhsa" target="_blank" rel="noopener" class="feature-example-link">ETCBC/BHSA on GitHub →</a>
         </li>
         <li>
-            <strong>STEP Bible — Tyndale House, Cambridge</strong><br>
-            Provides the Septuagint (LXX) text with morphological tagging, Strong's numbers, and manuscript sigla (primarily Vaticanus). Covers the full LXX canon (38 books). BibCrit uses it as its LXX corpus for all Greek-side analysis.
-            <br><a href="https://github.com/tyndale/STEPBible-Data" target="_blank" rel="noopener" class="feature-example-link">STEPBible-Data on GitHub →</a>
+            <strong>LXX-Rahlfs-1935 — Eliran Wong</strong><br>
+            Provides the Septuagint text: Rahlfs's 1935 critical edition in digital form, with lemmas, morphological tags and Strong's numbers (469,722 words). This is an edition, not a manuscript: BibCrit holds no text of Vaticanus, Sinaiticus or Alexandrinus. Daniel 1–12 is Theodotion, and the Old Greek of those chapters is not loaded. For Judges, where the source separates the A and B texts, only the A text is loaded. The deuterocanonical books and 1 Esdras are not loaded. <strong>Known errors in the current data, to be corrected:</strong> Joshua holds only 95 verses, from chapters 15, 18 and 19. Book and verse boundaries are wrong in places: Nehemiah appears as Ezra 11–23, Obadiah sits inside Jonah 4:11, and Susanna and Bel sit inside Daniel 12:13 and Ezekiel 48:35. The source is licensed CC BY-NC-SA 4.0. BibCrit uses it as its LXX corpus for all Greek-side analysis.
+            <br><a href="https://github.com/eliranwong/LXX-Rahlfs-1935" target="_blank" rel="noopener" class="feature-example-link">eliranwong/LXX-Rahlfs-1935 on GitHub →</a>
         </li>
         <li>
             <strong>SBLGNT — Society of Biblical Literature</strong><br>
-            The SBL Greek New Testament provides the morphologically tagged Greek text for all 27 NT books (137,554 word tokens). Used by the NT Textual Tradition Analyzer and the NT Use of OT Analyzer.
-            <br><a href="https://github.com/LogosBible/SBLGNT" target="_blank" rel="noopener" class="feature-example-link">SBLGNT on GitHub →</a>
+            The SBL Greek New Testament (Michael W. Holmes, ed., 2010), taken from MorphGNT (James Tauber et al.), provides the morphologically tagged Greek text for all 27 NT books (137,554 word tokens). The text is currently in MorphGNT's normalised form, without punctuation, not the printed SBLGNT wording; a correction is in preparation. Used by the NT Textual Tradition Analyzer and the NT Use of OT Analyzer.
+            <br><a href="https://github.com/morphgnt/sblgnt" target="_blank" rel="noopener" class="feature-example-link">MorphGNT SBLGNT on GitHub →</a>
         </li>
         <li>
             <strong>Sefaria — Targum Onkelos &amp; Targum Jonathan</strong><br>
-            Sefaria's openly licensed export provides the Aramaic Targum text for Torah (Onkelos, 5 books) and Prophets (Jonathan, 21 books) — 26 books and 240,297 Aramaic word tokens in total. Note: Targum uses the Hebrew square script, not Syriac. Attributed per Sefaria's CC BY-SA license.
+            Sefaria's openly licensed export provides the Aramaic Targum text for Torah (Onkelos, 5 books) and Prophets (Jonathan, 21 books) — 26 books and 240,254 Aramaic word tokens in total. Note: Targum uses the Hebrew square script, not Syriac. Attributed per Sefaria's CC BY-SA license.
             <br><a href="https://github.com/Sefaria/Sefaria-Export" target="_blank" rel="noopener" class="feature-example-link">Sefaria-Export on GitHub →</a>
         </li>
         <li>
             <strong>scrollmapper/bible_databases — Clementine Vulgate</strong><br>
-            Provides Jerome's Latin Vulgate (Clementine edition, 1592) across the full Protestant canon — 66 books, 569,588 Latin word tokens. Used by the DSS Bridge, Manuscript Transmission, and Theological Revision Detector to add a 4th-century Latin witness to each analysis.
+            Provides Jerome's Latin Vulgate (Clementine edition, 1592) across the full Protestant canon — 66 books, 541,537 Latin word tokens. Used by the DSS Bridge, Manuscript Transmission, and Theological Revision Detector to add a 4th-century Latin witness to each analysis.
             <br><a href="https://github.com/scrollmapper/bible_databases" target="_blank" rel="noopener" class="feature-example-link">scrollmapper/bible_databases on GitHub →</a>
         </li>
         <li>
@@ -839,7 +839,7 @@ GET /api/cache?discovery_ready=true&amp;limit=50&amp;offset=0</pre>
         <li class="faq-item">
             <div class="faq-q">Which critical editions back the MT and LXX corpora? <span class="faq-chevron">▾</span></div>
             <div class="faq-a">
-                <p>The MT corpus uses the ETCBC BHSA dataset (Biblia Hebraica Stuttgartensia with morphological encoding), the standard computational edition of the Leningrad Codex, distributed via the Text-Fabric framework from the Eep Talstra Centre for Bible and Computer (Vrije Universiteit Amsterdam) under CC BY-NC 4.0. The LXX corpus uses the STEP Bible Rahlfs-Hanhart text with morphological tags, covering 38 books. Neither corpus has been further edited or lemmatized by BibCrit — the word objects are passed to Claude unmodified with reference metadata attached.</p>
+                <p>The MT corpus uses the ETCBC BHSA dataset (Biblia Hebraica Stuttgartensia with morphological encoding), the standard computational edition of the Leningrad Codex, distributed via the Text-Fabric framework from the Eep Talstra Centre for Bible and Computer (Vrije Universiteit Amsterdam) under CC BY-NC 4.0. The LXX corpus uses Rahlfs's 1935 edition as digitised in eliranwong/LXX-Rahlfs-1935, with morphological tags; the source list above notes its known errors. BibCrit does not change the wording of either corpus, though the LXX ingest renumbers Psalms to match the MT. The word objects are passed to Claude with reference metadata attached.</p>
             </div>
         </li>
 

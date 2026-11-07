@@ -556,7 +556,7 @@
     {# ── Data sources ── #}
     <h2 id="sources">Fuentes de Datos</h2>
 
-    <p>La capa de corpus de BibCrit se construye sobre dos conjuntos de datos académicos abiertos que proveen el texto hebreo y griego a nivel de palabra para cada análisis:</p>
+    <p>La capa de corpus de BibCrit se construye sobre conjuntos de datos académicos abiertos que proveen el texto hebreo y griego a nivel de palabra para cada análisis:</p>
 
     <ul class="scholar-list">
         <li>
@@ -565,9 +565,14 @@
             <br><a href="https://github.com/ETCBC/bhsa" target="_blank" rel="noopener" class="feature-example-link">ETCBC/BHSA en GitHub →</a>
         </li>
         <li>
-            <strong>STEP Bible — Tyndale House, Cambridge</strong><br>
-            Proporciona el texto de la Septuaginta (LXX) con etiquetado morfológico, números de Strong y siglas de manuscritos (principalmente el Vaticano). Los datos de STEP Bible de Tyndale House están bajo licencia abierta y cubren el canon completo de la LXX. BibCrit los usa como corpus de la LXX para todo análisis del lado griego.
-            <br><a href="https://github.com/tyndale/STEPBible-Data" target="_blank" rel="noopener" class="feature-example-link">STEPBible-Data en GitHub →</a>
+            <strong>LXX-Rahlfs-1935 — Eliran Wong</strong><br>
+            Proporciona el texto de la Septuaginta: la edición crítica de Rahlfs de 1935 en formato digital, con lemas, etiquetado morfológico y números de Strong (469.722 palabras). Es una edición, no un manuscrito: BibCrit no contiene el texto del Códice Vaticano, el Sinaítico ni el Alejandrino. Daniel 1–12 es Teodoción, y no se carga el griego antiguo (Old Greek) de esos capítulos. En Jueces, donde la fuente separa los textos A y B, solo se carga el texto A. No se cargan los libros deuterocanónicos ni 1 Esdras. <strong>Errores conocidos en los datos actuales, pendientes de corrección:</strong> Josué contiene solo 95 versículos, de los capítulos 15, 18 y 19. Los límites de libros y versículos son erróneos en algunos puntos: Nehemías aparece como Esdras 11–23, Abdías está dentro de Jonás 4:11, y Susana y Bel están dentro de Daniel 12:13 y Ezequiel 48:35. La fuente tiene licencia CC BY-NC-SA 4.0. BibCrit la usa como corpus de la LXX para todo análisis del lado griego.
+            <br><a href="https://github.com/eliranwong/LXX-Rahlfs-1935" target="_blank" rel="noopener" class="feature-example-link">eliranwong/LXX-Rahlfs-1935 en GitHub →</a>
+        </li>
+        <li>
+            <strong>SBLGNT — Society of Biblical Literature</strong><br>
+            El Nuevo Testamento griego de la SBL (Michael W. Holmes, ed., 2010), tomado de MorphGNT (James Tauber et al.), que añade el etiquetado morfológico, proporciona el texto griego de los 27 libros del NT (137.554 palabras). Por ahora el texto está en la forma normalizada de MorphGNT, sin puntuación, no en la redacción impresa del SBLGNT; se está preparando una corrección. Lo usan las herramientas de tradición textual del NT y de uso del AT en el NT.
+            <br><a href="https://github.com/morphgnt/sblgnt" target="_blank" rel="noopener" class="feature-example-link">MorphGNT SBLGNT en GitHub →</a>
         </li>
         <li>
             <strong>Rollos del Mar Muerto — ediciones académicas</strong><br>

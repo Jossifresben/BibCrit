@@ -60,13 +60,13 @@ Free, open-access web tool for biblical textual criticism at [bibcrit.com](https
 | Corpus | Source | Path |
 |---|---|---|
 | **MT** | [ETCBC/BHSA](https://github.com/ETCBC/bhsa) via Text-Fabric | `data/corpora/mt_etcbc/` |
-| **LXX** | Rahlfs (ingested via `ingest_lxx_rahlfs.py`) | `data/corpora/lxx_stepbible/` |
+| **LXX** | Rahlfs 1935 via [eliranwong/LXX-Rahlfs-1935](https://github.com/eliranwong/LXX-Rahlfs-1935), CC BY-NC-SA 4.0 (ingested via `ingest_lxx_rahlfs.py`): 469,722 words. Daniel 1–12 is Theodotion. Judges uses the A text only. Known errors, to be corrected: Joshua holds only 95 verses (chapters 15, 18, 19); Nehemiah appears as Ezra 11–23, Obadiah sits inside Jonah 4:11, and Susanna and Bel sit inside Daniel 12:13 and Ezekiel 48:35 | `data/corpora/lxx_stepbible/` |
 | **DSS** | [ETCBC/DSS](https://github.com/ETCBC/dss) via Text-Fabric — 1QIsaᵃ, 4QSamᵃ, 11QPaleoLev, 4QDeutn | `data/corpora/dss/` |
 | **SP** | [dt-ucph/sp](https://github.com/dt-ucph/sp) via Text-Fabric | `data/corpora/sp_etcbc/` |
-| **GNT** | [SBLGNT](https://github.com/LogosBible/SBLGNT) | `data/corpora/gnt_opengnt/` |
+| **GNT** | SBLGNT via [MorphGNT](https://github.com/morphgnt/sblgnt), in its normalised form | `data/corpora/gnt_opengnt/` |
 | **PESH** | [ETCBC/peshitta](https://github.com/ETCBC/peshitta) via Text-Fabric (SEDRA / Beth Mardutho) — 39 OT books, 308,863 words | `data/corpora/pesh_etcbc/` |
-| **TARG** | [Sefaria API](https://www.sefaria.org) — Targum Onkelos (Torah, 5 books) + Targum Jonathan (Prophets, 21 books), 240,297 Aramaic word tokens | `data/corpora/targ_sefaria/` |
-| **VUL** | [scrollmapper/bible_databases](https://github.com/scrollmapper/bible_databases) — Clementine Vulgate, 66 books, 569,588 Latin word tokens | `data/corpora/vul_clementine/` |
+| **TARG** | [Sefaria API](https://www.sefaria.org) — Targum Onkelos (Torah, 5 books) + Targum Jonathan (Prophets, 21 books), 240,254 Aramaic word tokens | `data/corpora/targ_sefaria/` |
+| **VUL** | [scrollmapper/bible_databases](https://github.com/scrollmapper/bible_databases) — Clementine Vulgate, 66 books, 541,537 Latin word tokens | `data/corpora/vul_clementine/` |
 
 **License note:** The ETCBC corpora (MT/BHSA, DSS, and Peshitta) are released under [CC-BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The app code is Apache 2.0; the corpus data it ingests retains its own license terms. Do not use the ingested ETCBC data for commercial purposes without a separate agreement with ETCBC.
 
@@ -451,7 +451,7 @@ The default spend cap is `$10.00/month`. Raise it via `BIBCRIT_API_CAP_USD` in t
 - [x] 14 analysis tools across textual, critical, literary, and discovery categories
 - [x] **Chiasm & Literary Structure Detector** (`/chiasm`) — first open tool of its kind
 - [x] **Source Criticism Tool** (`/source`) — J/E/D/P attribution with Wellhausen / Friedman / Baden grounding
-- [x] Full OT corpus coverage — MT (ETCBC) + LXX (Vaticanus) across all books
+- [x] OT corpus coverage — MT (ETCBC) + LXX (Rahlfs 1935)
 - [x] 1QIsaᵃ (Dead Sea Scrolls) corpus — DSS Bridge Tool runs on real scroll data
 - [x] Samaritan Pentateuch corpus (5 books, 114,889 words)
 - [x] MorphGNT / SBLGNT corpus (27 NT books, 137,554 words)
@@ -479,9 +479,9 @@ The default spend cap is `$10.00/month`. Raise it via `BIBCRIT_API_CAP_USD` in t
 ### 🔜 Phase 2 — Months 3–4: New Traditions
 
 **Corpus**
-- [x] **Targum corpus** (Onkelos + Jonathan) — Sefaria API; 26 books; 240,297 Aramaic word tokens in `targ_sefaria/`
-- [x] **Vulgate corpus** (Jerome) — scrollmapper/bible_databases Clementine Vulgate; 66 books; 569,588 Latin word tokens in `vul_clementine/`
-- [ ] **LXX variant MSS** — add Sinaiticus and Alexandrinus alongside Vaticanus; unlocks three-way LXX manuscript comparison
+- [x] **Targum corpus** (Onkelos + Jonathan) — Sefaria API; 26 books; 240,254 Aramaic word tokens in `targ_sefaria/`
+- [x] **Vulgate corpus** (Jerome) — scrollmapper/bible_databases Clementine Vulgate; 66 books; 541,537 Latin word tokens in `vul_clementine/`
+- [ ] **LXX variant MSS** — add Vaticanus, Sinaiticus and Alexandrinus; unlocks three-way LXX manuscript comparison
 
 **New tools**
 - [x] **Targum Comparator** (`/targum`) — MT vs. Targum word-level comparison; expansion types: theological, halakhic, messianic, divine-name substitution (Memra/Shekhina), haggadic; Sperber / McNamara methodology

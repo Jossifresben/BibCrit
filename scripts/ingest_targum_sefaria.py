@@ -120,6 +120,11 @@ def strip_html(text: str) -> str:
     return re.sub(r'<[^>]+>', '', text).strip()
 
 
+def remove_alternative_targum(text: str) -> str:
+    """Cut a second Targum that Sefaria prints inside the verse after [ת"א] (Isaiah 49:24-25)."""
+    return text.split('[ת"א]')[0].strip()
+
+
 def process_book(book: str, book_order: int, num_chapters: int,
                  filename: str, manuscript: str, out_dir: str) -> int:
     """Download all chapters of a book and write CSV. Returns word count."""
@@ -141,7 +146,7 @@ def process_book(book: str, book_order: int, num_chapters: int,
                 continue
 
             for verse_idx, verse_text in enumerate(verses, start=1):
-                cleaned = strip_html(verse_text)
+                cleaned = remove_alternative_targum(strip_html(verse_text))
                 if not cleaned:
                     continue
                 reference = f'{book} {chapter}:{verse_idx}'

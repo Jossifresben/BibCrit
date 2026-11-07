@@ -6,6 +6,9 @@ Usage:
 
 Writes one CSV per book, e.g. genesis.csv, matthew.csv.
 Schema: book_order,book,chapter,verse,reference,position,word_text,lemma,morph,strong,manuscript,tradition
+
+The source spaces its punctuation, so word_text includes tokens such as ':' and '?'.
+They are kept for display. scripts/corpus_word_counts.py leaves them out of the word count.
 """
 
 import argparse

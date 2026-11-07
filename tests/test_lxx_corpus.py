@@ -32,6 +32,8 @@ from biblical_core.corpus import BiblicalCorpus  # noqa: E402
     ('Lam', 'Lamentations', 1, '0', 'Lamentations 1:0'),
     ('Ps 144:13a', 'Psalms', 145, '13a', 'Psalms 145:13a'),
     ('Ps 9:22', 'Psalms', 10, '1', 'Psalms 10:1'),
+    ('JoshB 9:2a', 'Joshua', 9, '2a', 'Joshua 9:2a'),   # B is Rahlfs's main Joshua
+    ('JudgA 5:1', 'Judges', 5, '1', 'Judges 5:1'),
 ])
 def test_parser_keeps_every_form(raw, book, ch, label, ref):
     parsed = parse_verse_ref(raw)
@@ -39,7 +41,8 @@ def test_parser_keeps_every_form(raw, book, ch, label, ref):
 
 
 @pytest.mark.parametrize('raw', ['Bel', 'Bel 2', 'BelTh 1', 'Sus 7/8', 'SusTh 64', 'Od', 'PsSol',
-                                 'EpJer', 'EpJer 1', 'Dan 4:17a', 'Sir Prolog:1', 'TobS 9:3-4', 'JoshB 9:2a'])
+                                 'EpJer', 'EpJer 1', 'Dan 4:17a', 'Sir Prolog:1', 'TobS 9:3-4', 'JoshA 15:21',
+                                 'JudgB 5:1'])
 def test_excluded_books_end_their_range_instead_of_vanishing(raw):
     """A skipped book must still mark a boundary, or the verse before it absorbs its words."""
     parsed = parse_verse_ref(raw)

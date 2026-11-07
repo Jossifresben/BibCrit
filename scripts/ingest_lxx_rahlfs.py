@@ -42,8 +42,12 @@ BOOK_MAP = {
     'Gen':    ('Genesis', 1),       'Exod':   ('Exodus', 2),
     'Lev':    ('Leviticus', 3),     'Num':    ('Numbers', 4),
     'Deut':   ('Deuteronomy', 5),
-    'JoshA':  ('Joshua', 6),        'JoshB':  None,   # use A recension only
-    'JudgA':  ('Judges', 7),        'JudgB':  None,   # use A recension only
+    # Joshua: JoshB is Rahlfs's main text, the whole book. JoshA holds only the
+    # parallel A text Rahlfs adds in 15:21-62, 18:21-28 and 19:1-48. Keeping JoshA
+    # once dropped 563 of the 659 verses.
+    'JoshB':  ('Joshua', 6),        'JoshA':  None,
+    # Judges: Rahlfs prints the A and B texts in full. Keep A.
+    'JudgA':  ('Judges', 7),        'JudgB':  None,
     'Ruth':   ('Ruth', 8),
     '1Sam/K': ('1 Samuel', 9),      '2Sam/K': ('2 Samuel', 10),
     '1/3Kgs': ('1 Kings', 11),      '2/4Kgs': ('2 Kings', 12),

@@ -57,14 +57,24 @@ def test_no_page_credits_step_bible_for_the_lxx(path):
     assert 'eliranwong' in text or 'Rahlfs 1935' in text
 
 
-@pytest.mark.parametrize('path,joshua,daniel', [
-    ('README.md', 'Joshua and Judges', 'Theodotion'),
-    ('templates/guide.html', 'Joshua and Judges', 'Theodotion'),
-    ('templates/guide_es.html', 'Josué y Jueces', 'Teodoción'),
+@pytest.mark.parametrize('path,joshua,judges,daniel', [
+    ('README.md', 'Joshua is the B text', 'Judges is the A text', 'Theodotion'),
+    ('templates/guide.html', 'Joshua is the B text', 'Judges is the A text', 'Theodotion'),
+    ('templates/guide_es.html', 'Josué es el texto B', 'Jueces es el texto A', 'Teodoción'),
 ])
-def test_lxx_choices_are_disclosed(path, joshua, daniel):
+def test_lxx_choices_are_disclosed(path, joshua, judges, daniel):
     text = _read(path)
-    assert joshua in text and daniel in text and 'CC BY-NC-SA' in text
+    assert joshua in text and judges in text and daniel in text and 'CC BY-NC-SA' in text
+    assert 'Joshua and Judges use the A text' not in text
+    assert 'Josué y Jueces' not in text
+
+
+def test_lxx_joshua_is_the_whole_book():
+    with open(os.path.join(ROOT, 'data/corpora/lxx_stepbible/joshua.csv'), encoding='utf-8', newline='') as f:
+        rows = list(csv.DictReader(f))
+    assert len({r['reference'] for r in rows}) == 659
+    assert {int(r['chapter']) for r in rows} == set(range(1, 25))
+    assert ' '.join(r['word_text'] for r in rows if r['reference'] == 'Joshua 1:1').startswith('καὶ ἐγένετο μετὰ τὴν τελευτὴν Μωυσῆ')
 
 
 def test_spanish_guide_credits_the_gnt():

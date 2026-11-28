@@ -1,5 +1,11 @@
 {% extends "base.html" %}
-{% block title %}BibCrit — Biblical Textual Criticism{% endblock %}
+{% block title %}{{ _t('og_home_title') }}{% endblock %}
+{% set _og_desc = _t('og_home_desc_' ~ url_persona) if url_persona else _t('og_home_desc') %}
+{% block meta_description %}{{ _og_desc }}{% endblock %}
+{% block og_title %}{{ _t('og_home_title') }}{% endblock %}
+{% block og_description %}{{ _og_desc }}{% endblock %}
+{% block twitter_title %}{{ _t('og_home_title') }}{% endblock %}
+{% block twitter_description %}{{ _og_desc }}{% endblock %}
 
 {% block head %}
 <style>
@@ -259,7 +265,7 @@ body[data-persona] .home-section-header { display: none; }
 <script>
 (function () {
   try {
-    if (!localStorage.getItem('bibcrit_persona')) {
+    if (!document.documentElement.dataset.urlPersona && !localStorage.getItem('bibcrit_persona')) {
       document.documentElement.classList.add('persona-first-visit');
     }
   } catch (e) {}

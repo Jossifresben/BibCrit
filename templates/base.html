@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ lang }}" dir="{{ 'rtl' if lang in ('he',) else 'ltr' }}" data-theme="light">
+<html lang="{{ lang }}" dir="{{ 'rtl' if lang in ('he',) else 'ltr' }}" data-theme="light"{% if url_persona %} data-url-persona="{{ url_persona }}"{% endif %}>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -19,8 +19,8 @@
     <meta property="og:site_name" content="BibCrit">
     <meta property="og:title" content="{% block og_title %}BibCrit — Biblical Textual Criticism{% endblock %}">
     <meta property="og:description" content="{% block og_description %}AI-powered tools for scholars studying MT/LXX divergences, scribal tendencies, Dead Sea Scrolls witnesses, patristic citations, and manuscript transmission history.{% endblock %}">
-    <meta property="og:url" content="https://bibcrit.app{{ request.path }}">
-    <meta property="og:image" content="https://bibcrit.app/static/og-image.png?v=2">
+    <meta property="og:url" content="{{ og_url }}">
+    <meta property="og:image" content="https://bibcrit.app/static/{{ 'og-image-es.png?v=1' if lang == 'es' else 'og-image.png?v=2' }}">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:type" content="image/png">
@@ -30,7 +30,7 @@
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="{% block twitter_title %}BibCrit — Biblical Textual Criticism{% endblock %}">
     <meta name="twitter:description" content="{% block twitter_description %}AI-powered biblical textual criticism: MT/LXX divergences, scribal tendencies, DSS comparison, patristic citations, manuscript transmission.{% endblock %}">
-    <meta name="twitter:image" content="https://bibcrit.app/static/og-image.png">
+    <meta name="twitter:image" content="https://bibcrit.app/static/{{ 'og-image-es.png?v=1' if lang == 'es' else 'og-image.png?v=2' }}">
 
     {# ── Schema.org JSON-LD ── #}
     {% block schema_ld %}

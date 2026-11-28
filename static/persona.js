@@ -171,6 +171,17 @@
 
   // ── Init ────────────────────────────────────────────────────────────────────
   document.addEventListener('DOMContentLoaded', function () {
+    // A shared link (?persona=student|phd|scholar, validated server-side) chooses the view, as a card click would.
+    var fromUrl = document.documentElement.dataset.urlPersona;
+    if (fromUrl && PERSONAS[fromUrl]) {
+      setPersona(fromUrl);
+      // Drop the parameter from the address bar so a later change of view survives a reload.
+      try {
+        var u = new URL(window.location.href);
+        u.searchParams.delete('persona');
+        window.history.replaceState(null, '', u.pathname + u.search + u.hash);
+      } catch (e) {}
+    }
     var persona = getPersona();
     var isHome  = !!document.getElementById('persona-selector');
 

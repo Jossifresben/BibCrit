@@ -867,3 +867,63 @@ def test_scribal_stream_sends_measures_first(client):
     body = b''.join(rv.response) if rv.is_streamed else rv.data
     events = [json.loads(l[6:]) for l in body.decode().splitlines() if l.startswith('data: ')]
     assert events[0]['key'] == 'measures' and events[0]['data']['values']['verses_compared'] > 100
+
+
+# ── Share previews and persona links ─────────────────────────────────────────
+
+@pytest.fixture
+def share_client(client, monkeypatch):
+    import state as state_module
+    with open(os.path.join(os.path.dirname(__file__), '..', 'data', 'i18n.json'), encoding='utf-8') as fh:
+        monkeypatch.setattr(state_module, 'i18n', json.load(fh))
+    return client
+
+
+def _meta(html, prop):
+    import re
+    m = re.search(r'<meta (?:property|name)="' + re.escape(prop) + r'" content="([^"]*)"', html)
+    return m.group(1) if m else None
+
+
+def test_og_preview_follows_language(share_client):
+    en = share_client.get('/').get_data(as_text=True)
+    es = share_client.get('/?lang=es').get_data(as_text=True)
+    assert _meta(en, 'og:image').startswith('https://bibcrit.app/static/og-image.png')
+    assert _meta(es, 'og:image').startswith('https://bibcrit.app/static/og-image-es.png')
+    assert _meta(es, 'twitter:image').startswith('https://bibcrit.app/static/og-image-es.png')
+    assert _meta(es, 'og:title') != _meta(en, 'og:title') and 'Crítica' in _meta(es, 'og:title')
+    assert _meta(es, 'og:description') != _meta(en, 'og:description')
+    assert _meta(en, 'og:url') == 'https://bibcrit.app/'
+    assert _meta(es, 'og:url') == 'https://bibcrit.app/?lang=es'
+
+
+def test_og_preview_persona_link(share_client):
+    base = share_client.get('/?lang=es').get_data(as_text=True)
+    st = share_client.get('/?lang=es&persona=student').get_data(as_text=True)
+    assert _meta(st, 'og:description') != _meta(base, 'og:description')
+    assert _meta(st, 'og:url') == 'https://bibcrit.app/?lang=es&amp;persona=student'
+    for p in ('student', 'phd', 'scholar'):
+        en = share_client.get(f'/?persona={p}').get_data(as_text=True)
+        assert _meta(en, 'og:url') == f'https://bibcrit.app/?persona={p}'
+    bad = share_client.get('/?persona=<script>&lang=xx').get_data(as_text=True)
+    assert _meta(bad, 'og:url') == 'https://bibcrit.app/' and '<script>' not in (_meta(bad, 'og:url') or '')
+
+
+def test_persona_param_reaches_the_page(share_client):
+    html = share_client.get('/?persona=student').get_data(as_text=True)
+    assert 'data-url-persona="student"' in html
+    assert 'data-url-persona' not in share_client.get('/?persona=nope').get_data(as_text=True)
+
+
+def test_og_image_es_exists():
+    import os
+    p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'static', 'og-image-es.png')
+    with open(p, 'rb') as f:
+        head = f.read(24)
+    import struct
+    assert head[:8] == b'\x89PNG\r\n\x1a\n' and struct.unpack('>II', head[16:24]) == (1200, 630)
+
+
+def test_home_title_follows_language(share_client):
+    assert '<title>BibCrit — Crítica textual bíblica</title>' in share_client.get('/?lang=es').get_data(as_text=True)
+    assert '<title>BibCrit — Biblical Textual Criticism</title>' in share_client.get('/').get_data(as_text=True)

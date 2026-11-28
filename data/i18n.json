@@ -897,7 +897,12 @@
     "bt_basis_translation_pattern": "Translator’s habit",
     "bt_basis_conjecture": "Conjecture",
     "bt_dss_not_verified": "Named by the AI, not in BibCrit’s corpus:",
-    "bt_status_changed": "Status set by code against the texts; the AI said:"
+    "bt_status_changed": "Status set by code against the texts; the AI said:",
+    "og_home_title": "BibCrit — Biblical Textual Criticism",
+    "og_home_desc": "Open-access tools for comparing the Hebrew, Greek, Aramaic, Syriac and Latin witnesses of the Bible. Code does the counting, AI commentary is labelled as such, and every result shows its sources.",
+    "og_home_desc_student": "A guided start in biblical textual criticism: compare the Hebrew Bible with the Septuagint, the Dead Sea Scrolls and other ancient witnesses, verse by verse, with every source shown.",
+    "og_home_desc_phd": "Research tools for biblical textual criticism: MT–LXX divergences, the Dead Sea Scrolls, scribal habits and transmission, with provenance for every result and exportable citations.",
+    "og_home_desc_scholar": "Biblical textual criticism across the MT, LXX, Dead Sea Scrolls, Peshitta, Targum and Vulgate: computed comparisons, AI commentary labelled as such, citable and open access."
   },
   "es": {
     "app_name": "BibCrit",
@@ -1783,6 +1788,11 @@
     "bt_basis_translation_pattern": "Hábito del traductor",
     "bt_basis_conjecture": "Conjetura",
     "bt_dss_not_verified": "Nombrado por la IA, no está en el corpus de BibCrit:",
-    "bt_status_changed": "Estado fijado por código frente a los textos; la IA dijo:"
+    "bt_status_changed": "Estado fijado por código frente a los textos; la IA dijo:",
+    "og_home_title": "BibCrit — Crítica textual bíblica",
+    "og_home_desc": "Herramientas de acceso abierto para comparar los testigos hebreos, griegos, arameos, siríacos y latinos de la Biblia. El código hace los cálculos, los comentarios de la IA se señalan como tales y cada resultado muestra sus fuentes.",
+    "og_home_desc_student": "Una introducción guiada a la crítica textual bíblica: compara la Biblia hebrea con la Septuaginta, los manuscritos del mar Muerto y otros testigos antiguos, versículo a versículo y con las fuentes a la vista.",
+    "og_home_desc_phd": "Herramientas de investigación en crítica textual bíblica: divergencias entre TM y LXX, manuscritos del mar Muerto, hábitos de los escribas y transmisión, con la procedencia de cada resultado y citas exportables.",
+    "og_home_desc_scholar": "Crítica textual bíblica entre el TM, la LXX, los manuscritos del mar Muerto, la Peshitta, el Targum y la Vulgata: comparaciones calculadas, comentario de IA señalado como tal, citable y de acceso abierto."
   }
 }

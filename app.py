@@ -252,6 +252,10 @@ Fresco Benaim, J. (2026). BibCrit: AI-assisted biblical textual criticism. https
 
 
 
+# Reader views chosen on the home page; ?persona= in a link selects one (see static/persona.js).
+PERSONAS = ('student', 'phd', 'scholar')
+
+
 @app.context_processor
 def inject_globals():
     """Inject _t() translation helper, current lang, and JS i18n dict into every template."""
@@ -263,7 +267,15 @@ def inject_globals():
         return state.t(key, lang)
 
     i18n_lang = state.i18n.get(lang, state.i18n.get('en', {})) if state.i18n else {}
-    return dict(_t=_t, lang=lang, i18n_lang=i18n_lang)
+
+    # Share previews (WhatsApp, Slack, social): the canonical URL keeps a valid lang and persona, so a link
+    # sent in Spanish or for a student previews as such. Anything else in the query is dropped.
+    from urllib.parse import urlencode
+    url_persona = request.args.get('persona', '').strip().lower()
+    url_persona = url_persona if url_persona in PERSONAS else ''
+    share_args = [(k, v) for k, v in (('lang', lang if lang == 'es' else ''), ('persona', url_persona)) if v]
+    og_url = 'https://bibcrit.app' + request.path + ('?' + urlencode(share_args) if share_args else '')
+    return dict(_t=_t, lang=lang, i18n_lang=i18n_lang, url_persona=url_persona, og_url=og_url)
 
 
 _CORS_ALLOWED_PREFIXES = (
